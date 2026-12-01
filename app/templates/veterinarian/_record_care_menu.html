@@ -1,0 +1,29 @@
+{% set care_sections = [
+    ('VISIT_VIEW_ASSIGNED', 'veterinarian.visit_detail', 'Bệnh án', 'Nội dung khám và hồ sơ của ca'),
+    ('DIAGNOSTIC_ORDER_VIEW', 'veterinarian.diagnostic_orders', 'Chỉ định / Kết quả', 'Dịch vụ chỉ định và kết quả thực hiện'),
+    ('PRESCRIPTION_VIEW', 'veterinarian.prescription_list', 'Đơn thuốc', 'Kê đơn và theo dõi đơn thuốc của ca'),
+    ('VACCINATION_RECORD_VIEW', 'veterinarian.vaccinations', 'Tiêm phòng', 'Các bản ghi tiêm phòng của ca'),
+    ('FOLLOW_UP_VIEW', 'veterinarian.follow_ups', 'Đề nghị tái khám', 'Ngày dự kiến và lịch tái khám liên kết')
+] %}
+{% set care_access = namespace(visible=false) %}
+{% for permission, endpoint, label, description in care_sections %}
+    {% if current_user.has_permission(permission) %}{% set care_access.visible = true %}{% endif %}
+{% endfor %}
+{% if care_access.visible %}
+<section class="receptionist-panel vet-record-care" aria-labelledby="recordCareTitle">
+    <h2 id="recordCareTitle">Điều trị và theo dõi</h2>
+    {% if editing_record|default(false) %}
+    <p class="vet-muted">Lưu nháp bệnh án trước khi chuyển sang các mục bên dưới. Mỗi mục được lưu riêng và gắn với ca khám này.</p>
+    {% endif %}
+    <nav class="vet-care-grid" aria-label="Các phần của bệnh án">
+        {% for permission, endpoint, label, description in care_sections %}
+        {% if current_user.has_permission(permission) %}
+        {% set selected = record_navigation.selected == endpoint %}
+        <a class="dashboard-secondary-button vet-care-link{{ ' is-active' if selected else '' }}" {% if selected %}aria-current="page"{% endif %} href="{{ url_for(endpoint, visit_id=visit.visitID) }}">
+            <strong>{{ label }}</strong><small>{{ description }}</small>
+        </a>
+        {% endif %}
+        {% endfor %}
+    </nav>
+</section>
+{% endif %}

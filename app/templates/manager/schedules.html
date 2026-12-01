@@ -1,0 +1,81 @@
+{% extends 'layouts/manager.html' %}
+{% block title %}Lịch bác sĩ | VetMate{% endblock %}
+{% block breadcrumb %}NHÂN SỰ / LỊCH LÀM VIỆC{% endblock %}
+{% block content %}
+<div class="manager-section-heading">
+    <div><span class="manager-eyebrow">PHÂN CÔNG NGÀY / TUẦN</span><h1>Lịch bác sĩ thú y</h1></div>
+    <div class="manager-actions">
+        {% if current_user.has_permission('QLPK_SCHEDULE_MANAGE') %}
+        <a class="manager-button manager-button-primary" href="{{ url_for('manager.schedule_edit') }}">+ Phân công</a>
+        <a class="manager-button manager-button-secondary" href="{{ url_for('manager.schedule_copy') }}">Sao chép tuần</a>
+        {% endif %}
+        {% if current_user.has_permission('QLPK_TEAM_MANAGE') %}<a class="manager-button manager-button-secondary" href="{{ url_for('manager.schedule_teams') }}">Nhóm luân phiên</a>{% endif %}
+    </div>
+</div>
+<section class="manager-panel">
+    <form method="get" class="manager-filter">
+        <label>Ngày xem<input type="date" name="date" value="{{ day }}" required></label>
+        <label>Chế độ<select name="view"><option value="week" {{ 'selected' if mode=='week' }}>Tuần</option><option value="day" {{ 'selected' if mode=='day' }}>Ngày</option></select></label>
+        <label>Tên / mã bác sĩ<input name="q" value="{{ keyword }}" maxlength="100" placeholder="Nhập tên hoặc mã nhân viên"></label>
+        <label>Chuyên môn<select name="specialty"><option value="">Tất cả chuyên môn</option>{% for specialty in specialty_options %}<option value="{{ specialty.specialtyID }}" {{ 'selected' if selected_specialty==specialty.specialtyID }}>{{ specialty.name }}</option>{% endfor %}</select></label>
+        <label>Trạng thái<select name="status"><option value="ACTIVE" {{ 'selected' if selected_status=='ACTIVE' }}>Đang hoạt động</option><option value="INACTIVE" {{ 'selected' if selected_status=='INACTIVE' }}>Không khả dụng</option><option value="" {{ 'selected' if selected_status=='' }}>Tất cả</option></select></label>
+        {% if include_past %}<input type="hidden" name="warning_past" value="1">{% endif %}
+        <button class="manager-button manager-button-primary">Xem lịch</button>
+    </form>
+    <div class="manager-actions">
+        <a class="manager-button manager-button-secondary" href="{{ previous_url }}">← Trước</a>
+        <a class="manager-button manager-button-secondary" href="{{ next_url }}">Tiếp →</a>
+    </div>
+    <div class="manager-table-wrap">
+        <table class="manager-table manager-schedule-table">
+            <thead><tr><th>Bác sĩ / chuyên môn</th>{% for d in days %}<th>{{ ['T2','T3','T4','T5','T6','T7','CN'][d.weekday()] }}<br>{{ d.strftime('%d/%m/%Y') }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for vet,name,staff_code,operational in doctors %}
+                <tr><th>{{ name }}<small class="manager-schedule-note">{{ staff_code }} · {{ 'Đang hoạt động' if operational else 'Không khả dụng' }}</small><small class="manager-schedule-note">{{ specialties.get(vet.veterinarianID,[])|join(', ') or 'Chưa gán chuyên môn' }}</small></th>
+                {% for d in days %}{% set row=mapping.get((vet.veterinarianID,d)) %}
+                    <td>
+                    {% if row %}
+                        <strong>{{ row.status }}</strong>
+                        <div>{{ row.morningStartTime.strftime('%H:%M') }}–{{ row.morningEndTime.strftime('%H:%M') }}</div>
+                        <div>{{ row.afternoonStartTime.strftime('%H:%M') }}–{{ row.afternoonEndTime.strftime('%H:%M') }}</div>
+                        {% if row.isEmergencyLead %}<span class="manager-schedule-note">✚ Phụ trách cấp cứu</span>{% endif %}
+                        {% if row.note %}<small>{{ row.note }}</small>{% endif %}
+                    {% else %}<span>Chưa xếp lịch</span>{% endif %}
+                    {% if (vet.veterinarianID,d) in leave_badges %}<strong class="manager-schedule-note">Có nghỉ đã duyệt</strong>{% endif %}
+                    {% if operational and d>=today and current_user.has_permission('QLPK_SCHEDULE_MANAGE') %}<a class="manager-button manager-button-secondary" href="{{ url_for('manager.schedule_edit',veterinarianID=vet.veterinarianID,workDate=d) }}">{{ 'Sửa' if row else 'Phân công' }}</a>{% endif %}
+                    </td>
+                {% endfor %}</tr>
+            {% else %}<tr><td colspan="{{ days|length + 1 }}">Không có bác sĩ phù hợp bộ lọc.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <nav class="manager-pagination" aria-label="Phân trang lịch bác sĩ">
+        <span>{{ pagination.total }} kết quả · Trang {{ pagination.page }}/{{ pagination.pages }}</span>
+        <div>{% for number,link in page_links.items() %}<a class="manager-button manager-button-secondary" href="{{ link }}">{{ '← Trang trước' if number<pagination.page else 'Trang sau →' }}</a>{% endfor %}</div>
+    </nav>
+</section>
+<section class="manager-panel manager-spaced" id="scheduleWarnings">
+    <h2>Cảnh báo bố trí</h2>
+    <form method="get" action="{{ url_for('manager.schedules') }}#scheduleWarnings" class="manager-filter">
+        <input type="hidden" name="date" value="{{ day }}">
+        <input type="hidden" name="view" value="{{ mode }}">
+        <input type="hidden" name="q" value="{{ keyword }}">
+        <input type="hidden" name="status" value="{{ selected_status }}">
+        <input type="hidden" name="specialty" value="{{ selected_specialty or '' }}">
+        <input type="hidden" name="page" value="{{ pagination.page }}">
+        <label class="manager-check"><input type="checkbox" name="warning_past" value="1" {{ 'checked' if include_past }}>Xem cả cảnh báo ngày đã qua</label>
+        <button class="manager-button manager-button-secondary">Áp dụng</button>
+    </form>
+    {% if warning_groups %}
+    <div class="manager-coverage-groups">
+        {% for warning_day,items in warning_groups.items() %}
+        <details class="manager-coverage-day">
+            <summary>{{ warning_day.strftime('%d/%m/%Y') }} · {{ items|length }} cảnh báo <span class="manager-schedule-note">Mở để xem chi tiết</span></summary>
+            <ul>{% for text in items %}<li>{{ text }}</li>{% endfor %}</ul>
+        </details>
+        {% endfor %}
+    </div>
+    {% elif not warning_days %}<p>Khoảng đang xem chỉ có ngày đã qua. Chọn “Xem cả cảnh báo ngày đã qua” để đối chiếu.</p>
+    {% else %}<p>Không phát hiện thiếu bố trí theo dữ liệu hiện có.</p>{% endif %}
+</section>
+{% endblock %}

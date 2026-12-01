@@ -132,7 +132,7 @@
             <div>
                 <span>Trạng thái hàng đợi</span>
                 <strong>
-                    {{ queue_entry.status if queue_entry else '—' }}
+                    {{ queue_status_labels.get(queue_entry.status,queue_entry.status) if queue_entry else '—' }}
                 </strong>
             </div>
         </div>
@@ -174,7 +174,13 @@
                     name="csrf_token"
                     value="{{ csrf_token }}">
 
-                <button type="submit" class="vm-approval-confirm"
+                <label for="veterinarianID">Bác sĩ xác nhận phụ trách</label>
+                <select id="veterinarianID" name="veterinarianID" required>
+                    <option value="">Chọn bác sĩ còn giờ phù hợp</option>
+                    {% for doctor in eligible_doctors %}<option value="{{ doctor.id }}" {{ 'selected' if appointment.veterinarianID == doctor.id else '' }}>{{ doctor.name }}</option>{% endfor %}
+                </select>
+                {% if not eligible_doctors %}<p>Chưa có bác sĩ phù hợp còn giờ này. Không thể xác nhận; cần đối chiếu lịch.</p>{% endif %}
+                <button type="submit" class="vm-approval-confirm" {{ 'disabled' if not eligible_doctors else '' }}
                         onclick="return confirm('Xác nhận lịch hẹn này?')">
                     ✓ Xác nhận lịch
                 </button>

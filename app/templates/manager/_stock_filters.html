@@ -1,0 +1,8 @@
+<form method="get" class="manager-filter">
+<label>Loại giao dịch<select name="kind"><option value="">Tất cả</option>{% for value,label in [('IMPORT','Nhập'),('EXPORT','Xuất nội bộ'),('PRESCRIPTION','Cấp theo đơn'),('ADJUSTMENT','Điều chỉnh kiểm kê')] %}<option value="{{ value }}" {{ 'selected' if selected_kind==value }}>{{ label }}</option>{% endfor %}</select></label>
+<label>Từ ngày<input name="from" type="date" value="{{ request.args.get('from','') }}"></label><label>Đến ngày<input name="to" type="date" value="{{ request.args.get('to','') }}"></label>
+<label>Người lập<select name="staff"><option value="">Tất cả</option>{% for id,code,name in filter_staff %}<option value="{{ id }}" {{ 'selected' if request.args.get('staff')==id|string }}>{{ code }} · {{ name }}</option>{% endfor %}</select></label>
+<label>Sản phẩm<select name="product"><option value="">Tất cả</option>{% for p in filter_products %}<option value="{{ p.productID }}" {{ 'selected' if request.args.get('product')==p.productID|string }}>{{ p.productCode }} · {{ p.name }}</option>{% endfor %}</select></label>
+<label>Nhà cung cấp<select name="supplier"><option value="">Tất cả</option>{% for s in filter_suppliers %}<option value="{{ s.supplierID }}" {{ 'selected' if request.args.get('supplier')==s.supplierID|string }}>{{ s.name }}</option>{% endfor %}</select></label>
+<button class="manager-button manager-button-primary">Lọc</button><a class="manager-button manager-button-secondary" href="{{ url_for(request.endpoint) }}">Bỏ lọc</a>
+</form>

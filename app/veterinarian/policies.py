@@ -26,6 +26,9 @@ def veterinarian_required(permission):
             if identity is None:
                 abort(403, description="Hồ sơ bác sĩ chưa được thiết lập hoặc không hoạt động.")
             g.vet_staff, g.veterinarian = identity
+            if permission.startswith('VET_LEAVE_'):
+                from app.leave_rules import require_schema
+                require_schema()
             return view(*args, **kwargs)
         return wrapped
     return decorate

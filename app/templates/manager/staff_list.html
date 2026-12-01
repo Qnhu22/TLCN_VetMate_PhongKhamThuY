@@ -1,0 +1,17 @@
+{% extends 'layouts/manager.html' %}{% from 'manager/_staff_macros.html' import badge, pager with context %}
+{% block title %}{{ 'Bác sĩ thú y' if doctors_only else 'Hồ sơ nhân sự' }} | VetMate{% endblock %}
+{% block breadcrumb %}NHÂN SỰ{% endblock %}
+{% block content %}
+<div class="manager-section-heading"><div><span class="manager-eyebrow">NGUỒN LỰC PHÒNG KHÁM</span><h1>{{ 'Đội ngũ bác sĩ thú y' if doctors_only else 'Hồ sơ nhân sự' }}</h1><p>Quản lý hồ sơ nghiệp vụ từ các tài khoản đã được admin cấp.</p></div>
+{% if current_user.has_permission('QLPK_STAFF_MANAGE') %}<a class="manager-button manager-button-primary" href="{{ url_for('manager.staff_create') }}">+ Thêm hồ sơ</a>{% endif %}</div>
+<section class="manager-panel"><form method="get" class="manager-filter">
+<label>Tìm mã hoặc tên<input name="q" value="{{ keyword }}" maxlength="100" placeholder="Mã nhân viên, họ tên"></label>
+{% if not doctors_only %}<label>Loại nhân viên<select name="type"><option value="">Tất cả</option>{% for code,label in staff_types.items() %}<option value="{{ code }}" {{ 'selected' if code == selected_type }}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
+<label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="ACTIVE" {{ 'selected' if selected_status == 'ACTIVE' }}>Hoạt động</option><option value="INACTIVE" {{ 'selected' if selected_status == 'INACTIVE' }}>Ngừng hoạt động</option></select></label>
+<label>Chuyên môn<select name="specialty"><option value="">Tất cả</option>{% for row in specialties %}<option value="{{ row.specialtyID }}" {{ 'selected' if row.specialtyID|string == selected_specialty }}>{{ row.name }}{{ ' (ngừng)' if not row.isActive }}</option>{% endfor %}</select></label>
+<div class="manager-actions"><button class="manager-button manager-button-primary">Lọc</button><a class="manager-button manager-button-secondary" href="{{ url_for(request.endpoint) }}">Đặt lại</a></div></form>
+<div class="manager-table-wrap"><table class="manager-table"><thead><tr><th>Nhân sự</th><th>Liên hệ</th><th>Loại hồ sơ</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>
+{% for staff,name,email,vet in pagination.items %}<tr><td><strong>{{ name }}</strong><small>{{ staff.staffCode }}</small></td><td>{{ email }}</td><td>{{ staff_types.get(staff.staffType,staff.staffType) }}{% if staff.staffType == 'VETERINARIAN' and not vet %}<small>Chưa hoàn thiện hồ sơ bác sĩ</small>{% endif %}</td><td>{{ badge(staff.status == 'ACTIVE') }}{% if vet and vet.status != 'ACTIVE' %}<small>Hồ sơ bác sĩ đang ngừng</small>{% endif %}</td><td><a class="manager-button manager-button-secondary" href="{{ url_for('manager.staff_detail',staff_id=staff.staffID) }}">Xem hồ sơ</a></td></tr>
+{% else %}<tr><td colspan="5" class="manager-empty">Chưa có hồ sơ phù hợp. Kiểm tra bộ lọc hoặc bổ sung hồ sơ cho tài khoản đã có.</td></tr>{% endfor %}
+</tbody></table></div>{{ pager(pagination) }}</section>
+{% endblock %}

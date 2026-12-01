@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 LOCAL_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 LEAVE_STATUSES = {"PENDING": "Chờ duyệt", "APPROVED": "Đã duyệt",
-                  "REJECTED": "Từ chối", "CANCELLED": "Đã hủy"}
+                  "REJECTED": "Từ chối", "CANCELLED": "Đã hủy", "EXPIRED":"Hết hạn"}
 
 
 def today():
@@ -24,7 +24,7 @@ def validate_leave(form):
     try:
         first = date.fromisoformat(form.get("startDate", ""))
         last = date.fromisoformat(form.get("endDate", ""))
-        if first < today() or last < first or last.year > 9998:
+        if first < today() or last < first or last.year > 9998 or (last-first).days>=366:
             raise ValueError
     except ValueError:
         errors["dates"] = "Chọn ngày nghỉ từ hôm nay; ngày kết thúc không trước ngày bắt đầu."
@@ -33,7 +33,4 @@ def validate_leave(form):
         errors["reason"] = "Lý do nghỉ phải từ 1 đến 2.000 ký tự."
     if errors:
         return None, errors
-    # Full working days, including both selected dates; stored as UTC instants.
-    return {"startAt": datetime.combine(first, time(7, 30), LOCAL_TZ).astimezone(timezone.utc),
-            "endAt": datetime.combine(last, time(17), LOCAL_TZ).astimezone(timezone.utc),
-            "reason": reason}, {}
+    return {"first":first,"last":last,"reason":reason}, {}

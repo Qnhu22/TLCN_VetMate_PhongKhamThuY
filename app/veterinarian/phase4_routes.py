@@ -11,7 +11,7 @@ from app.veterinarian.csrf import validate_csrf
 from app.veterinarian.diagnostic_files import private_path
 from app.veterinarian.diagnostics import (ITEM_FIELDS, ORDER_STATUSES, available_services,
     cancel_order, create_order, performers, result_items, result_revision_token,
-    save_results, submitted_items)
+    save_results, submitted_items, start_diagnostic)
 from app.veterinarian.medical_records import revision_token
 from app.veterinarian.phase2_routes import paginate, phase2_ready
 from app.veterinarian.phase3_routes import accessible_visit, phase3_page, primary_editable
@@ -44,6 +44,18 @@ def diagnostic_redirect(order_id):
     if current_user.has_permission("DIAGNOSTIC_ORDER_VIEW"):
         return url_for("veterinarian.diagnostic_detail", order_id=order_id)
     return url_for("main.home")
+
+
+@veterinarian_bp.post("/diagnostics/<int:order_id>/start")
+@veterinarian_required("DIAGNOSTIC_RESULT_UPDATE")
+@phase2_ready
+@phase3_page
+@diagnostics_ready
+def diagnostic_start(order_id):
+    validate_csrf()
+    start_diagnostic(order_id, g.veterinarian.veterinarianID, g.vet_staff.staffID, request.form)
+    flash("Đã bắt đầu thực hiện chỉ định.", "success")
+    return redirect(url_for("veterinarian.diagnostic_results", order_id=order_id), code=303)
 
 
 @veterinarian_bp.get("/visits/<int:visit_id>/diagnostics")

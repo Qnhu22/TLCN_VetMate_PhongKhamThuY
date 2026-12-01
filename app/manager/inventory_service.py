@@ -1,0 +1,203 @@
+"""Catalog maintenance only: never creates inventory movements or invoices."""
+from datetime import datetime,timezone
+from decimal import Decimal,InvalidOperation
+import hashlib,json,re
+from flask import abort,current_app,g
+from itsdangerous import URLSafeTimedSerializer,BadSignature,SignatureExpired
+from sqlalchemy import inspect
+from app.extensions import db
+from app.audit import record_event
+from app.pricing import money
+from app.manager.queries import table_ready,audit_ready
+from app.manager.staff_service import lock_management
+from app.manager.schedule_service import positive_id
+from app.models import ProductCategory,Product,MedicineProfile,Supplier,ProductPriceChange,PrescriptionItem
+
+
+def require_schema(write=False):
+    for model in (ProductCategory,Product,MedicineProfile,Supplier,ProductPriceChange):
+        if not table_ready(model.__table__,model.__table__.columns.keys()):
+            abort(503,description='Thiếu danh mục thuốc/nhà cung cấp/lịch sử giá. Kiểm tra SQL 21 rồi chạy QLPK_inventory_catalog.sql.')
+    if write and not audit_ready():abort(503,description='Thiếu audit chung. Kiểm tra QLPK_shared_audit.sql.')
+
+
+def get(model,key,lock=False):
+    query=db.select(model).where(list(model.__table__.primary_key.columns)[0]==key)
+    if lock:query=query.with_for_update()
+    row=db.session.scalar(query.execution_options(populate_existing=True))
+    if row is None:abort(404)
+    return row
+
+
+def profile(product_id,lock=False):
+    query=db.select(MedicineProfile).where(MedicineProfile.productID==product_id)
+    if lock:query=query.with_for_update()
+    return db.session.scalar(query.execution_options(populate_existing=True))
+
+
+def revision(row):
+    values={c.name:str(getattr(row,c.name)) for c in row.__table__.columns}
+    if isinstance(row,Product):
+        med=profile(row.productID)
+        values['medicine']=None if med is None else {c.name:str(getattr(med,c.name)) for c in med.__table__.columns}
+    digest=hashlib.sha256(json.dumps(values,sort_keys=True).encode()).hexdigest()
+    return URLSafeTimedSerializer(current_app.secret_key,salt='manager-inventory-v1').dumps([row.__tablename__,digest])
+
+
+def verify(row,token):
+    signer=URLSafeTimedSerializer(current_app.secret_key,salt='manager-inventory-v1')
+    try:
+        if signer.loads(token,max_age=3600)!=signer.loads(revision(row)):raise ValueError
+    except (BadSignature,SignatureExpired,ValueError,TypeError):
+        abort(409,description='Danh mục vừa thay đổi hoặc phiên sửa hết hạn. Tải lại trang.')
+
+
+def text(form,key,limit,required=False):
+    value=form.get(key,'').strip()
+    label={'name':'Tên','description':'Mô tả','unit':'Đơn vị','productCode':'Mã sản phẩm','supplierCode':'Mã nhà cung cấp',
+        'activeIngredient':'Hoạt chất','strength':'Hàm lượng','dosageForm':'Dạng bào chế','priceReason':'Lý do thay đổi giá/đơn vị',
+        'phone':'Điện thoại','email':'Email','address':'Địa chỉ','taxCode':'Mã số thuế','contactPerson':'Người liên hệ','note':'Ghi chú'}.get(key,'Thông tin')
+    if len(value)>limit or (required and not value):raise ValueError(f'{label}: bắt buộc từ 1–{limit} ký tự.' if required else f'{label}: tối đa {limit} ký tự.')
+    return value or None
+
+
+def code(form,key):
+    value=text(form,key,50,True).upper()
+    if not value.isascii() or not re.fullmatch(r'[A-Z0-9][A-Z0-9_-]{0,49}',value):
+        raise ValueError('Mã gồm 1–50 chữ/số ASCII, dấu _ hoặc -, không bắt buộc dấu gạch.')
+    return value
+
+
+def status(form):
+    value=form.get('status','ACTIVE')
+    if value not in ('ACTIVE','INACTIVE'):raise ValueError('Trạng thái không hợp lệ.')
+    return value
+
+
+def flag(form,key):return form.get(key) in ('1',True)
+
+
+def duplicate(model,column,value,key=None):
+    pk=list(model.__table__.primary_key.columns)[0]
+    if db.session.scalar(db.select(pk).where(db.func.lower(db.func.trim(column))==value.lower(),pk!=(key or 0))):
+        raise ValueError('Mã/tên nhóm đã tồn tại, không phân biệt chữ hoa thường.')
+
+
+def stock_decimal(raw):
+    try:
+        if len(str(raw))>40:raise ValueError
+        value=Decimal(str(raw))
+        if not value.is_finite() or not 0<=value<=Decimal('999999999.999') or value!=value.quantize(Decimal('.001')):raise ValueError
+        return value
+    except (ValueError,InvalidOperation):raise ValueError('Mức tối thiểu phải không âm, tối đa 9 số nguyên và 3 số thập phân.')
+
+
+def has_prescriptions(product_id):
+    if not table_ready(PrescriptionItem.__table__,('prescriptionItemID','productID')):
+        raise ValueError('Chưa kiểm tra được lịch sử kê đơn; không được đổi đơn vị/thông tin định danh thuốc.')
+    return db.session.scalar(db.select(PrescriptionItem.prescriptionItemID).where(PrescriptionItem.productID==product_id).limit(1)) is not None
+
+
+def ensure_identity_mutable(product_id):
+    if has_prescriptions(product_id):raise ValueError('Sản phẩm đã xuất hiện trong đơn thuốc; không đổi đơn vị/hoạt chất/hàm lượng/dạng bào chế. Ngừng mã cũ và tạo mã mới nếu là thuốc khác.')
+    known={'productCategories','products','medicineProfiles','suppliers','productPriceChanges'}
+    extra=set(inspect(db.session.connection()).get_table_names(schema='inventory'))-known
+    if extra:
+        from app.inventory.stock import TABLE_NAMES,ready,product_used
+        if extra-TABLE_NAMES or not ready():raise ValueError('Cấu trúc kho chưa xác minh được đầy đủ; tạm khóa đổi đơn vị/định danh thuốc.')
+        if product_used(product_id):raise ValueError('Sản phẩm đã có lô/giao dịch kho; không đổi đơn vị hoặc định danh thuốc lịch sử.')
+
+
+def save_category(form,key=None):
+    lock_management()
+    if key:
+        db.session.scalars(db.select(Product).where(Product.categoryID==key).order_by(Product.productID).with_for_update()).all()
+    row=get(ProductCategory,key,True) if key else None
+    if row:verify(row,form.get('revision'))
+    name=text(form,'name',150,True);description=text(form,'description',2000)
+    duplicate(ProductCategory,ProductCategory.name,name,key)
+    before=None if row is None else {'name':row.name,'isActive':row.isActive}
+    description_changed=(row.description if row else None)!=description
+    if row is None:row=ProductCategory();db.session.add(row)
+    row.name,row.description,row.isActive=name,description,flag(form,'isActive')
+    db.session.flush()
+    record_event('UPDATE' if before else 'CREATE','PRODUCT_CATEGORY',row.productCategoryID,actor_role='CLINIC_MANAGER',
+        before=before,after={'name':row.name,'isActive':row.isActive,'descriptionChanged':description_changed})
+    db.session.commit();return row
+
+
+def save_product(form,key=None):
+    lock_management()
+    # Products → medicineProfiles is also the prescription writer's lock order.
+    row=get(Product,key,True) if key else None
+    med=profile(key,True) if row else None
+    if row:verify(row,form.get('revision'))
+    values=dict(productCode=code(form,'productCode'),name=text(form,'name',200,True),description=text(form,'description',2000),
+        categoryID=positive_id(form.get('categoryID')),unit=text(form,'unit',50,True),salePrice=money(form.get('salePrice')),
+        minimumStock=stock_decimal(form.get('minimumStock','0')),isSellable=flag(form,'isSellable'),status=status(form))
+    duplicate(Product,Product.productCode,values['productCode'],key)
+    category=get(ProductCategory,values['categoryID'])
+    if values['status']=='ACTIVE' and not category.isActive:raise ValueError('Sản phẩm ACTIVE phải thuộc nhóm đang hoạt động.')
+    is_medicine=flag(form,'isMedicine')
+    if med and not is_medicine:raise ValueError('Không xóa/chuyển bỏ hồ sơ thuốc đã có. Có thể ngừng sử dụng sản phẩm.')
+    medical=None
+    if is_medicine:
+        medical=dict(activeIngredient=text(form,'activeIngredient',255,True),strength=text(form,'strength',150,True),
+                     dosageForm=text(form,'dosageForm',100,True),requiresPrescription=flag(form,'requiresPrescription'))
+    if row:
+        if row.productCode!=values['productCode']:raise ValueError('Mã sản phẩm đã tạo được giữ cố định; không đổi mã lịch sử.')
+        identity_change=(row.unit!=values['unit'] or (is_medicine and not med)
+            or (med and any(getattr(med,k)!=medical[k] for k in ('activeIngredient','strength','dosageForm'))))
+        if identity_change:ensure_identity_mutable(row.productID)
+    old_price=row.salePrice if row else None
+    old_unit=row.unit if row else None
+    description_changed=(row.description if row else None)!=values['description']
+    price_changed=old_price is None or old_price!=values['salePrice'] or old_unit!=values['unit']
+    price_reason=text(form,'priceReason',500)
+    if row and price_changed and not price_reason:raise ValueError('Đổi giá bán hoặc đơn vị chưa sử dụng phải có lý do để lưu lịch sử.')
+    safe=('productCode','name','categoryID','unit','salePrice','minimumStock','isSellable','status')
+    before={k:getattr(row,k) for k in safe} if row else None
+    if row is None:row=Product();db.session.add(row)
+    for k,v in values.items():setattr(row,k,v)
+    row.updatedAt=datetime.now(timezone.utc)
+    db.session.flush()
+    if medical:
+        before_med=None if med is None else {k:getattr(med,k) for k in medical}
+        if med is None:med=MedicineProfile(productID=row.productID);db.session.add(med)
+        for k,v in medical.items():setattr(med,k,v)
+        db.session.flush()
+        if before_med!=medical:
+            record_event('UPDATE' if before_med else 'CREATE','MEDICINE_PROFILE',med.medicineProfileID,actor_role='CLINIC_MANAGER',
+                         before=before_med,after=medical)
+    if price_changed:
+        change=ProductPriceChange(productID=row.productID,oldPrice=old_price,newPrice=row.salePrice,
+            oldUnit=old_unit,unit=row.unit,
+            changeType='INITIAL' if old_price is None else 'UPDATE',changedByStaffID=g.manager_staff.staffID,
+            reason=price_reason or 'Giá đầu tiên khi tạo danh mục')
+        db.session.add(change);db.session.flush()
+        record_event('CREATE','PRODUCT_PRICE_CHANGE',change.priceChangeID,actor_role='CLINIC_MANAGER',
+            after={'productID':row.productID,'oldPrice':old_price,'newPrice':row.salePrice,'oldUnit':old_unit,'unit':row.unit},reason=change.reason)
+    record_event('UPDATE' if before else 'CREATE','PRODUCT',row.productID,actor_role='CLINIC_MANAGER',before=before,
+                 after={**{k:getattr(row,k) for k in safe},'descriptionChanged':description_changed})
+    db.session.commit();return row
+
+
+def save_supplier(form,key=None):
+    lock_management()
+    row=get(Supplier,key,True) if key else None
+    if row:verify(row,form.get('revision'))
+    values=dict(supplierCode=code(form,'supplierCode'),name=text(form,'name',200,True),status=status(form))
+    for key_name,limit in (('phone',20),('email',255),('address',500),('taxCode',30),('contactPerson',150),('note',2000)):
+        values[key_name]=text(form,key_name,limit)
+    if values['phone'] and not re.fullmatch(r'\+?[0-9][0-9 ().-]{5,19}',values['phone']):raise ValueError('Số điện thoại nhà cung cấp không hợp lệ.')
+    if values['email'] and not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',values['email']):raise ValueError('Email nhà cung cấp không hợp lệ.')
+    duplicate(Supplier,Supplier.supplierCode,values['supplierCode'],key)
+    if row and row.supplierCode!=values['supplierCode']:raise ValueError('Mã nhà cung cấp đã tạo được giữ cố định.')
+    before=None if row is None else {'supplierCode':row.supplierCode,'name':row.name,'status':row.status}
+    contact_changed=row is None or any(getattr(row,k)!=values[k] for k in ('phone','email','address','taxCode','contactPerson','note'))
+    if row is None:row=Supplier();db.session.add(row)
+    for k,v in values.items():setattr(row,k,v)
+    row.updatedAt=datetime.now(timezone.utc);db.session.flush()
+    record_event('UPDATE' if before else 'CREATE','SUPPLIER',row.supplierID,actor_role='CLINIC_MANAGER',before=before,
+        after={'supplierCode':row.supplierCode,'name':row.name,'status':row.status,'contactChanged':contact_changed})
+    db.session.commit();return row

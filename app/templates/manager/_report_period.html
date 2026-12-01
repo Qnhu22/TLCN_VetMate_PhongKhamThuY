@@ -1,0 +1,3 @@
+<label>Từ ngày<input type="date" name="from" value="{{ filters.first.isoformat() }}" required></label>
+<label>Đến ngày<input type="date" name="to" value="{{ filters.last.isoformat() }}" required></label>
+{% if kind not in ['stock','visits','dashboard'] %}<label>Tổng hợp theo<select name="group">{% for value,label in [('day','Ngày'),('month','Tháng'),('year','Năm')] %}<option value="{{ value }}" {{ 'selected' if filters.group==value }}>{{ label }}</option>{% endfor %}</select></label>{% endif %}

@@ -9,6 +9,9 @@ from app.extensions import db
 from app.models import Appointment, MedicalVisit, QueueEntry, VisitVeterinarian
 from app.veterinarian.validation import LOCAL_TZ
 from app.veterinarian.emergency import emergency_issue, lock_start_capacity
+from app import pricing
+from app.models import Veterinarian
+from app.service_catalog import can_perform
 
 APPOINTMENT_STATUSES = {"PENDING": "Chờ xác nhận", "CONFIRMED": "Đã xác nhận",
     "CHECKED_IN": "Đã đến phòng khám", "IN_PROGRESS": "Đang khám",
@@ -34,11 +37,21 @@ def appointment_query(vet_id):
 
 def start_visit(appointment_id, vet_id):
     """Lock in appointment → queue → visit → participants order; retry is idempotent."""
+    from app.booking.scheduling import lock_booking_day, LOCAL_TZ
+    from app.booking.leave_policy import appointment_leave_issue
+    scheduled = db.session.scalar(db.select(Appointment.scheduledDate).where(
+        Appointment.appointmentID==appointment_id,Appointment.veterinarianID==vet_id))
+    if scheduled is None:
+        abort(404)
+    for day in sorted({scheduled,datetime.now(LOCAL_TZ).date()}):
+        lock_booking_day(day)
     appointment = db.session.scalar(db.select(Appointment).where(
         Appointment.appointmentID == appointment_id, Appointment.veterinarianID == vet_id
     ).with_for_update(of=Appointment).execution_options(populate_existing=True))
     if appointment is None:
         abort(404)
+    if appointment.scheduledDate != scheduled:
+        abort(409, description="Lịch vừa đổi ngày; mở lại trước khi bắt đầu khám.")
     if appointment.status not in ("CHECKED_IN", "IN_PROGRESS"):
         abort(409, description="Chỉ nhận lượt đã được lễ tân xác nhận đến phòng khám.")
     queue = db.session.scalar(db.select(QueueEntry).where(QueueEntry.appointmentID == appointment_id)
@@ -65,6 +78,9 @@ def start_visit(appointment_id, vet_id):
         return visit
     if queue.status not in ("WAITING", "CALLED") or queue.startedAt is not None or queue.completedAt is not None:
         abort(409, description="Hàng đợi không còn ở trạng thái chờ khám.")
+    issue=appointment_leave_issue(appointment,datetime.now(timezone.utc))
+    if issue:
+        abort(409,description=issue)
     if lock_start_capacity(appointment, vet_id):
         abort(409, description="Bác sĩ hoặc thú cưng còn ca cấp cứu đang khám. Cần phối hợp trước khi nhận ca mới.")
     if appointment.appointmentType == "EMERGENCY":
@@ -73,6 +89,8 @@ def start_visit(appointment_id, vet_id):
         issue = emergency_issue(appointment, vet_id, lock=True)
         if issue:
             abort(409, description=issue)
+    if pricing.enabled() and not can_perform(appointment.serviceID, vet_id):
+        abort(409, description="Bác sĩ không còn đủ điều kiện thực hiện dịch vụ. Cần phối hợp điều phối trước khi nhận ca.")
     now = datetime.now(timezone.utc)
     if visit is None:
         reason = (appointment.reason or "").strip()
@@ -89,6 +107,12 @@ def start_visit(appointment_id, vet_id):
     if primary is None:
         db.session.add(VisitVeterinarian(visitID=visit.visitID, veterinarianID=vet_id,
                                        participationRole="PRIMARY", assignedAt=now))
+    if pricing.enabled():
+        snapshot = pricing.capture(visit.visitID, appointment.serviceID,
+            db.session.get(Veterinarian, vet_id).staffID)
+        now = snapshot.performedAt
+        visit.startedAt = now
+        visit.visitDate = now.astimezone(LOCAL_TZ).date()
     appointment.status = "IN_PROGRESS"
     queue.status = "IN_SERVICE"
     queue.startedAt = now

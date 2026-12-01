@@ -8,9 +8,11 @@ from itsdangerous import BadSignature, URLSafeSerializer
 
 from app.extensions import db
 from app.models import (ClinicStaff, DiagnosticOrder, DiagnosticResultItem, Service,
-    User, Veterinarian, VisitVeterinarian)
+    User, Veterinarian, VisitVeterinarian, ServiceCategory)
 from app.veterinarian.diagnostic_files import delete_attachment, save_attachment
 from app.veterinarian.medical_records import lock_record, validate_revision
+from app import pricing
+from app.service_catalog import can_perform
 
 ORDER_STATUSES = {"PENDING":"Chờ thực hiện", "PROCESSING":"Đang xử lý",
                   "COMPLETED":"Đã có kết quả", "CANCELLED":"Đã hủy"}
@@ -31,8 +33,8 @@ def performers(visit_id):
 
 def available_services():
     # No isBookable/requiresVeterinarian filter: a diagnostic need not be online-bookable.
-    return db.session.scalars(db.select(Service).where(Service.status == "ACTIVE",
-        Service.isEmergency.is_(False)).order_by(Service.name)).all()
+    return db.session.scalars(db.select(Service).join(ServiceCategory).where(Service.status == "ACTIVE",
+        ServiceCategory.isActive.is_(True), Service.isEmergency.is_(False)).order_by(Service.name)).all()
 
 
 def result_items(order_id):
@@ -121,11 +123,16 @@ def create_order(visit_id, vet_id, form):
         staff_id = int(form.get("performedByStaffID", ""))
     except (ValueError, TypeError):
         service_id = staff_id = None
-    service = db.session.get(Service, service_id) if service_id is not None else None
+    service = db.session.scalar(db.select(Service).where(Service.serviceID == service_id)
+        .with_for_update(of=Service).execution_options(populate_existing=True)) if service_id is not None else None
     if service is None or service.status != "ACTIVE" or service.isEmergency:
         errors["service"] = "Chọn dịch vụ đang hoạt động, không phải tiếp nhận cấp cứu."
     if staff_id not in {staff.staffID for staff, _ in performers(visit_id)}:
         errors["performer"] = "Người thực hiện phải là bác sĩ hoạt động tham gia ca và có quyền nhập kết quả."
+    elif pricing.enabled() and service is not None:
+        performer_vet = db.session.scalar(db.select(Veterinarian).where(Veterinarian.staffID == staff_id))
+        if performer_vet is None or not can_perform(service.serviceID, performer_vet.veterinarianID):
+            errors["performer"] = "Bác sĩ chưa đủ chuyên môn hoặc bị vô hiệu hóa năng lực thực hiện dịch vụ."
     note = form.get("note", "").strip()
     if len(note) > 2000:
         errors["note"] = "Ghi chú tối đa 2.000 ký tự."
@@ -162,6 +169,8 @@ def save_results(order_id, vet_id, staff_id, form, upload):
     if order.performedByStaffID != staff_id:
         abort(403, description="Chỉ người được giao thực hiện mới được nhập kết quả.")
     check_result_revision(order, form.get("revision", ""))
+    if pricing.enabled() and order.status == "PENDING":
+        return False, {"start": "Cần bấm Bắt đầu thực hiện trước khi nhập kết quả để ghi nhận thời điểm và giá dịch vụ."}
     summary, conclusion, items, errors = validate_results(form)
     if errors:
         db.session.rollback()
@@ -187,6 +196,27 @@ def save_results(order_id, vet_id, staff_id, form, upload):
     if new_key and old_key != new_key:
         delete_attachment(old_key)
     return True, {}
+
+
+def start_diagnostic(order_id, vet_id, staff_id, form):
+    from app.booking.scheduling import lock_booking_day, LOCAL_TZ
+    from app.booking.leave_policy import worker_leave_issue
+    lock_booking_day(datetime.now(LOCAL_TZ).date())
+    visit, order = lock_order(order_id, vet_id)
+    if order.performedByStaffID != staff_id:
+        abort(403)
+    check_result_revision(order, form.get("revision", ""))
+    if order.status == "PROCESSING":
+        db.session.commit()
+        return
+    if worker_leave_issue(staff_id,datetime.now(timezone.utc)):
+        abort(409,description="Bác sĩ đang nghỉ đã duyệt, chưa được bắt đầu chỉ định mới.")
+    if pricing.enabled() and not can_perform(order.serviceID, vet_id):
+        abort(409, description="Bác sĩ không còn đủ năng lực thực hiện dịch vụ này.")
+    pricing.capture(visit.visitID, order.serviceID, staff_id, diagnostic_order_id=order.diagnosticOrderID)
+    order.status = "PROCESSING"
+    visit.updatedAt = datetime.now(timezone.utc)
+    db.session.commit()
 
 
 def cancel_order(order_id, vet_id, form):

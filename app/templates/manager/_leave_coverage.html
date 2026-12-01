@@ -1,0 +1,22 @@
+{% if coverage %}
+<fieldset class="manager-leave-coverage">
+    <legend>Người thay thế cần bố trí ({{ coverage|length }})</legend>
+    
+    {% for work_day,items in coverage|groupby('day.workDate') %}
+    {% set missing = items|rejectattr('options')|list %}
+    <details class="manager-coverage-day" {% if missing %}open{% endif %}>
+        <summary>{{ work_day.strftime('%d/%m/%Y') }} · {{ items|length }} nội dung cần bố trí</summary>
+        {% if missing %}<p class="manager-notice manager-notice-warning">{{ missing|length }} nội dung chưa có người thay phù hợp. Cần kiểm tra lịch và chuyên môn trước khi duyệt.</p>{% endif %}
+        <div class="manager-form-grid">
+        {% for r in items %}
+            <label>{{ r.label }}
+            {% if r.options %}
+                <select name="{{ r.field }}"><option value="">Chọn người thay thế</option>{% for id in r.options %}<option value="{{ id }}" {{ 'selected' if (values|default({})).get(r.field,'')|string==id|string }}>{{ doctor_names.get(id,'Bác sĩ #'~id) }}</option>{% endfor %}</select>
+            {% else %}<span class="manager-schedule-note">Chưa có người đủ điều kiện.</span>{% endif %}
+            </label>
+        {% endfor %}
+        </div>
+    </details>
+    {% endfor %}
+</fieldset>
+{% endif %}

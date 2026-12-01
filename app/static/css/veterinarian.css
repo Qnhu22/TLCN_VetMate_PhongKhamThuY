@@ -45,6 +45,16 @@
 .vet-form > :is(.dashboard-primary-button, .dashboard-secondary-button) { align-self: flex-start; }
 .vet-pagination { align-items: center; }
 .vet-emergency-panel { border-inline-start: 4px solid var(--dashboard-primary); }
+.vet-record-entry { margin: 20px 0; }
+.vet-care-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dashboard-content .vet-care-link { flex-direction: column; align-items: flex-start; text-align: left; }
+.vet-care-link small { color: var(--dashboard-muted, var(--text-secondary)); font-weight: 400; }
+.dashboard-content .vet-care-link.is-active {
+    background: var(--dashboard-primary-soft); border-color: var(--dashboard-primary);
+    box-shadow: inset 4px 0 0 var(--dashboard-primary); color: var(--dashboard-text);
+}
+.vet-care-link.is-active strong { font-weight: 800; }
+@media (max-width: 640px) { .vet-care-grid { grid-template-columns: 1fr; } }
 .vet-emergency-badge { display: inline-block; padding: 6px 10px; border-radius: 8px;
     background: var(--dashboard-primary-soft); color: var(--dashboard-text); font-weight: 700; }
 .vet-form input[type="file"]::file-selector-button {

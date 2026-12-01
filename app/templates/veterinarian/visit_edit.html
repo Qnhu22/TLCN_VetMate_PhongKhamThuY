@@ -3,6 +3,7 @@
 {% block content %}
 <div class="receptionist-page-header"><div><span class="receptionist-eyebrow">BỆNH ÁN ĐANG KHÁM</span><h1>{{ visit.visitCode }}</h1><p>{{ visit.pet.name }} · {{ visit.pet.petCode }} · Bác sĩ chính</p></div></div>
 {% set pet = visit.pet %}{% include 'veterinarian/_pet_information.html' %}
+{% set editing_record = true %}{% include 'veterinarian/_record_care_menu.html' %}
 <section class="receptionist-panel">
 {% if errors %}<div class="vet-errors" role="alert"><p>Chưa lưu bệnh án. Vui lòng kiểm tra:</p><ul>{% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}</ul></div>{% endif %}
 <form method="post" action="{{ url_for('veterinarian.visit_edit', visit_id=visit.visitID) }}" class="vet-form">
@@ -17,5 +18,5 @@
 <div class="vet-actions"><button class="dashboard-primary-button" type="submit">Lưu nháp</button>
 {% if current_user.has_permission('VISIT_COMPLETE') %}<button class="dashboard-secondary-button" type="submit" formaction="{{ url_for('veterinarian.visit_complete', visit_id=visit.visitID) }}">Lưu và hoàn tất ca khám</button>{% endif %}
 {% if current_user.has_permission('VISIT_VIEW_ASSIGNED') %}<a class="dashboard-secondary-button" href="{{ url_for('veterinarian.visit_detail', visit_id=visit.visitID) }}">Quay lại ca khám</a>{% endif %}</div>
-<p class="vet-muted">Hoàn tất sẽ khóa bệnh án và kết thúc lượt khám. Xử lý các chỉ định còn chờ trước khi chốt; đơn thuốc, tiêm phòng và đề nghị tái khám nằm trên trang ca khám. Thanh toán và cấp phát được theo dõi riêng.</p>
+<p class="vet-muted">Hoàn tất sẽ khóa bệnh án và kết thúc lượt khám. Lưu nháp rồi xử lý các mục Điều trị và theo dõi phía trên trước khi chốt. Thanh toán và cấp phát được theo dõi riêng.</p>
 </form></section>{% endblock %}
