@@ -3,14 +3,7 @@
 {% block title %}Hàng đợi khám | VetMate{% endblock %}
 
 {% block content %}
-{% set status_labels = {
-    'WAITING': 'Đang chờ',
-    'CALLED': 'Đã gọi',
-    'IN_PROGRESS': 'Đang khám',
-    'COMPLETED': 'Hoàn thành',
-    'SKIPPED': 'Bỏ lượt',
-    'CANCELLED': 'Đã hủy'
-} %}
+{% set status_labels = queue_status_labels %}
 
 <div class="receptionist-customers receptionist-appointments-page vm-queue-page">
 

@@ -1,5 +1,8 @@
 from app.extensions import db
 
+QUEUE_STATUSES = {"WAITING": "Đang chờ", "CALLED": "Đã gọi", "IN_SERVICE": "Đang khám",
+                  "DONE": "Hoàn tất", "CANCELLED": "Đã hủy"}
+
 
 class QueueEntry(db.Model):
     __tablename__ = "queueEntries"

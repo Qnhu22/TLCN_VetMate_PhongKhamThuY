@@ -40,6 +40,17 @@
 </head>
 
 <body class="dashboard-body receptionist-body">
+    {% set record_route_groups = {
+        'veterinarian.visit_detail': ['veterinarian.visit_detail', 'veterinarian.visit_edit', 'veterinarian.visit_complete'],
+        'veterinarian.diagnostic_orders': ['veterinarian.diagnostic_orders', 'veterinarian.diagnostic_create', 'veterinarian.diagnostic_detail', 'veterinarian.diagnostic_results', 'veterinarian.diagnostic_start', 'veterinarian.diagnostic_cancel'],
+        'veterinarian.prescription_list': ['veterinarian.prescription_list', 'veterinarian.prescription_create', 'veterinarian.prescription_detail', 'veterinarian.prescription_edit', 'veterinarian.prescription_cancel'],
+        'veterinarian.vaccinations': ['veterinarian.vaccinations', 'veterinarian.vaccination_create'],
+        'veterinarian.follow_ups': ['veterinarian.follow_ups', 'veterinarian.follow_up_create', 'veterinarian.follow_up_edit']
+    } %}
+    {% set record_navigation = namespace(selected='') %}
+    {% for section, routes in record_route_groups.items() %}
+        {% if request.endpoint in routes %}{% set record_navigation.selected = section %}{% endif %}
+    {% endfor %}
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
@@ -125,7 +136,11 @@
  ('VISIT_VIEW_ASSIGNED', 'veterinarian.visits', '▤', 'Ca khám')
 ] %}
 {% if current_user.has_permission(permission) %}
-<a class="sidebar-item {{ 'is-active' if request.endpoint == endpoint or (endpoint == 'veterinarian.leaves' and request.endpoint == 'veterinarian.leave_create') else '' }}" href="{{ url_for(endpoint) }}"><span class="sidebar-icon">{{ icon }}</span><span>{{ label }}</span></a>
+{% set active = request.endpoint == endpoint
+    or (endpoint == 'veterinarian.leaves' and request.endpoint == 'veterinarian.leave_create')
+    or (endpoint == 'veterinarian.appointments' and request.endpoint == 'veterinarian.appointment_detail')
+    or (endpoint == 'veterinarian.visits' and (record_navigation.selected or request.endpoint in ['veterinarian.pet_history', 'veterinarian.pet_history_detail', 'veterinarian.historical_diagnostic', 'veterinarian.historical_diagnostic_file', 'veterinarian.historical_prescription'])) %}
+<a class="sidebar-item {{ 'is-active' if active else '' }}" {% if active %}aria-current="page"{% endif %} href="{{ url_for(endpoint) }}"><span class="sidebar-icon">{{ icon }}</span><span>{{ label }}</span></a>
 {% endif %}
 {% endfor %}
 <p class="sidebar-label">TÀI KHOẢN</p>
@@ -254,6 +269,9 @@
             </header>
 
             <main class="dashboard-content">
+                {% if visit is defined and record_navigation.selected and record_navigation.selected != 'veterinarian.visit_detail' and not historical|default(false) %}
+                    {% include 'veterinarian/_record_care_menu.html' %}
+                {% endif %}
                 {% block content %}{% endblock %}
             </main>
 

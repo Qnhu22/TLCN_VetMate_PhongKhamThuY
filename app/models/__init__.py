@@ -15,6 +15,14 @@ from app.models.medical_visit import MedicalVisit, VisitVeterinarian, PetWeightH
 from app.models.diagnostic import DiagnosticOrder, DiagnosticResultItem
 from app.models.prescription import Prescription, PrescriptionItem
 from app.models.preventive_care import Vaccine, VaccinationRecord, FollowUp
+from app.models.audit_event import AuditEvent
+ManagerAuditEvent = AuditEvent  # Backward-compatible export; one shared table only.
+from app.models.pricing import ServicePrice, PerformedService
+from app.models.schedule_team import ScheduleTeam, ScheduleTeamRule
+from app.models.leave_impact import LeaveImpact
+from app.models.leave_day import StaffLeaveDay, LeaveCoverage
+from app.models.inventory import ProductCategory,Product,MedicineProfile,Supplier,ProductPriceChange
+from app.models.stock import ProductBatch,InventoryTransaction
 from app.models.clinic import (
     ClinicStaff, Veterinarian, Specialty, VeterinarianSpecialty,
     ServiceCategory, Service, ServiceSpecialty, VeterinarianService,
@@ -23,7 +31,8 @@ from app.models.clinic import (
 
 __all__ = [
     "User", "Role", "Permission", "UserRole", "RolePermission",
-    "VerificationToken", "CustomerActivationLink", "OwnerProfile",
+    "VerificationToken", #"CustomerActivationLink",
+    "OwnerProfile",
     "Species", "Breed", "Pet", "Appointment", "QueueEntry",
     "ClinicStaff", "Veterinarian", "Specialty", "VeterinarianSpecialty",
     "ServiceCategory", "Service", "ServiceSpecialty", "VeterinarianService",
@@ -32,4 +41,12 @@ __all__ = [
     "DiagnosticOrder", "DiagnosticResultItem",
     "Prescription", "PrescriptionItem",
     "Vaccine", "VaccinationRecord", "FollowUp",
+    #"ManagerAuditEvent",
+    "AuditEvent",
+    "ServicePrice", "PerformedService",
+    "ScheduleTeam", "ScheduleTeamRule",
+    "LeaveImpact",
+    "StaffLeaveDay", "LeaveCoverage",
+    "ProductCategory", "Product", "MedicineProfile", "Supplier", "ProductPriceChange",
+    "ProductBatch", "InventoryTransaction",
 ]

@@ -142,7 +142,10 @@ class StaffLeave(db.Model):
     __tablename__ = "staffLeaves"
     __table_args__ = (
         db.CheckConstraint('"endAt" > "startAt"', name="ckStaffLeaveRange"),
-        db.CheckConstraint('"status" IN (\'PENDING\', \'APPROVED\', \'REJECTED\', \'CANCELLED\')'),
+        db.CheckConstraint('"status" IN (\'PENDING\', \'APPROVED\', \'REJECTED\', \'CANCELLED\', \'EXPIRED\')', name="ckStaffLeaveStatus"),
+        db.CheckConstraint('"leaveType" IN (\'NORMAL\', \'EMERGENCY\')'),
+        db.CheckConstraint('"policyVersion" IN (0,1)'),
+        db.CheckConstraint('"policyVersion" = 0 OR ("deadlineAt" IS NOT NULL AND "recordedByStaffID" IS NOT NULL AND "requestedStartDate" IS NOT NULL AND "requestedEndDate" IS NOT NULL)'),
         db.Index("idxStaffLeavesStaffStatus", "staffID", "status", "startAt"),
         {"schema": "clinic"},
     )
@@ -155,5 +158,11 @@ class StaffLeave(db.Model):
     reviewedByStaffID = db.Column(db.BigInteger, db.ForeignKey("clinic.clinicStaff.staffID", ondelete="SET NULL"))
     reviewedAt = db.Column(db.DateTime(timezone=True))
     reviewNote = db.Column(db.Text)
+    leaveType = db.Column(db.String(20), nullable=False, server_default="NORMAL")
+    policyVersion = db.Column(db.Integer, nullable=False, server_default="0")
+    recordedByStaffID = db.Column(db.BigInteger, db.ForeignKey("clinic.clinicStaff.staffID", ondelete="RESTRICT"))
+    deadlineAt = db.Column(db.DateTime(timezone=True))
+    requestedStartDate = db.Column(db.Date)
+    requestedEndDate = db.Column(db.Date)
     createdAt = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     updatedAt = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now(), onupdate=db.func.now())

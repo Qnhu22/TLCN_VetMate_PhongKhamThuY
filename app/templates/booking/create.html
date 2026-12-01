@@ -118,7 +118,7 @@
                                             selected
                                         {% endif %}>
                                         {{ service.name }}
-                                        ({{ "{:,.0f}".format(service.price) }}đ)
+                                        ({{ "{:,.2f}".format(service.price) ~ 'đ · tham khảo' if service.price is not none else 'Chưa có giá' }})
                                     </option>
                                     {% endfor %}
                                 </select>
@@ -182,6 +182,14 @@
 
                         </div>
 
+                        <div class="vm-create-field">
+                            <label for="veterinarianID">Bác sĩ (không bắt buộc)</label>
+                            <select id="veterinarianID" name="veterinarianID" data-selected="{{ form_data.veterinarianID }}">
+                                <option value="">Bác sĩ phù hợp còn giờ trống</option>
+                            </select>
+                            <small>Nếu không chọn, hệ thống tạm phân công bác sĩ phù hợp để giữ giờ. Lễ tân kiểm tra trước khi xác nhận.</small>
+                        </div>
+
                         <div class="vm-create-section-heading">
                             <span>03</span>
                             <h3>Thông tin khám</h3>
@@ -212,6 +220,7 @@
                                       placeholder="Thông tin khác cần thông báo cho phòng khám...">{{ form_data.ownerNote }}</textarea>
                         </div>
 
+                        <p id="bookingPriceMessage" role="status">Giá hiển thị là tham khảo. Giá được chốt lúc bắt đầu thực hiện dịch vụ.</p>
                         <div class="vm-create-notice">
                             <i class="bi bi-info-circle"></i>
                             <p>
@@ -324,147 +333,8 @@
 
     </div>
 </section>
-
-
-{% block scripts %}
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const dateInput = document.getElementById("scheduledDate");
-    const timeSelect = document.getElementById("startTime");
-    const timeMessage = document.getElementById("bookingTimeMessage");
-
-    if (!dateInput || !timeSelect || !timeMessage) {
-        return;
-    }
-
-    const allSlots = Array.from(
-        timeSelect.querySelectorAll("option[value]")
-    ).filter(option => option.value !== "");
-
-    const originalTime =
-        timeSelect.dataset.selectedTime || timeSelect.value;
-
-    const VN_TIMEZONE = "Asia/Ho_Chi_Minh";
-
-    function getVietnamNow() {
-        const parts = new Intl.DateTimeFormat("en-GB", {
-            timeZone: VN_TIMEZONE,
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-            hourCycle: "h23"
-        }).formatToParts(new Date());
-
-        const values = {};
-
-        parts.forEach(part => {
-            values[part.type] = part.value;
-        });
-
-        return {
-            date: `${values.year}-${values.month}-${values.day}`,
-            minutes:
-                Number(values.hour) * 60 +
-                Number(values.minute)
-        };
-    }
-
-    function timeToMinutes(value) {
-        const [hour, minute] = value.split(":").map(Number);
-        return hour * 60 + minute;
-    }
-
-    function updateAvailableTimes() {
-        const now = getVietnamNow();
-        const selectedDate = dateInput.value;
-        const previousTime = timeSelect.value || originalTime;
-
-        timeSelect.value = "";
-
-        let availableCount = 0;
-
-        allSlots.forEach(option => {
-            const slotMinutes = timeToMinutes(option.value);
-
-            const isPast =
-                selectedDate < now.date ||
-                (
-                    selectedDate === now.date &&
-                    slotMinutes < now.minutes + 30
-                );
-
-            option.hidden = isPast;
-            option.disabled = isPast;
-
-            if (!isPast) {
-                availableCount++;
-            }
-        });
-
-        if (!selectedDate) {
-            timeSelect.disabled = true;
-            timeMessage.textContent =
-                "Vui lòng chọn ngày khám trước.";
-            return;
-        }
-
-        if (selectedDate < now.date) {
-            timeSelect.disabled = true;
-            timeMessage.textContent =
-                "Không thể đặt lịch trong quá khứ.";
-            return;
-        }
-
-        if (availableCount === 0) {
-            timeSelect.disabled = true;
-            timeMessage.textContent =
-                "Hôm nay đã hết khung giờ đặt lịch. " +
-                "Vui lòng chọn ngày khác.";
-            return;
-        }
-
-        timeSelect.disabled = false;
-
-        const previousOption = allSlots.find(
-            option =>
-                option.value === previousTime &&
-                !option.disabled
-        );
-
-        if (previousOption) {
-            timeSelect.value = previousOption.value;
-        }
-
-        if (selectedDate === now.date) {
-            timeMessage.textContent =
-                "Chỉ hiển thị giờ khám có thể đặt trước ít nhất 30 phút.";
-        } else {
-            timeMessage.textContent =
-                "Chọn khung giờ khám phù hợp với bạn.";
-        }
-
-    }
-
-    dateInput.addEventListener(
-        "change",
-        updateAvailableTimes
-    );
-
-    dateInput.addEventListener(
-        "input",
-        updateAvailableTimes
-    );
-
-    timeSelect.addEventListener("focus", function () {
-        updateAvailableTimes();
-    });
-
-    updateAvailableTimes();
-});
-</script>
 {% endblock %}
 
-
+{% block page_scripts %}
+<script src="{{ url_for('static',filename='js/booking-create.js') }}" defer data-availability-url="{{ url_for('booking.availability') }}"></script>
 {% endblock %}

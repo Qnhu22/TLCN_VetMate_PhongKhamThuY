@@ -1,0 +1,3 @@
+<div class="manager-form-grid">{% for key,label in [('morningStartTime','Buổi sáng từ'),('morningEndTime','Buổi sáng đến'),('afternoonStartTime','Buổi chiều từ'),('afternoonEndTime','Buổi chiều đến')] %}
+<label>{{ label }}<input type="time" name="{{ key }}" value="{{ values.get(key,'') }}" step="900" required></label>{% endfor %}</div>
+<p>Giờ phòng khám: sáng 07:30–11:30, chiều 13:00–17:00. Mỗi mốc theo bước 15 phút.</p>

@@ -73,11 +73,8 @@ def emergency_issue(appointment, vet_id, lock=False):
     if not (schedule.morningStartTime <= checkin_clock < schedule.morningEndTime
             or schedule.afternoonStartTime <= checkin_clock < schedule.afternoonEndTime):
         return "Thời điểm tiếp nhận cấp cứu không nằm trong giờ làm; cần lễ tân kiểm tra dữ liệu."
-    leave_query = db.select(StaffLeave.leaveID).where(StaffLeave.staffID == vet.staffID,
-        StaffLeave.status == "APPROVED", StaffLeave.startAt <= now, StaffLeave.endAt > now)
-    if lock:
-        leave_query = leave_query.with_for_update()
-    if db.session.scalar(leave_query.limit(1)) is not None:
+    from app.booking.leave_policy import worker_leave_issue
+    if worker_leave_issue(vet.staffID,now):
         return "Bác sĩ đang trong khoảng nghỉ đã duyệt; cần lễ tân/quản lý phân công lại."
     specialty_query = db.select(Specialty.specialtyID).join(ServiceSpecialty,
         ServiceSpecialty.specialtyID == Specialty.specialtyID).join(VeterinarianSpecialty,

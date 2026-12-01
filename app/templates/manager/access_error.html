@@ -1,0 +1,8 @@
+{% extends 'layouts/manager.html' %}
+{% block title %}Không thể mở không gian quản lý | VetMate{% endblock %}
+{% block breadcrumb %}KIỂM TRA TRUY CẬP{% endblock %}
+{% block content %}
+<section class="manager-panel manager-error"><span class="manager-eyebrow">VETMATE · {{ error.code }}</span><h1>{{ 'Chưa sẵn sàng kết nối dữ liệu' if error.code == 503 else 'Không thể thực hiện yêu cầu' }}</h1><p>{{ error.description }}</p>
+{% if error.code == 403 %}<p>Quyền truy cập cần tài khoản hoạt động, role CLINIC_MANAGER, permission phù hợp và hồ sơ nhân viên quản lý đang hoạt động. Người phụ trách kiểm tra QLPK_01_seed_manager_permissions.sql nếu chưa cấu hình quyền.</p>{% endif %}
+<a class="manager-button manager-button-primary" href="{{ url_for('main.home') }}">Về trang chủ</a></section>
+{% endblock %}

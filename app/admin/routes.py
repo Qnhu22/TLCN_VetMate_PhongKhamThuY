@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash,generate_password_hash
 
 from app.admin import admin_bp
+from app.admin.staff_identity import create_staff_identity
 from app.auth.decorators import (
     permission_required,
     role_required,
@@ -1329,12 +1330,15 @@ def create_user():
                     user_role
                 )
 
+                # Account, role and minimal employee identity succeed or roll back together.
+                create_staff_identity(user, role_code)
                 db.session.commit()
 
                 flash(
                     (
                         f"Đã tạo tài khoản "
-                        f"{full_name} thành công."
+                        f"{full_name} và hồ sơ nhân viên cơ bản thành công. "
+                        "Quản lý bổ sung thông tin trong Hồ sơ nhân sự."
                     ),
                     "success",
                 )

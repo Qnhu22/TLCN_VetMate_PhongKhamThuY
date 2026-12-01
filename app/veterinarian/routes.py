@@ -6,6 +6,7 @@ from flask_login import current_user
 
 from app.extensions import db
 from app.models import StaffLeave
+from app import leave_rules as rules
 from app.veterinarian import veterinarian_bp
 from app.veterinarian.csrf import csrf_token, validate_csrf
 from app.veterinarian.policies import veterinarian_required
@@ -25,7 +26,8 @@ def vet_local(value):
 
 @veterinarian_bp.context_processor
 def template_context():
-    return {"vet_csrf_token": csrf_token, "leave_statuses": LEAVE_STATUSES}
+    return {"vet_csrf_token": csrf_token, "leave_statuses": LEAVE_STATUSES,
+            "leave_effective_status":rules.effective_status,"leave_actual_days":rules.days}
 
 
 @veterinarian_bp.get("/")
@@ -62,7 +64,7 @@ def leaves():
         abort(400)
     query = StaffLeave.query.filter_by(staffID=g.vet_staff.staffID)
     if status:
-        query = query.filter_by(status=status)
+        query = query.filter(rules.status_expression()==status)
     pagination = query.order_by(StaffLeave.createdAt.desc(), StaffLeave.leaveID.desc()).paginate(
         page=max(request.args.get("page", 1, type=int) or 1, 1), per_page=10, error_out=False)
     return render_template("veterinarian/leaves.html", pagination=pagination, selected_status=status)
@@ -72,10 +74,23 @@ def leaves():
 @veterinarian_required("VET_LEAVE_CREATE_SELF")
 def leave_create():
     errors = {}
+    proposed=[]
+    skipped=[]
     if request.method == "POST":
         validate_csrf()
         data, errors = validate_leave(request.form)
         if not errors:
+            if request.form.get('action')=='PREVIEW':
+                try:
+                    proposed=rules.build_days(g.vet_staff.staffID,data['first'],data['last'])
+                    selected={p['workDate'] for p in proposed}
+                    from datetime import timedelta
+                    skipped=[data['first']+timedelta(days=n) for n in range((data['last']-data['first']).days+1)
+                             if data['first']+timedelta(days=n) not in selected]
+                    if proposed[0]['startAt']-rules.now()<timedelta(hours=24):
+                        errors['notice']='Còn dưới 24 giờ trước ca đầu tiên; không thể gửi đơn thông thường.'
+                except ValueError as exc:errors['general']=str(exc)
+                return render_template('veterinarian/leave_create.html',errors=errors,form_data=request.form,today=today(),proposed=proposed,skipped=skipped)
             try:
                 create_leave(g.vet_staff.staffID, data)
             except ValueError as exc:
@@ -90,7 +105,7 @@ def leave_create():
                 if current_user.has_permission("VET_LEAVE_VIEW_SELF"):
                     return redirect(url_for("veterinarian.leaves"), code=303)
                 return redirect(url_for("veterinarian.leave_create"), code=303)
-    return render_template("veterinarian/leave_create.html", errors=errors, form_data=request.form, today=today())
+    return render_template("veterinarian/leave_create.html", errors=errors, form_data=request.form, today=today(),proposed=proposed,skipped=skipped)
 
 
 @veterinarian_bp.post("/leaves/<int:leave_id>/cancel")

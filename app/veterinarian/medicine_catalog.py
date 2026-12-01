@@ -1,4 +1,4 @@
-"""Read-only inventory adapter, pending the inventory owner's final DDL.
+"""Read-only SQL-21 catalog; manager product/category writers share row locks.
 
 Contract: inventory.products(productID, productCode, name, unit, status),
 inventory.medicineProfiles(productID). No inventory tables are created here.
@@ -8,14 +8,16 @@ from sqlalchemy import inspect
 from app.extensions import db
 
 products = db.table("products", db.column("productID"), db.column("productCode"),
-                    db.column("name"), db.column("unit"), db.column("status"), schema="inventory")
+                    db.column("name"), db.column("unit"), db.column("status"), db.column("categoryID"), schema="inventory")
 profiles = db.table("medicineProfiles", db.column("productID"), schema="inventory")
+categories = db.table('productCategories',db.column('productCategoryID'),db.column('isActive'),schema='inventory')
 
 
 def inventory_catalog_ready():
     inspector = inspect(db.session.connection())
-    for name, needed in (("products", {"productID","productCode","name","unit","status"}),
-                         ("medicineProfiles", {"productID"})):
+    for name, needed in (("products", {"productID","productCode","name","unit","status","categoryID"}),
+                         ("medicineProfiles", {"medicineProfileID","productID","activeIngredient","strength","dosageForm","requiresPrescription"}),
+                         ("productCategories",{'productCategoryID','isActive'})):
         if not inspector.has_table(name, schema="inventory"):
             return False
         if not needed <= {column["name"] for column in inspector.get_columns(name, schema="inventory")}:
@@ -36,7 +38,8 @@ def inventory_fk_ready():
 def catalog_query(active=True):
     query = db.select(products).where(db.exists(db.select(1).select_from(profiles)
         .where(profiles.c.productID == products.c.productID)))
-    return query.where(products.c.status == "ACTIVE") if active else query
+    return query.where(products.c.status == "ACTIVE",db.exists(db.select(1).select_from(categories).where(
+        categories.c.productCategoryID==products.c.categoryID,categories.c.isActive.is_(True)))) if active else query
 
 
 def medicine_options(keyword="", selected_ids=()):
@@ -64,4 +67,6 @@ def lock_medicines(ids):
         .where(profiles.c.productID.in_(ids))
         .order_by(profiles.c.productID).with_for_update()))
     # A profile may have disappeared while the product query waited for a lock.
-    return {row["productID"] for row in rows} & profile_ids
+    # Recheck with a fresh statement after waiting for product/profile locks.
+    current=set(db.session.scalars(catalog_query().with_only_columns(products.c.productID).where(products.c.productID.in_(ids))))
+    return {row["productID"] for row in rows} & profile_ids & current
