@@ -18,6 +18,54 @@
       </a>
     </div>
 
+    {% set stat_cards = [
+    ('all', '📅', 'Tổng lịch hẹn', 'Toàn bộ lịch hẹn'),
+    ('pending', '⏳', 'Chờ xác nhận', 'Chưa đến giờ, không có yêu cầu chờ'),
+    ('confirmed', '✓', 'Đã xác nhận sắp tới', 'Chưa đến giờ, không có yêu cầu chờ'),
+    ('onsite', '🐾', 'Đang tại phòng khám', 'Đã tiếp nhận hoặc đang khám')
+] %}
+
+<div class="receptionist-stats-grid vm-appointment-stats">
+    {% for key, icon, label, description in stat_cards %}
+    <a href="{{ url_for('receptionist.appointments', scope=key) }}"
+       class="receptionist-stat-card vm-appointment-stat
+              {% if scope == key %}is-selected{% endif %}"
+       {% if scope == key %}aria-current="page"{% endif %}>
+
+        <span class="receptionist-stat-icon">
+            {{ icon }}
+        </span>
+
+        <span>{{ label }}</span>
+
+        <strong>{{ stats[key] }}</strong>
+
+        <small>{{ description }}</small>
+    </a>
+    {% endfor %}
+</div>
+
+    {% if stats.attention > 0 %}
+    <a href="{{ url_for('receptionist.appointments', scope='attention') }}"
+    class="vm-appointment-attention">
+
+        <span class="vm-appointment-attention-icon">⚠</span>
+
+        <div>
+            <strong>
+                Có {{ stats.attention }} lịch hẹn cần chú ý
+            </strong>
+
+            <p>
+                Lịch đã đến hoặc quá giờ khám, hoặc có yêu cầu
+                hủy, đổi lịch hay đề xuất đang chờ phản hồi.
+            </p>
+        </div>
+
+        <span class="vm-appointment-attention-arrow">→</span>
+    </a>
+    {% endif %}
+
     <section class="receptionist-panel receptionist-detail-panel receptionist-appointments-panel">
         <div class="receptionist-panel-header receptionist-appointments-panel-header">
             <div>
@@ -27,7 +75,28 @@
             <span class="receptionist-appointments-count">{{ pagination.total }} lịch hẹn</span>
         </div>
 
+        <nav class="vm-appointment-tabs"
+            aria-label="Nhóm lịch hẹn">
+
+            {% for value, label in [
+                ('all', 'Tất cả'),
+                ('attention', 'Cần chú ý'),
+                ('upcoming', 'Sắp tới và đang xử lý'),
+                ('history', 'Lịch sử')
+            ] %}
+
+            <a href="{{ url_for('receptionist.appointments', scope=value) }}"
+            class="vm-appointment-tab
+                    {% if scope == value %}is-active{% endif %}"
+            {% if scope == value %}aria-current="page"{% endif %}>
+                {{ label }}
+            </a>
+
+            {% endfor %}
+        </nav>
+
         <form method="GET" action="{{ url_for('receptionist.appointments') }}" class="receptionist-appointment-filters">
+            <input type="hidden" name="scope" value="{{ scope }}">
             <div class="receptionist-appointment-filter receptionist-appointment-search">
                 <label for="appointment-search">Tìm kiếm lịch hẹn</label>
                 <input id="appointment-search" type="search" name="q" maxlength="100"
@@ -67,13 +136,27 @@
                 <thead>
                     <tr>
                         <th>Mã lịch</th><th>Thú cưng</th><th>Chủ nuôi</th>
-                        <th>Ngày khám</th><th>Giờ</th><th>Loại lịch</th><th>Nguồn đặt</th><th>Trạng thái</th><th>Thao tác</th>
+                        <th>Ngày khám</th><th>Giờ</th><th>Loại lịch</th><th>Nguồn đặt</th><th>Trạng thái</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for a in appointments %}
-                    <tr>
-                        <td><strong class="receptionist-appointment-code">{{ a.appointmentCode }}</strong></td>
+                    <tr class="vm-appointment-clickable-row"
+                        data-appointment-url="{{ url_for(
+                            'receptionist.appointment_detail',
+                            appointment_id=a.appointmentID
+                        ) }}">
+
+                        <td>
+                            <a class="receptionist-appointment-code vm-appointment-code-link"
+                            href="{{ url_for(
+                                'receptionist.appointment_detail',
+                                appointment_id=a.appointmentID
+                            ) }}"
+                            aria-label="Xem chi tiết lịch hẹn {{ a.appointmentCode }}">
+                                {{ a.appointmentCode }}
+                            </a>
+                        </td>
                         <td>
                             <div class="receptionist-appointment-pet">
                                 <span class="receptionist-appointment-pet-icon" aria-hidden="true">🐾</span>
@@ -99,18 +182,32 @@
                             {% else %}—{% endif %}
                         </td>
                         <td>
-                            {% set status_labels = {'PENDING':'Chờ xác nhận','CONFIRMED':'Đã xác nhận','CHECKED_IN':'Đã check-in','IN_PROGRESS':'Đang khám','COMPLETED':'Hoàn thành','CANCELLED':'Đã hủy','NO_SHOW':'Không đến'} %}
-                            <span class="receptionist-appointment-status status-{{ a.status|lower|replace('_','-') }}">
-                                {{ status_labels.get(a.status, a.status) }}
-                            </span>
-                        </td>
-                        <td>
-                            <a
-                                href="{{ url_for('receptionist.appointment_detail', appointment_id=a.appointmentID) }}"
-                                class="receptionist-pet-view-link"
-                            >
-                                Xem chi tiết
-                            </a>
+                            {% set status_labels = {
+                                'PENDING': 'Chờ xác nhận',
+                                'CONFIRMED': 'Đã xác nhận',
+                                'CHECKED_IN': 'Đã check-in',
+                                'IN_PROGRESS': 'Đang khám',
+                                'COMPLETED': 'Hoàn thành',
+                                'CANCELLED': 'Đã hủy',
+                                'NO_SHOW': 'Không đến'
+                            } %}
+
+                            <div class="vm-appointment-status-stack">
+
+                                <span class="receptionist-appointment-status status-{{ a.status|lower|replace('_','-') }}">
+                                    {{ status_labels.get(a.status, a.status) }}
+                                </span>
+
+                                {% set policy = appointment_policies[a.appointmentID] %}
+                                {% if policy.needs_attention %}
+                                    <span class="vm-appointment-overdue"
+                                        title="{{ policy.attention_reason }}">
+                                        <span aria-hidden="true">⚠</span>
+                                        {{ policy.attention_label or 'Cần chú ý' }}
+                                    </span>
+                                {% endif %}
+
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -120,11 +217,27 @@
         {% if pagination.pages > 1 %}
         <nav class="receptionist-pet-pagination" aria-label="Phân trang lịch hẹn">
             {% if pagination.has_prev %}
-            <a href="{{ url_for('receptionist.appointments', page=pagination.prev_num, q=keyword, date=selected_date, status=selected_status, type=selected_type) }}">← Trước</a>
+            <a href="{{ url_for(
+                'receptionist.appointments',
+                page=pagination.prev_num,
+                q=keyword,
+                date=selected_date,
+                status=selected_status,
+                type=selected_type,
+                scope=scope
+            ) }}">← Trước</a>
             {% endif %}
             <span>Trang {{ pagination.page }} / {{ pagination.pages }}</span>
             {% if pagination.has_next %}
-            <a href="{{ url_for('receptionist.appointments', page=pagination.next_num, q=keyword, date=selected_date, status=selected_status, type=selected_type) }}">Tiếp →</a>
+            <a href="{{ url_for(
+                'receptionist.appointments',
+                page=pagination.next_num,
+                q=keyword,
+                date=selected_date,
+                status=selected_status,
+                type=selected_type,
+                scope=scope
+            ) }}">Tiếp →</a>
             {% endif %}
         </nav>
         {% endif %}
@@ -138,4 +251,12 @@
         {% endif %}
     </section>
 </div>
+{% endblock %}
+{% block scripts %}
+    {{ super() }}
+    <script src="{{ url_for('static', filename='js/appointment-list-refresh.js') }}" defer></script>
+    <script src="{{ url_for(
+        'static',
+        filename='js/receptionist-appointments.js'
+    ) }}" defer></script>
 {% endblock %}

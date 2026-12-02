@@ -2066,3 +2066,505 @@ html[data-theme="dark"]
         grid-column: auto;
     }
 }
+
+/* ==========================================
+   VETMATE - APPOINTMENT MANAGEMENT V2
+   Stage 6.1
+   ========================================== */
+
+.vm-appointment-stats {
+    margin-bottom: 22px;
+}
+
+.vm-appointment-stat {
+    position: relative;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition:
+        transform .2s ease,
+        border-color .2s ease,
+        box-shadow .2s ease;
+}
+
+.vm-appointment-stat:hover {
+    transform: translateY(-3px);
+    border-color: #d85c8d;
+    box-shadow: 0 8px 24px rgba(216, 92, 141, .10);
+}
+
+.vm-appointment-stat.is-selected {
+    border-color: #d85c8d;
+    box-shadow: 0 0 0 2px rgba(216, 92, 141, .10);
+}
+
+.vm-appointment-stat:focus-visible,
+.vm-appointment-tab:focus-visible,
+.vm-appointment-attention:focus-visible {
+    outline: 2px solid #d85c8d;
+    outline-offset: 3px;
+}
+
+/* Attention banner */
+
+.vm-appointment-attention {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    border: 1px solid rgba(218, 158, 54, .35);
+    border-radius: 16px;
+    background: rgba(218, 158, 54, .08);
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.vm-appointment-attention:hover {
+    background: rgba(218, 158, 54, .13);
+}
+
+.vm-appointment-attention-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: rgba(218, 158, 54, .15);
+    color: #a66b12;
+    font-size: 23px;
+}
+
+.vm-appointment-attention strong {
+    font-size: 14px;
+    color: #a66b12;
+}
+
+.vm-appointment-attention p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.vm-appointment-attention-arrow {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 22px;
+}
+
+/* Appointment tabs */
+
+.vm-appointment-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.vm-appointment-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 9px 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background .2s ease;
+}
+
+.vm-appointment-tab:hover {
+    background: rgba(216, 92, 141, .07);
+    color: var(--text-primary);
+}
+
+.vm-appointment-tab.is-active {
+    background: rgba(216, 92, 141, .13);
+    border-color: rgba(216, 92, 141, .45);
+    color: #b34376;
+}
+
+/* Overdue status */
+
+.vm-appointment-overdue {
+    display: table;
+    margin-top: 6px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: rgba(218, 158, 54, .12);
+    color: #a66b12;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Dark theme */
+
+html[data-theme="dark"] .vm-appointment-overdue,
+html[data-theme="dark"] .vm-appointment-attention strong,
+html[data-theme="dark"] .vm-appointment-attention-icon {
+    color: #f5c779;
+}
+
+html[data-theme="dark"] .vm-appointment-tab.is-active {
+    color: #f1a2c5;
+}
+
+/* Responsive */
+
+@media (max-width: 767px) {
+    .vm-appointment-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .vm-appointment-stat {
+        padding: 16px;
+    }
+
+    .vm-appointment-stat strong {
+        font-size: 27px;
+    }
+
+    .vm-appointment-attention {
+        padding: 14px;
+        gap: 11px;
+    }
+
+    .vm-appointment-tabs {
+        gap: 7px;
+    }
+
+    .vm-appointment-tab {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 360px) {
+    .vm-appointment-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vm-appointment-stat,
+    .vm-appointment-tab {
+        transition: none;
+    }
+
+    .vm-appointment-stat:hover {
+        transform: none;
+    }
+}
+
+/* =====================================================
+   APPOINTMENTS - CLICKABLE ROW & STATUS ALIGNMENT
+   ===================================================== */
+
+.receptionist-appointment-table .vm-appointment-status-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    vertical-align: middle;
+    max-width: 100%;
+}
+
+.vm-appointment-status-stack .receptionist-appointment-status {
+    margin: 0;
+    text-align: center;
+}
+
+.vm-appointment-status-stack .vm-appointment-overdue {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 0;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.receptionist-appointment-table .vm-appointment-clickable-row {
+    cursor: pointer;
+    transition: background-color 0.18s ease;
+}
+
+.receptionist-appointment-table .vm-appointment-clickable-row:hover,
+.receptionist-appointment-table .vm-appointment-clickable-row:focus-within {
+    background-color: rgba(128, 128, 128, 0.08);
+}
+
+.receptionist-appointment-table .vm-appointment-code-link {
+    font-weight: 700;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.receptionist-appointment-table .vm-appointment-code-link:hover {
+    text-decoration: underline;
+}
+
+.receptionist-appointment-table .vm-appointment-code-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+@media (max-width: 767px) {
+    .vm-appointment-status-stack {
+        gap: 4px;
+    }
+
+    .vm-appointment-status-stack .vm-appointment-overdue {
+        font-size: 10px;
+    }
+}
+
+/* =====================================================
+   VETMATE - RECEPTIONIST APPOINTMENT CONFIRMATION
+   Stage 6.4
+   ===================================================== */
+
+.vm-reception-detail-warning {
+    margin: 18px 0 24px;
+    padding: 16px 18px;
+    border: 1px solid rgba(218, 158, 54, .35);
+    border-radius: 14px;
+    background: rgba(218, 158, 54, .09);
+}
+
+.vm-reception-detail-warning strong {
+    color: #a66b12;
+    font-size: 14px;
+}
+
+.vm-reception-detail-warning p {
+    margin: 7px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.vm-reception-confirmation-notice {
+    padding: 13px 16px;
+    margin: 16px 0;
+    border: 1px solid;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.vm-reception-confirmation-notice.is-available {
+    background: rgba(35, 155, 105, .09);
+    border-color: rgba(35, 155, 105, .3);
+    color: #18774e;
+}
+
+.vm-reception-confirmation-notice.is-unavailable {
+    background: rgba(218, 158, 54, .09);
+    border-color: rgba(218, 158, 54, .35);
+    color: #a66b12;
+}
+
+.vm-reception-confirm-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.vm-reception-confirm-form label {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.vm-reception-confirm-form select {
+    width: 100%;
+    max-width: 480px;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid rgba(128, 128, 128, .35);
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.vm-reception-confirm-form select:focus {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.vm-reception-confirm-form small,
+.vm-reception-confirmation-help {
+    font-size: 13px;
+    line-height: 1.6;
+    opacity: .85;
+}
+
+html[data-theme="dark"] .vm-reception-confirm-form select {
+    color-scheme: dark;
+}
+
+html[data-theme="dark"] .vm-reception-detail-warning strong,
+html[data-theme="dark"] .vm-reception-confirmation-notice.is-unavailable {
+    color: #f5c779;
+}
+
+html[data-theme="dark"] .vm-reception-confirmation-notice.is-available {
+    color: #87d6ad;
+}
+
+@media (max-width: 767px) {
+
+    .vm-reception-confirm-form select {
+        max-width: 100%;
+    }
+
+    .vm-reception-confirm-form .vm-approval-confirm {
+        width: 100%;
+    }
+
+    .vm-reception-detail-warning,
+    .vm-reception-confirmation-notice {
+        padding: 12px 14px;
+    }
+}
+
+
+/* =====================================================
+   6.5.2 - APPOINTMENT ACTIONS
+   ===================================================== */
+
+.vm-appointment-action-fold {
+    margin-top: 18px;
+    min-width: 0;
+}
+
+.vm-appointment-action-fold > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    max-width: 100%;
+    cursor: pointer;
+    list-style: none;
+    white-space: normal;
+    text-align: center;
+}
+
+.vm-appointment-action-fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.vm-appointment-action-fold > summary::marker {
+    content: "";
+}
+
+.vm-appointment-action-fold[open] > summary {
+    margin-bottom: 14px;
+}
+
+.vm-appointment-action-fold > summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+
+.vm-action-required {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+.vm-action-help {
+    display: block;
+    margin: 8px 0 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: inherit;
+    opacity: .8;
+}
+
+.vm-no-show-section {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid rgba(217, 119, 6, .35);
+    border-radius: 14px;
+    background: rgba(217, 119, 6, .06);
+}
+
+.vm-no-show-section h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.vm-no-show-section p {
+    line-height: 1.6;
+}
+
+.vm-no-show-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.vm-no-show-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    line-height: 1.6;
+}
+
+.vm-no-show-checkbox input[type="checkbox"] {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 4px 0 0;
+    accent-color: #d05289;
+}
+
+html[data-theme="dark"] .vm-action-required {
+    color: #fb818b;
+}
+
+html[data-theme="dark"] .vm-no-show-section {
+    background: rgba(245, 158, 11, .08);
+    border-color: rgba(245, 158, 11, .3);
+}
+
+@media (max-width: 767px) {
+    .vm-no-show-section {
+        padding: 16px;
+    }
+
+    .vm-appointment-action-fold > summary,
+    .vm-no-show-form > button,
+    .vm-appointment-action-fold
+    .vm-approval-reject-form > button {
+        width: 100%;
+    }
+}
+
+.vm-cancel-request-reason { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.vm-cancel-request-reason p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; }
+.vm-cancel-request .vm-approval-reject-form { margin-top: 0; }
+.vm-cancel-request .vm-action-help { color: var(--text-secondary); }
+@media (max-width: 767px) { .vm-cancel-request { padding: 16px; } .vm-cancel-request summary { box-sizing: border-box; } }

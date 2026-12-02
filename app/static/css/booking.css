@@ -1250,3 +1250,1704 @@ html[data-theme="dark"] .vm-booking-create-page {
 .vm-create-field select option:disabled {
     display: none;
 }
+
+/* =========================================================
+   ONLINE BOOKING - FIELD VALIDATION AND FORM STATES
+   ========================================================= */
+
+.vm-booking-page {
+    --vm-form-error: #b65060;
+    --vm-form-error-border: rgba(182, 80, 96, .65);
+    --vm-form-error-soft: rgba(182, 80, 96, .09);
+
+    --vm-form-success: #287a55;
+    --vm-form-success-border: rgba(40, 122, 85, .30);
+    --vm-form-success-soft: rgba(40, 122, 85, .09);
+}
+
+html[data-theme="dark"] .vm-booking-page {
+    --vm-form-error: #ff9ca9;
+    --vm-form-error-border: rgba(255, 156, 169, .65);
+    --vm-form-error-soft: rgba(255, 156, 169, .09);
+
+    --vm-form-success: #8addb3;
+    --vm-form-success-border: rgba(138, 221, 179, .30);
+    --vm-form-success-soft: rgba(138, 221, 179, .09);
+}
+
+
+/* Trường chiếm toàn bộ chiều rộng */
+
+.vm-create-field-full {
+    grid-column: 1 / -1;
+}
+
+
+/* Thông báo kiểm tra dữ liệu */
+
+#bookingDateMessage,
+#bookingVetMessage,
+#bookingTimeMessage {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+
+/* Lỗi nhẹ bên dưới ô nhập */
+
+.vm-create-field small.is-error {
+    color: var(--vm-form-error);
+}
+
+
+/* Ô nhập không hợp lệ */
+
+.vm-create-field input.is-invalid {
+    border-color: var(--vm-form-error-border);
+    background: var(--vm-form-error-soft);
+}
+
+.vm-create-field input.is-invalid:focus {
+    border-color: var(--vm-form-error-border);
+    box-shadow: 0 0 0 3px var(--vm-form-error-soft);
+}
+
+.vm-create-field input.is-invalid:focus-visible {
+    outline-color: var(--vm-form-error-border);
+}
+
+
+/* Nút gửi yêu cầu bị khóa */
+
+.vm-create-actions .vm-booking-filter-submit:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.vm-create-actions .vm-booking-filter-submit:disabled:hover {
+    background: var(--vm-primary);
+    border-color: var(--vm-primary);
+    color: #ffffff;
+}
+
+
+/* Flash message theo trạng thái */
+
+.vm-create-alert.is-success {
+    border-color: var(--vm-form-success-border);
+    background: var(--vm-form-success-soft);
+    color: var(--vm-form-success);
+}
+
+.vm-create-alert.is-danger {
+    border-color: var(--vm-form-error-border);
+    background: var(--vm-form-error-soft);
+    color: var(--vm-form-error);
+}
+
+
+/* Mobile */
+
+@media (max-width: 767px) {
+
+    .vm-create-field-full {
+        grid-column: auto;
+    }
+
+    #bookingDateMessage,
+    #bookingVetMessage,
+    #bookingTimeMessage {
+        font-size: 12px;
+    }
+}
+
+/* =========================================================
+   BOOKING - SHARED FLASH MESSAGES
+   ========================================================= */
+
+.vm-booking-page {
+    --vm-form-warning: #946519;
+    --vm-form-warning-border: rgba(148, 101, 25, .30);
+    --vm-form-warning-soft: rgba(148, 101, 25, .08);
+
+    --vm-form-info: #326caa;
+    --vm-form-info-border: rgba(50, 108, 170, .30);
+    --vm-form-info-soft: rgba(50, 108, 170, .08);
+}
+
+html[data-theme="dark"] .vm-booking-page {
+    --vm-form-warning: #f0c77b;
+    --vm-form-warning-border: rgba(240, 199, 123, .35);
+    --vm-form-warning-soft: rgba(240, 199, 123, .10);
+
+    --vm-form-info: #9ac8ff;
+    --vm-form-info-border: rgba(154, 200, 255, .35);
+    --vm-form-info-soft: rgba(154, 200, 255, .10);
+}
+
+
+/* Bố cục thông báo */
+
+.vm-booking-page .vm-create-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    overflow-wrap: anywhere;
+}
+
+.vm-create-alert > i {
+    flex-shrink: 0;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.vm-create-alert > span {
+    min-width: 0;
+}
+
+
+/* Thông báo cảnh báo */
+
+.vm-create-alert.is-warning {
+    color: var(--vm-form-warning);
+    background: var(--vm-form-warning-soft);
+    border-color: var(--vm-form-warning-border);
+}
+
+
+/* Thông báo thông tin */
+
+.vm-create-alert.is-info {
+    color: var(--vm-form-info);
+    background: var(--vm-form-info-soft);
+    border-color: var(--vm-form-info-border);
+}
+
+
+/* Responsive */
+
+@media (max-width: 767px) {
+
+    .vm-booking-page .vm-create-alert {
+        padding: 12px 14px;
+        font-size: 12px;
+        gap: 8px;
+    }
+}
+
+/* =========================================================
+   BOOKING - DISMISSIBLE FLASH MESSAGES
+   ========================================================= */
+
+.vm-booking-page .vm-create-alert {
+    opacity: 1;
+    transform: translateY(0);
+
+    transition:
+        opacity .3s ease,
+        transform .3s ease;
+}
+
+.vm-create-alert-message {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.vm-create-alert-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 28px;
+    height: 28px;
+
+    padding: 0;
+    margin: -4px -4px -4px 0;
+
+    border: 0;
+    border-radius: 8px;
+
+    background: transparent;
+    color: inherit;
+
+    cursor: pointer;
+    opacity: .7;
+
+    transition:
+        background .2s ease,
+        opacity .2s ease;
+}
+
+.vm-create-alert-close:hover {
+    background: rgba(127, 127, 127, .12);
+    opacity: 1;
+}
+
+.vm-create-alert-close:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.vm-create-alert-close i {
+    font-size: 13px;
+    line-height: 1;
+}
+
+.vm-booking-page .vm-create-alert.is-dismissing {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .vm-booking-page .vm-create-alert,
+    .vm-create-alert-close {
+        transition: none;
+    }
+
+    .vm-booking-page .vm-create-alert.is-dismissing {
+        transform: none;
+    }
+}
+
+/* =========================================================
+   BOOKING - DUPLICATE SERVICE VALIDATION
+   ========================================================= */
+
+.vm-create-duplicate-message[hidden] {
+    display: none !important;
+}
+
+.vm-create-duplicate-message {
+    display: flex;
+    flex-direction: column;
+
+    gap: 6px;
+    margin-top: 4px;
+
+    font-size: 13px;
+    line-height: 1.65;
+
+    color: var(--vm-form-error, #b65060);
+
+    overflow-wrap: anywhere;
+}
+
+.vm-create-duplicate-message a {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+
+    flex-wrap: wrap;
+    gap: 6px;
+
+    color: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    text-decoration: none;
+}
+
+.vm-create-duplicate-message a:hover {
+    text-decoration: underline;
+}
+
+.vm-create-duplicate-message a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 3px;
+}
+
+@media (max-width: 767px) {
+
+    .vm-create-duplicate-message {
+        font-size: 12px;
+    }
+}
+
+/* =========================================================
+   VETMATE - CLICKABLE APPOINTMENT LIST
+   ========================================================= */
+
+.vm-booking-panel-heading .vm-booking-click-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+
+    margin-top: 8px;
+
+    color: var(--vm-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.vm-booking-click-hint i {
+    flex-shrink: 0;
+    color: var(--vm-primary);
+}
+
+
+/* Desktop appointment rows */
+
+.vm-booking-table .vm-booking-clickable-row {
+    cursor: pointer;
+
+    transition:
+        background .18s ease;
+}
+
+.vm-booking-table .vm-booking-clickable-row:hover,
+.vm-booking-table .vm-booking-clickable-row:focus-within {
+    background: var(--vm-soft-primary);
+}
+
+.vm-booking-detail-link {
+    display: inline-block;
+
+    color: var(--vm-primary);
+    font-weight: 800;
+
+    overflow-wrap: anywhere;
+}
+
+.vm-booking-detail-link:hover {
+    color: var(--vm-primary-hover);
+    text-decoration: underline;
+}
+
+.vm-booking-clickable-row:hover .vm-booking-detail-link {
+    color: var(--vm-primary-hover);
+}
+
+
+/* Mobile appointment cards */
+
+.vm-booking-clickable-card {
+    display: block;
+
+    color: var(--vm-text);
+    cursor: pointer;
+
+    transition:
+        border-color .2s ease,
+        background .2s ease,
+        box-shadow .2s ease;
+}
+
+.vm-booking-clickable-card:hover {
+    color: var(--vm-text);
+    border-color: var(--vm-primary);
+}
+
+.vm-booking-clickable-card:active {
+    background: var(--vm-soft-primary);
+}
+
+.vm-booking-mobile-detail-hint {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 10px;
+
+    margin-top: 17px;
+    padding-top: 14px;
+
+    border-top: 1px solid var(--vm-border);
+
+    color: var(--vm-primary);
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+
+/* =========================================================
+   VETMATE - APPOINTMENT DETAIL PAGE
+   Default / Light / Dark
+   ========================================================= */
+
+
+/* Back navigation */
+
+.vm-detail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+
+    margin-bottom: 26px;
+
+    color: var(--vm-primary);
+
+    font-size: 13px;
+    font-weight: 700;
+
+    transition: color .2s ease;
+}
+
+.vm-detail-back:hover {
+    color: var(--vm-primary-hover);
+}
+
+.vm-detail-back i {
+    font-size: 16px;
+}
+
+
+/* Heading */
+
+.vm-detail-heading {
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.vm-detail-code {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+
+    gap: 7px;
+
+    color: var(--vm-muted);
+
+    font-size: 13px;
+    line-height: 1.7;
+
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-code strong {
+    color: var(--vm-primary);
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-status {
+    flex-shrink: 0;
+
+    padding: 10px 17px;
+
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   STATUS NOTICE
+   ========================================================= */
+
+.vm-detail-notice {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 16px;
+
+    margin-bottom: 26px;
+    padding: 22px;
+
+    border: 1px solid var(--vm-border);
+    border-radius: 18px;
+
+    background: var(--vm-soft-primary);
+    color: var(--vm-primary);
+}
+
+.vm-detail-notice-icon {
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 45px;
+    height: 45px;
+
+    border-radius: 13px;
+
+    background: var(--vm-surface);
+
+    color: inherit;
+    font-size: 22px;
+}
+
+.vm-detail-notice > div:last-child {
+    min-width: 0;
+}
+
+.vm-detail-notice h2 {
+    margin: 0 0 7px;
+
+    color: inherit;
+
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.5;
+}
+
+.vm-detail-notice p {
+    margin: 0;
+
+    color: var(--vm-text);
+
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.vm-detail-notice.is-warning {
+    background: var(--vm-form-warning-soft);
+    border-color: var(--vm-form-warning-border);
+    color: var(--vm-form-warning);
+}
+
+.vm-detail-notice.is-success {
+    background: var(--vm-form-success-soft);
+    border-color: var(--vm-form-success-border);
+    color: var(--vm-form-success);
+}
+
+.vm-detail-notice.is-info {
+    background: var(--vm-form-info-soft);
+    border-color: var(--vm-form-info-border);
+    color: var(--vm-form-info);
+}
+
+.vm-detail-notice.is-danger {
+    background: var(--vm-form-error-soft);
+    border-color: var(--vm-form-error-border);
+    color: var(--vm-form-error);
+}
+
+
+/* =========================================================
+   MAIN LAYOUT
+   ========================================================= */
+
+.vm-detail-layout {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1.8fr)
+        minmax(300px, 1fr);
+
+    align-items: start;
+
+    gap: 24px;
+}
+
+.vm-detail-main,
+.vm-detail-sidebar {
+    display: flex;
+    flex-direction: column;
+
+    gap: 24px;
+
+    min-width: 0;
+}
+
+
+/* =========================================================
+   SHARED DETAIL CARDS
+   ========================================================= */
+
+.vm-detail-card {
+    min-width: 0;
+
+    padding: 25px;
+
+    border: 1px solid var(--vm-border);
+    border-radius: 22px;
+
+    background: var(--vm-surface);
+
+    box-shadow: var(--vm-shadow);
+}
+
+.vm-detail-card-heading {
+    display: flex;
+    align-items: center;
+
+    gap: 13px;
+
+    margin-bottom: 23px;
+    padding-bottom: 18px;
+
+    border-bottom: 1px solid var(--vm-border);
+}
+
+.vm-detail-card-heading > div {
+    min-width: 0;
+}
+
+.vm-detail-card-icon {
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 43px;
+    height: 43px;
+
+    border-radius: 13px;
+
+    background: var(--vm-soft-primary);
+    color: var(--vm-primary);
+
+    font-size: 20px;
+}
+
+.vm-detail-card-heading h2 {
+    margin: 0 0 4px;
+
+    color: var(--vm-text);
+
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.5;
+}
+
+.vm-detail-card-heading p {
+    margin: 0;
+
+    color: var(--vm-muted);
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   APPOINTMENT INFORMATION
+   ========================================================= */
+
+.vm-detail-service {
+    margin-bottom: 23px;
+    padding: 20px;
+
+    border: 1px solid var(--vm-border);
+    border-radius: 15px;
+
+    background: var(--vm-soft-primary);
+}
+
+.vm-detail-service > span {
+    display: block;
+
+    margin-bottom: 7px;
+
+    color: var(--vm-muted);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.vm-detail-service h3 {
+    margin: 0;
+
+    color: var(--vm-text);
+
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-info-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 22px 24px;
+
+    margin: 0;
+}
+
+.vm-detail-info-item {
+    min-width: 0;
+}
+
+.vm-detail-info-item dt {
+    display: flex;
+    align-items: center;
+
+    gap: 7px;
+
+    margin-bottom: 9px;
+
+    color: var(--vm-muted);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.vm-detail-info-item dt i {
+    flex-shrink: 0;
+
+    color: var(--vm-primary);
+    font-size: 14px;
+}
+
+.vm-detail-info-item dd {
+    margin: 0;
+
+    color: var(--vm-text);
+
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.7;
+
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-full {
+    grid-column: 1 / -1;
+}
+
+.vm-detail-urgent {
+    color: var(--vm-form-error);
+}
+
+
+/* =========================================================
+   VETERINARIAN INFORMATION
+   ========================================================= */
+
+.vm-detail-vet-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 15px;
+}
+
+.vm-detail-vet-box {
+    min-width: 0;
+
+    padding: 17px;
+
+    border: 1px solid var(--vm-border);
+    border-radius: 15px;
+
+    background: var(--vm-surface);
+}
+
+.vm-detail-label {
+    display: block;
+
+    margin-bottom: 15px;
+
+    color: var(--vm-muted);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.vm-detail-vet-person {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+}
+
+.vm-detail-vet-person > div {
+    min-width: 0;
+}
+
+.vm-detail-vet-avatar {
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 43px;
+    height: 43px;
+
+    border-radius: 50%;
+
+    background: var(--vm-soft-primary);
+    color: var(--vm-primary);
+
+    font-size: 21px;
+}
+
+.vm-detail-vet-person strong {
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: var(--vm-text);
+
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-vet-person small {
+    display: block;
+
+    color: var(--vm-muted);
+
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+
+/* Inline explanatory notice */
+
+.vm-detail-inline-note {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 10px;
+
+    margin-top: 18px;
+    padding: 14px;
+
+    border-radius: 12px;
+
+    background: var(--vm-soft-primary);
+}
+
+.vm-detail-inline-note i {
+    flex-shrink: 0;
+
+    color: var(--vm-primary);
+    font-size: 15px;
+}
+
+.vm-detail-inline-note p {
+    margin: 0;
+
+    color: var(--vm-muted);
+
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+
+/* =========================================================
+   REASON AND OWNER NOTES
+   ========================================================= */
+
+.vm-detail-content-block + .vm-detail-content-block {
+    margin-top: 22px;
+}
+
+.vm-detail-info-grid + .vm-detail-content-block {
+    margin-top: 22px;
+}
+
+.vm-detail-content-block h3 {
+    margin: 0 0 10px;
+
+    color: var(--vm-text);
+
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.vm-detail-content-text {
+    min-width: 0;
+
+    padding: 16px;
+
+    border: 1px solid var(--vm-border);
+    border-radius: 13px;
+
+    background: var(--vm-bg);
+    color: var(--vm-text);
+
+    font-size: 13px;
+    line-height: 1.9;
+
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-content-text.is-empty {
+    color: var(--vm-muted);
+    font-style: italic;
+}
+
+
+/* =========================================================
+   PET PROFILE
+   ========================================================= */
+
+.vm-detail-pet-profile {
+    display: flex;
+    align-items: center;
+
+    gap: 15px;
+
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+
+    border-bottom: 1px solid var(--vm-border);
+}
+
+.vm-detail-pet-profile > div:last-child {
+    min-width: 0;
+}
+
+.vm-detail-pet-avatar {
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 65px;
+    height: 65px;
+
+    border-radius: 20px;
+
+    background: var(--vm-soft-primary);
+    color: var(--vm-primary);
+
+    font-size: 30px;
+
+    overflow: hidden;
+}
+
+.vm-detail-pet-avatar img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+}
+
+.vm-detail-pet-profile h3 {
+    margin: 0 0 6px;
+
+    color: var(--vm-text);
+
+    font-size: 21px;
+    font-weight: 800;
+
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-pet-profile span {
+    color: var(--vm-primary);
+
+    font-size: 12px;
+    font-weight: 700;
+
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-pet-info {
+    display: flex;
+    flex-direction: column;
+
+    gap: 14px;
+
+    margin: 0;
+}
+
+.vm-detail-pet-info > div {
+    display: grid;
+
+    grid-template-columns:
+        minmax(75px, .85fr)
+        minmax(0, 1.15fr);
+
+    align-items: baseline;
+
+    gap: 12px;
+}
+
+.vm-detail-pet-info dt {
+    color: var(--vm-muted);
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.vm-detail-pet-info dd {
+    margin: 0;
+
+    color: var(--vm-text);
+
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.6;
+
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   APPOINTMENT TIMELINE
+   ========================================================= */
+
+.vm-detail-timeline {
+    margin: 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+.vm-detail-timeline-item {
+    position: relative;
+
+    display: flex;
+    align-items: flex-start;
+
+    gap: 13px;
+
+    min-height: 59px;
+    padding-bottom: 20px;
+}
+
+.vm-detail-timeline-item:last-child {
+    min-height: 0;
+    padding-bottom: 0;
+}
+
+.vm-detail-timeline-item:not(:last-child)::after {
+    position: absolute;
+
+    top: 30px;
+    bottom: 0;
+    left: 14px;
+
+    width: 2px;
+
+    background: var(--vm-border);
+
+    content: "";
+}
+
+.vm-detail-timeline-dot {
+    position: relative;
+    z-index: 1;
+
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 30px;
+    height: 30px;
+
+    border: 1px solid var(--vm-border);
+    border-radius: 50%;
+
+    background: var(--vm-surface);
+    color: var(--vm-muted);
+
+    font-size: 12px;
+}
+
+.vm-detail-timeline-content {
+    min-width: 0;
+    padding-top: 5px;
+}
+
+.vm-detail-timeline-content strong {
+    display: block;
+
+    color: var(--vm-muted);
+
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.vm-detail-timeline-content small {
+    display: block;
+
+    margin-top: 5px;
+
+    color: var(--vm-muted);
+
+    font-size: 11px;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* Completed step */
+
+.vm-detail-timeline-item.is-done
+.vm-detail-timeline-dot {
+    border-color: var(--vm-primary);
+
+    background: var(--vm-primary);
+    color: #ffffff;
+}
+
+.vm-detail-timeline-item.is-done::after {
+    background: var(--vm-primary);
+}
+
+.vm-detail-timeline-item.is-done
+.vm-detail-timeline-content strong {
+    color: var(--vm-text);
+}
+
+
+/* Current step */
+
+.vm-detail-timeline-item.is-current
+.vm-detail-timeline-dot {
+    border-color: var(--vm-form-warning-border);
+
+    background: var(--vm-form-warning-soft);
+    color: var(--vm-form-warning);
+}
+
+.vm-detail-timeline-item.is-current
+.vm-detail-timeline-content strong {
+    color: var(--vm-form-warning);
+    font-weight: 800;
+}
+
+
+/* Waiting step */
+
+.vm-detail-timeline-item.is-waiting
+.vm-detail-timeline-dot i {
+    font-size: 8px;
+}
+
+
+/* Cancelled / no-show step */
+
+.vm-detail-timeline-item.is-stopped
+.vm-detail-timeline-dot {
+    border-color: var(--vm-form-error-border);
+
+    background: var(--vm-form-error-soft);
+    color: var(--vm-form-error);
+}
+
+.vm-detail-timeline-item.is-stopped
+.vm-detail-timeline-content strong {
+    color: var(--vm-form-error);
+    font-weight: 800;
+}
+
+
+/* =========================================================
+   BOOKING METADATA
+   ========================================================= */
+
+.vm-detail-meta {
+    display: flex;
+    flex-direction: column;
+
+    gap: 17px;
+
+    margin: 0;
+}
+
+.vm-detail-meta dt {
+    margin-bottom: 6px;
+
+    color: var(--vm-muted);
+
+    font-size: 12px;
+}
+
+.vm-detail-meta dd {
+    margin: 0;
+
+    color: var(--vm-text);
+
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.7;
+
+    overflow-wrap: anywhere;
+}
+
+.vm-detail-meta > div + div {
+    padding-top: 15px;
+    border-top: 1px solid var(--vm-border);
+}
+
+
+/* =========================================================
+   CANCELLATION INFORMATION
+   ========================================================= */
+
+.vm-detail-cancellation {
+    border-color: var(--vm-form-error-border);
+}
+
+.vm-detail-cancellation .vm-detail-card-icon {
+    background: var(--vm-form-error-soft);
+    color: var(--vm-form-error);
+}
+
+
+/* =========================================================
+   CLINIC REMINDER
+   ========================================================= */
+
+.vm-detail-reminder {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 17px;
+
+    margin-top: 24px;
+    padding: 24px;
+
+    border: 1px solid var(--vm-border);
+    border-radius: 20px;
+
+    background: var(--vm-surface);
+
+    box-shadow: var(--vm-shadow);
+}
+
+.vm-detail-reminder-icon {
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 46px;
+    height: 46px;
+
+    border-radius: 14px;
+
+    background: var(--vm-soft-primary);
+    color: var(--vm-primary);
+
+    font-size: 23px;
+}
+
+.vm-detail-reminder h2 {
+    margin: 0 0 8px;
+
+    color: var(--vm-text);
+
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.vm-detail-reminder p {
+    margin: 0;
+
+    color: var(--vm-muted);
+
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+
+/* =========================================================
+   RESPONSIVE - SMALL DESKTOP / TABLET
+   ========================================================= */
+
+@media (max-width: 1100px) {
+
+    .vm-detail-layout {
+        grid-template-columns:
+            minmax(0, 1.55fr)
+            minmax(280px, 1fr);
+
+        gap: 20px;
+    }
+
+    .vm-detail-main,
+    .vm-detail-sidebar {
+        gap: 20px;
+    }
+
+    .vm-detail-card {
+        padding: 21px;
+    }
+
+    .vm-detail-vet-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+@media (max-width: 900px) {
+
+    .vm-detail-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vm-detail-sidebar {
+        display: grid;
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        align-items: start;
+    }
+
+    .vm-detail-vet-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVE - MOBILE
+   ========================================================= */
+
+@media (max-width: 767px) {
+
+    .vm-detail-back {
+        margin-bottom: 20px;
+        font-size: 12px;
+    }
+
+    .vm-detail-heading {
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .vm-detail-status {
+        padding: 8px 13px;
+        font-size: 12px;
+    }
+
+    .vm-detail-notice {
+        gap: 12px;
+
+        padding: 17px;
+        margin-bottom: 20px;
+
+        border-radius: 16px;
+    }
+
+    .vm-detail-notice-icon {
+        width: 37px;
+        height: 37px;
+
+        font-size: 18px;
+    }
+
+    .vm-detail-notice h2 {
+        font-size: 14px;
+    }
+
+    .vm-detail-notice p {
+        font-size: 12px;
+    }
+
+    .vm-detail-sidebar {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .vm-detail-sidebar > * {
+        width: 100%;
+    }
+
+    .vm-detail-card {
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+    .vm-detail-card-heading {
+        gap: 10px;
+
+        margin-bottom: 18px;
+        padding-bottom: 15px;
+    }
+
+    .vm-detail-card-icon {
+        width: 37px;
+        height: 37px;
+
+        font-size: 17px;
+    }
+
+    .vm-detail-card-heading h2 {
+        font-size: 15px;
+    }
+
+    .vm-detail-service {
+        padding: 16px;
+    }
+
+    .vm-detail-service h3 {
+        font-size: 17px;
+    }
+
+    .vm-detail-info-grid {
+        gap: 18px 14px;
+    }
+
+    .vm-detail-info-item dd {
+        font-size: 13px;
+    }
+
+    .vm-detail-reminder {
+        padding: 18px;
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVE - SMALL MOBILE
+   ========================================================= */
+
+@media (max-width: 520px) {
+
+    .vm-detail-layout,
+    .vm-detail-main,
+    .vm-detail-sidebar {
+        gap: 16px;
+    }
+
+    .vm-detail-heading {
+        flex-direction: column;
+    }
+
+    .vm-detail-card {
+        padding: 16px;
+    }
+
+    .vm-detail-vet-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vm-detail-code {
+        font-size: 12px;
+    }
+
+    .vm-detail-pet-avatar {
+        width: 56px;
+        height: 56px;
+
+        font-size: 25px;
+    }
+
+    .vm-detail-reminder {
+        margin-top: 16px;
+    }
+}
+
+
+@media (max-width: 360px) {
+
+    .vm-detail-info-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vm-detail-notice,
+    .vm-detail-reminder {
+        gap: 10px;
+        padding: 14px;
+    }
+}
+
+/* VetMate - appointment list stage 3 */
+.vm-booking-stat small { color: var(--vm-muted); font-size: 12px; line-height: 1.5; font-weight: 400; }
+.vm-booking-stat.is-selected { border-color: var(--vm-primary); box-shadow: inset 0 0 0 1px var(--vm-primary), var(--vm-shadow); }
+.vm-booking-attention-banner { display: flex; align-items: center; gap: 14px; padding: 16px 20px; margin-bottom: 24px; border: 1px solid var(--vm-form-warning-border, #d9b575); border-radius: 16px; background: var(--vm-form-warning-soft, rgba(222,155,51,.12)); color: var(--vm-text); }
+.vm-booking-attention-banner > i:first-child, .vm-booking-attention-tag, .vm-booking-group-attention h3 i { color: var(--vm-form-warning, #a36b12); }
+.vm-booking-attention-banner > i:first-child { font-size: 24px; }
+.vm-booking-attention-banner > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.vm-booking-attention-banner span { font-size: 13px; color: var(--vm-muted); }
+.vm-booking-status-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.vm-booking-attention-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; }
+.vm-booking-page .vm-booking-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
+.vm-booking-page .vm-booking-filter-actions { grid-column: 1 / -1; }
+@media (max-width: 520px) { .vm-booking-attention-banner { padding: 13px; gap: 10px; } .vm-booking-stat small { font-size: 11px; } }
+@media (prefers-reduced-motion: reduce) { .vm-booking-stat { transition: none; } .vm-booking-stat:hover { transform: none; } }
+
+.vm-booking-detail-page [hidden] { display: none !important; }
+.vm-detail-actions { display:flex; flex-wrap:wrap; gap:10px; margin: 12px 0 20px; }
+.vm-detail-actions button,.vm-support button { border:1px solid var(--vm-border); background:var(--vm-surface); color:var(--vm-text); border-radius:10px; padding:10px 15px; cursor:pointer; font:inherit; }
+#vm-edit-toggle,#vm-save { background:var(--vm-primary); color:white; }
+.vm-detail-actions button:disabled { opacity:.55; cursor:not-allowed; }
+.vm-edit-field { margin:8px 0; }
+.vm-booking-detail-page select.vm-edit-field,.vm-booking-detail-page input.vm-edit-field,.vm-booking-detail-page textarea,.vm-edit-field select { box-sizing:border-box; width:100%; min-width:0; border:1px solid var(--vm-border); border-radius:10px; padding:10px 12px; background:var(--vm-surface); color:var(--vm-text); font:inherit; }
+.vm-booking-detail-page textarea { display:block; resize:vertical; line-height:1.5; text-align:left; }
+.vm-detail-content-text { display:block; text-align:left; padding-top:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.vm-support p { margin:8px 0; overflow-wrap:anywhere; }
+.vm-support a { color:var(--vm-primary); text-decoration:underline; }
+.vm-support hr { border:0; border-top:1px solid var(--vm-border); margin:14px 0; }
+.vm-cancel-dialog { width:min(480px, calc(100% - 32px)); max-height:90vh; overflow:auto; background:var(--vm-surface); color:var(--vm-text); border:1px solid var(--vm-border); }
+.vm-cancel-dialog::backdrop { background:rgba(0,0,0,.55); }
+
+/* Stage 4.1 - append after stage 4 CSS */
+.vm-booking-detail-page .vm41-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;}
+.vm41-grid > * {min-width:0;}
+.vm41-grid .vm41-wide {grid-column:1/-1;}
+.vm41-grid .vm41-appointment,.vm41-grid .vm41-pet,.vm41-grid .vm41-vet,.vm41-grid .vm41-content {align-self:stretch;}
+.vm41-grid .vm-detail-card-heading {margin-bottom:16px;padding-bottom:14px;}
+.vm41-grid .vm-detail-vet-grid {grid-template-columns:minmax(0,1fr);}
+.vm41-progress .vm-detail-timeline {display:flex;gap:0;}
+.vm41-progress .vm-detail-timeline-item {flex:1;min-width:0;min-height:0;flex-direction:column;align-items:center;text-align:center;padding:0 5px;gap:6px;}
+.vm41-progress .vm-detail-timeline-item:not(:last-child)::after {top:14px;left:50%;width:100%;height:2px;bottom:auto;}
+.vm41-progress .vm-detail-timeline-content {padding-top:0;}
+.vm41-progress .vm-detail-timeline-content small {margin-top:3px;}
+.vm41-queue-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:16px;align-items:center;}
+.vm41-queue-grid strong {display:block;overflow-wrap:anywhere;}
+.vm41-label {display:block;font-size:12px;color:var(--vm-muted);margin-bottom:4px;}
+.vm41-number {font-size:30px;line-height:1.2;color:var(--vm-primary);}
+.vm41-fold {padding:0;overflow:hidden;}
+.vm41-fold > summary {display:flex;align-items:center;gap:12px;padding:18px 20px;cursor:pointer;list-style:none;}
+.vm41-fold > summary::-webkit-details-marker {display:none;}
+.vm41-fold > summary .vm-detail-card-heading {flex:1;margin:0;padding:0;border:0;}
+.vm41-fold > summary:focus-visible,.vm41-copy button:focus-visible {outline:2px solid var(--vm-primary);outline-offset:-3px;}
+.vm41-chevron {color:var(--vm-muted);transition:transform .18s ease;}
+.vm41-fold[open] > summary .vm41-chevron {transform:rotate(180deg);}
+.vm41-fold-body {padding:16px 20px 20px;border-top:1px solid var(--vm-border);overflow-wrap:anywhere;}
+.vm41-fold-body h3 {font-size:14px;margin:0 0 12px;color:var(--vm-text);}
+.vm41-fold-body hr {border:0;border-top:1px solid var(--vm-border);margin:15px 0;}
+.vm41-contact {display:flex;align-items:flex-start;gap:12px;margin:10px 0;}
+.vm41-contact > i {color:var(--vm-primary);margin-top:3px;}
+.vm41-contact a {color:var(--vm-primary);text-decoration:underline;text-underline-offset:3px;}
+.vm41-muted {color:var(--vm-muted);font-size:12px;line-height:1.6;margin:12px 0;}
+.vm41-copy {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;}
+.vm41-copy button {border:1px solid var(--vm-border);background:var(--vm-surface);color:var(--vm-text);border-radius:9px;padding:8px 12px;font:inherit;cursor:pointer;}
+.vm41-copy button:hover {border-color:var(--vm-primary);color:var(--vm-primary);}
+.vm41-fold-body .vm-detail-meta {margin:0;}
+@media(max-width:767px){.vm-booking-detail-page .vm41-grid {grid-template-columns:minmax(0,1fr);gap:14px;}.vm41-progress .vm-detail-timeline {display:block;}.vm41-progress .vm-detail-timeline-item {flex-direction:row;align-items:flex-start;text-align:left;gap:13px;padding:0 0 16px;min-height:48px;}.vm41-progress .vm-detail-timeline-item:last-child {padding-bottom:0;min-height:0;}.vm41-progress .vm-detail-timeline-item:not(:last-child)::after {top:30px;left:14px;width:2px;height:auto;bottom:0;}.vm41-fold > summary {padding:14px;}.vm41-fold-body {padding:14px;}}
+@media(prefers-reduced-motion:reduce){.vm41-chevron {transition:none;}}
+
+/* =========================================================
+   VETMATE - OWNER APPOINTMENT PAGINATION
+   ========================================================= */
+
+.vm-booking-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    margin-top: 28px;
+    padding-top: 22px;
+
+    border-top: 1px solid var(--vm-border);
+}
+
+.vm-booking-pagination-info {
+    color: var(--vm-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.vm-booking-pagination-info strong {
+    color: var(--vm-text);
+    font-weight: 700;
+}
+
+.vm-booking-pagination-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.vm-booking-page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 38px;
+    height: 38px;
+    padding: 0 10px;
+
+    border: 1px solid var(--vm-border);
+    border-radius: 10px;
+
+    background: var(--vm-surface);
+    color: var(--vm-text);
+
+    font-size: 13px;
+    font-weight: 700;
+
+    transition:
+        background .18s ease,
+        border-color .18s ease;
+}
+
+.vm-booking-page-link:hover {
+    border-color: var(--vm-primary);
+    background: var(--vm-soft-primary);
+    color: var(--vm-primary);
+}
+
+.vm-booking-page-link.is-current {
+    border-color: var(--vm-primary);
+    background: var(--vm-primary);
+    color: #fff;
+}
+
+.vm-booking-page-link.is-disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.vm-booking-page-ellipsis {
+    padding: 0 5px;
+    color: var(--vm-muted);
+    font-size: 13px;
+}
+
+/* Căn giữa nhãn trạng thái và cảnh báo quá giờ */
+
+.vm-booking-table .vm-booking-status-stack {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+}
+
+/* Responsive */
+
+@media (max-width: 767px) {
+
+    .vm-booking-pagination {
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+    }
+
+    .vm-booking-pagination-info {
+        text-align: center;
+        font-size: 12px;
+    }
+
+    .vm-booking-page-link {
+        min-width: 36px;
+        height: 36px;
+    }
+}
+
+@media (max-width: 360px) {
+
+    .vm-booking-pagination-links {
+        gap: 4px;
+    }
+
+    .vm-booking-page-link {
+        min-width: 30px;
+        height: 34px;
+        padding: 0 6px;
+        font-size: 12px;
+    }
+}

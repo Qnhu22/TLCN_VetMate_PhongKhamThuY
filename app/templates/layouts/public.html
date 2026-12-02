@@ -2,6 +2,8 @@
 
 
 {% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
+
 <link
     rel="stylesheet"
     href="{{ url_for('static', filename='css/public.css') }}"
@@ -161,6 +163,7 @@
             
             {% if current_user.is_authenticated %}
 
+{% if current_user.status == "ACTIVE" and current_user.has_role("PET_OWNER") %}{% set notification_view = "owner" %}{% include "notifications/bell.html" %}{% endif %}
                 <div class="utility-account utility-account-authenticated">
 
                     <div class="account-dropdown">
@@ -653,6 +656,8 @@
 
 
 {% block scripts %}
+<script defer src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+
 <script
     src="{{ url_for('static', filename='js/public.js') }}"
 ></script>

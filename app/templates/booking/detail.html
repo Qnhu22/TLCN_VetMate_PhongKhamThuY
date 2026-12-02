@@ -1,0 +1,885 @@
+{% extends "layouts/public.html" %}
+
+{% block title %}
+Chi tiết lịch hẹn | VetMate
+{% endblock %}
+
+{% block page_styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/booking.css') }}">
+{% endblock %}
+
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/request-modal.css') }}">
+<script defer src="{{ url_for('static', filename='js/request-modal.js') }}"></script>
+
+{% set a = appointment %}
+{% set d = edit_data if edit_data.get('id') == a.appointmentID else {} %}
+{% set editing = policy.can_edit and (d or request.args.get('edit') == '1') %}
+
+{% set status_labels = {
+    'PENDING': 'Chờ xác nhận',
+    'CONFIRMED': 'Đã xác nhận',
+    'CHECKED_IN': 'Đã check-in',
+    'IN_PROGRESS': 'Đang khám',
+    'COMPLETED': 'Hoàn thành',
+    'CANCELLED': 'Đã hủy',
+    'NO_SHOW': 'Không đến'
+} %}
+
+{% set source_labels = {
+    'ONLINE': 'Trực tuyến',
+    'PHONE': 'Điện thoại',
+    'RECEPTION': 'Tại quầy'
+} %}
+
+{% set type_labels = {
+    'SCHEDULED': 'Khám theo lịch hẹn',
+    'WALK_IN': 'Khám trực tiếp',
+    'EMERGENCY': 'Cấp cứu'
+} %}
+
+{% set sex_labels = {
+    'MALE': 'Đực',
+    'FEMALE': 'Cái',
+    'UNKNOWN': 'Chưa xác định'
+} %}
+
+
+<section class="vm-booking-page vm-booking-detail-page">
+
+    <div class="page-container">
+
+        <!-- BACK LINK -->
+
+        <a href="{{ url_for('booking.my_appointments') }}"
+           class="vm-detail-back">
+
+            <i class="bi bi-arrow-left"
+               aria-hidden="true"></i>
+
+            Quay lại lịch hẹn của tôi
+
+        </a>
+
+
+        <!-- PAGE HEADING -->
+
+        <div class="vm-booking-heading vm-detail-heading">
+
+            <div>
+
+                <span class="vm-booking-eyebrow">
+                    VETMATE · CHỦ NUÔI
+                </span>
+
+                <h1>Chi tiết lịch hẹn</h1>
+
+                <div class="vm-detail-code">
+
+                    <span>Mã lịch hẹn:</span>
+
+                    <strong>
+                        {{ a.appointmentCode }}
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <span class="vm-booking-status
+                vm-detail-status
+                status-{{ a.status|lower|replace('_', '-') }}">
+
+                {{ status_labels.get(a.status, a.status) }}
+
+            </span>
+
+        </div>
+
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<p class="vm-detail-inline-note" role="alert">{{ message }}</p>{% endfor %}
+        {% endwith %}
+        <div class="vm-detail-actions">
+        {% if policy.can_edit %}<button type="button" id="vm-edit-toggle" {% if editing %}hidden{% endif %}>Chỉnh sửa</button>{% endif %}
+        {% if policy.can_cancel %}<button type="button" id="vm-cancel-toggle" {% if editing %}hidden{% endif %}>Hủy lịch hẹn</button>{% endif %}
+        {% if policy.can_edit %}<button type="submit" form="vm-edit-form" id="vm-save" {% if not editing %}hidden{% endif %}>Lưu thay đổi</button><button type="button" id="vm-edit-discard" {% if not editing %}hidden{% endif %}>Hủy chỉnh sửa</button>{% endif %}
+        </div>
+        {% if policy.can_edit %}
+        <form id="vm-edit-form" method="post" action="{{ url_for('booking.edit_appointment', appointment_id=a.appointmentID) }}" data-availability="{{ url_for('booking.appointment_availability') }}" data-id="{{ a.appointmentID }}" data-original-day="{{ a.scheduledDate.isoformat() }}" data-original-time="{{ a.startTime.strftime('%H:%M') }}" {% if not editing %}hidden{% endif %}>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ d.get('version', a.updatedAt.isoformat()) }}">
+        </form>
+        {% endif %}
+        {% if policy.can_cancel %}<dialog id="vm-cancel-dialog" class="vm-detail-card vm-cancel-dialog"><form method="post" action="{{ url_for('booking.cancel_appointment', appointment_id=a.appointmentID) }}"><h2>Xác nhận hủy lịch hẹn</h2><p>Lịch đã hủy không thể khôi phục.</p><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label for="cancelReason">Lý do hủy *</label><textarea id="cancelReason" name="cancelReason" required maxlength="2000" rows="3" placeholder="Nhập lý do hủy lịch"></textarea><div class="vm-detail-actions"><button type="button" id="vm-cancel-close">Quay lại</button><button type="submit">Xác nhận hủy lịch</button></div></form></dialog>{% endif %}
+{% if open_request and open_request.requestType == 'CANCEL' %}
+<div class="vmr-alert"><div><strong>Yêu cầu hủy đang chờ xử lý</strong><p>Lịch vẫn được giữ đến khi lễ tân chấp thuận.</p></div><div class="vmr-actions"><button type="button" class="vmr-btn " data-vmr-open="vmr-view">Xem yêu cầu</button>{% if can_request_cancel and open_request.requestedByUserID == request_actor_id %}<button type="button" class="vmr-btn " data-vmr-open="vmr-withdraw">Rút yêu cầu</button>{% endif %}</div></div><dialog id="vmr-view" class="vmr-dialog " aria-labelledby="vmr-view-title"><div class="vmr-head"><h2 id="vmr-view-title">Chi tiết yêu cầu hủy</h2><button type="button" class="vmr-btn" data-vmr-close aria-label="Đóng">×</button></div><div class="vmr-body"><div class="vmr-context"><strong>{{ a.appointmentCode }}</strong><p>{{ a.scheduledDate.strftime("%d/%m/%Y") }} · {{ a.startTime.strftime("%H:%M") }}</p></div><p>Lý do: {{ open_request.reason }}</p><p>Đang chờ lễ tân xử lý.</p></div></dialog>{% if can_request_cancel and open_request.requestedByUserID == request_actor_id %}<dialog id="vmr-withdraw" class="vmr-dialog vmr-small" aria-labelledby="vmr-withdraw-title"><div class="vmr-head"><h2 id="vmr-withdraw-title">Xác nhận rút yêu cầu</h2><button type="button" class="vmr-btn" data-vmr-close aria-label="Đóng">×</button></div><div class="vmr-body"><p>Lịch hẹn vẫn được xác nhận sau khi rút yêu cầu.</p><form method="post" action="{{ url_for('booking.withdraw_cancel_request', appointment_id=a.appointmentID) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="version" value="{{ a.updatedAt.isoformat() }}">
+                <input type="hidden" name="request_id" value="{{ open_request.requestID }}">
+                <div class="vmr-foot"><button class="vmr-btn vmr-danger" type="submit">Rút yêu cầu hủy</button></div>
+            </form></div></dialog>{% endif %}
+{% elif open_request and open_request.requestType == 'CHANGE_PROPOSAL' %}
+<div class="vmr-alert"><div><strong>Phòng khám đề xuất thay đổi lịch</strong><p>Lịch hiện tại chưa thay đổi.</p></div><button type="button" class="vmr-btn vmr-primary" data-vmr-open="vmr-proposal-view">Xem đề xuất</button></div>
+<dialog id="vmr-proposal-view" class="vmr-dialog vmr-medium" aria-labelledby="vmr-proposal-view-title"><div class="vmr-head"><h2 id="vmr-proposal-view-title">Đề xuất thay đổi lịch</h2><button type="button" class="vmr-btn" data-vmr-close aria-label="Đóng">×</button></div><div class="vmr-body">{% include 'notifications/proposal_summary.html' %}<p>Chấp thuận sẽ xác nhận lịch mới. Từ chối sẽ giữ nguyên lịch hiện tại.</p>
+<form method="post" action="{{ url_for('booking.respond_change_proposal', appointment_id=a.appointmentID, request_id=open_request.requestID, action='ACCEPTED') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ a.updatedAt.isoformat() }}">
+<div class="vmr-foot"><button type="submit" class="vmr-btn vmr-primary">Chấp thuận lịch mới</button></div></form>
+<form method="post" action="{{ url_for('booking.respond_change_proposal', appointment_id=a.appointmentID, request_id=open_request.requestID, action='REJECTED') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ a.updatedAt.isoformat() }}">
+<label for="proposal-reject-note">Lý do từ chối *</label><textarea id="proposal-reject-note" name="response_note" required maxlength="2000" rows="3"></textarea>
+<div class="vmr-foot"><button type="submit" class="vmr-btn vmr-danger">Từ chối đề xuất</button></div></form></div></dialog>
+{% elif open_request and open_request.requestType == 'RESCHEDULE' %}
+<div class="vmr-alert"><div><strong>Đang chờ lễ tân xử lý yêu cầu đổi lịch</strong><p>Lịch hiện tại vẫn được giữ nguyên.</p></div><button type="button" class="vmr-btn" data-vmr-open="vmr-reschedule-view">Xem yêu cầu</button></div>
+<dialog id="vmr-reschedule-view" class="vmr-dialog vmr-medium"><div class="vmr-head"><h2>Yêu cầu đổi lịch</h2><button type="button" class="vmr-btn" data-vmr-close aria-label="Đóng">×</button></div><div class="vmr-body">{% include 'notifications/proposal_summary.html' %}{% if open_request.requestedByUserID == request_actor_id and not policy.has_started %}<form method="post" action="{{ url_for('booking.withdraw_reschedule', appointment_id=a.appointmentID, request_id=open_request.requestID) }}" onsubmit="return confirm('Rút yêu cầu đổi lịch? Lịch hiện tại giữ nguyên.')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ a.updatedAt.isoformat() }}"><div class="vmr-foot"><button type="submit" class="vmr-btn vmr-danger-outline">Rút yêu cầu đổi lịch</button></div></form>{% endif %}</div></dialog>
+{% elif can_request_cancel and not open_request %}
+<div class="vmr-actions"><button type="button" class="vmr-btn vmr-danger-outline" data-vmr-open="vmr-send">Yêu cầu hủy lịch</button></div><dialog id="vmr-send" class="vmr-dialog " aria-labelledby="vmr-send-title"><div class="vmr-head"><h2 id="vmr-send-title">Gửi yêu cầu hủy lịch</h2><button type="button" class="vmr-btn" data-vmr-close aria-label="Đóng">×</button></div><div class="vmr-body"><div class="vmr-context"><strong>{{ a.appointmentCode }}</strong><p>{{ a.scheduledDate.strftime("%d/%m/%Y") }} · {{ a.startTime.strftime("%H:%M") }}</p></div><p>Lịch chưa bị hủy ngay. Bạn có thể rút yêu cầu trước giờ khám.</p><form method="post" action="{{ url_for('booking.submit_cancel_request', appointment_id=a.appointmentID) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="version" value="{{ a.updatedAt.isoformat() }}">
+                    <label for="request-cancel-reason">Lý do hủy *</label>
+                    <textarea id="request-cancel-reason" name="reason" required maxlength="2000" rows="4" placeholder="Nhập lý do muốn hủy lịch..."></textarea>
+                    <div class="vmr-foot"><button class="vmr-btn vmr-danger" type="submit">Gửi yêu cầu hủy</button></div>
+                </form></div></dialog>{% endif %}
+{% if can_reschedule and not open_request %}
+<div class="vmr-actions"><button type="button" class="vmr-btn vmr-primary" data-vmr-open="vmr-reschedule">Yêu cầu đổi lịch</button></div>
+<dialog id="vmr-reschedule" class="vmr-dialog vmr-medium" aria-labelledby="reschedule-title"><div class="vmr-head"><h2 id="reschedule-title">Yêu cầu đổi lịch</h2><button type="button" class="vmr-btn" data-vmr-close aria-label="Đóng">×</button></div><div class="vmr-body"><div class="vmr-context"><strong>{{ a.appointmentCode }}</strong><p>{{ a.scheduledDate.strftime('%d/%m/%Y') }} · {{ a.startTime.strftime('%H:%M') }} · {{ assigned_veterinarian or 'Chưa phân công' }}</p></div><p>Giữ nguyên thú cưng và dịch vụ. Lịch cũ không thay đổi khi gửi yêu cầu.</p>
+<form id="vmr-reschedule-form" method="post" action="{{ url_for('booking.submit_reschedule_request', appointment_id=a.appointmentID) }}" data-options="{{ url_for('booking.owner_reschedule_options', appointment_id=a.appointmentID) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ a.updatedAt.isoformat() }}"><label for="rs-day">Ngày khám mới *</label><input id="rs-day" name="day" type="date" min="{{ today }}" max="{{ max_date }}" value="{{ a.scheduledDate.isoformat() }}" required><label for="rs-vet">Bác sĩ *</label><select id="rs-vet" name="vet_id" required disabled></select><label for="rs-slot">Giờ khám *</label><select id="rs-slot" name="slot" required disabled></select><p id="rs-message" role="status"></p><label for="rs-reason">Lý do đổi lịch *</label><textarea id="rs-reason" name="reason" required maxlength="2000" rows="3"></textarea><div class="vmr-foot"><button type="submit" class="vmr-btn vmr-primary" disabled>Gửi yêu cầu</button></div></form></div></dialog><script defer src="{{ url_for('static', filename='js/reschedule-request.js') }}"></script>
+{% endif %}
+{% include "notifications/history.html" %}
+        <!-- STATUS NOTICE -->
+
+        <div class="vm-detail-notice
+                    is-{{ status_info.tone }}">
+
+            <div class="vm-detail-notice-icon">
+
+                <i class="bi bi-{{ status_info.icon }}"
+                   aria-hidden="true"></i>
+
+            </div>
+
+            <div>
+
+                <h2>{{ status_info.title }}</h2>
+
+                <p>{{ status_info.message }}</p>
+{% if a.status == 'CONFIRMED' and not is_overdue %}<p>{% if a.appointmentType == 'SCHEDULED' %}Chuẩn bị hồ sơ sức khỏe thú cưng nếu có.{% endif %}{% if not policy.can_cancel and a.appointmentType == 'SCHEDULED' %} {% if open_request %} Yêu cầu đang chờ xử lý; lịch chưa bị hủy.{% elif can_request_cancel %} Nếu không thể đến, bạn có thể gửi yêu cầu hủy lịch.{% else %} Nếu không thể đến, vui lòng liên hệ lễ tân.{% endif %}{% endif %}</p>{% elif a.status == 'NO_SHOW' %}<p>Liên hệ phòng khám nếu cần sắp xếp lịch mới.</p>{% endif %}
+
+            </div>
+
+        </div>
+
+
+<div class="vm41-grid">
+<section class="vm-detail-card vm41-wide vm41-progress">
+
+                    <div class="vm-detail-card-heading">
+
+                        <span class="vm-detail-card-icon">
+
+                            <i class="bi bi-clock-history"
+                               aria-hidden="true"></i>
+
+                        </span>
+
+                        <div>
+
+                            <h2>Tiến trình lịch hẹn</h2>
+
+                            <p>Theo dõi quá trình xử lý.</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <ol class="vm-detail-timeline">
+
+                        {% for step in timeline %}
+
+                        <li class="vm-detail-timeline-item
+                                   is-{{ step.state }}"
+                            {% if step.state == 'current' %}
+                                aria-current="step"
+                            {% endif %}>
+
+                            <span class="vm-detail-timeline-dot">
+
+                                <i class="bi bi-{{ step.icon }}"
+                                   aria-hidden="true"></i>
+
+                            </span>
+
+                            <div class="vm-detail-timeline-content">
+
+                                <strong>{{ step.label }}</strong>
+
+                                {% if step.time %}
+
+                                    <small>{{ step.time }}</small>
+
+                                {% elif step.state == 'current' %}
+
+                                    <small>Trạng thái hiện tại</small>
+
+                                {% endif %}
+
+                            </div>
+
+                        </li>
+
+                        {% endfor %}
+
+                    </ol>
+
+                </section>
+{% if a.status in ['CHECKED_IN','IN_PROGRESS'] or (queue_entry and a.status in ['COMPLETED','CANCELLED','NO_SHOW']) %}
+{% if a.status in ['COMPLETED','CANCELLED','NO_SHOW'] %}<details class="vm-detail-card vm41-wide vm41-fold vm41-queue"><summary><div class="vm-detail-card-heading"><span class="vm-detail-card-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span><div><h2>Lịch sử tiếp nhận</h2><p>Các mốc đã ghi nhận.</p></div></div><i class="bi bi-chevron-down vm41-chevron" aria-hidden="true"></i></summary><div class="vm41-fold-body">{% else %}<section class="vm-detail-card vm41-wide vm41-queue"><div class="vm-detail-card-heading"><span class="vm-detail-card-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span><div><h2>Thông tin tiếp nhận</h2><p>Thông tin ghi nhận tại phòng khám.</p></div></div>{% endif %}
+
+{% if queue_entry %}
+<div class="vm41-queue-grid"><div><span class="vm41-label">Số thứ tự{% if a.status in ['COMPLETED','CANCELLED','NO_SHOW'] %} đã ghi nhận{% endif %}</span><strong class="vm41-number">{{ queue_entry.queueNumber }}</strong></div><div><span class="vm41-label">Trạng thái hàng đợi</span><strong>{{ {'WAITING':'Đang chờ','CALLED':'Đã gọi','IN_SERVICE':'Đang khám','IN_PROGRESS':'Đang khám','DONE':'Hoàn thành','COMPLETED':'Hoàn thành','CANCELLED':'Đã hủy','SKIPPED':'Đã bỏ lượt'}.get(queue_entry.status,'Chưa xác định') }}</strong></div>
+{% for key,label in [('checked_in','Check-in'),('called','Gọi vào khám'),('started','Bắt đầu khám'),('completed','Hoàn thành')] %}{% if timestamps.get(key) %}<div><span class="vm41-label">{{ label }}</span><strong>{{ timestamps[key] }}</strong></div>{% endif %}{% endfor %}</div>
+{% else %}<p class="vm41-muted">Chưa có thông tin số thứ tự. Vui lòng liên hệ nhân viên tại quầy nếu cần hỗ trợ.</p>{% if timestamps.checked_in %}<p>Check-in: {{ timestamps.checked_in }}</p>{% endif %}{% endif %}
+{% if a.status in ['COMPLETED','CANCELLED','NO_SHOW'] %}</div></details>{% else %}</section>{% endif %}{% endif %}
+<section class="vm-detail-card vm41-appointment">
+
+                    <div class="vm-detail-card-heading">
+
+                        <span class="vm-detail-card-icon">
+                            <i class="bi bi-calendar2-check"
+                               aria-hidden="true"></i>
+                        </span>
+
+                        <div>
+                            <h2>Thông tin khám</h2>
+                            <p>Chi tiết thời gian và dịch vụ khám.</p>
+                        </div>
+
+                    </div>
+
+
+                    {% if policy.can_edit %}<div class="vm-edit-field" {% if not editing %}hidden{% endif %}><label for="edit-service">Dịch vụ khám</label><select form="vm-edit-form" id="edit-service" name="serviceID" required>{% if a.serviceID not in edit_services|map(attribute='serviceID')|list %}<option value="{{ a.serviceID }}" selected>{{ service.name if service else 'Dịch vụ hiện tại' }} (giữ nguyên)</option>{% endif %}{% for item in edit_services %}<option value="{{ item.serviceID }}" {% if d.get('serviceID', a.serviceID|string) == item.serviceID|string %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>{% endif %}
+                    <div class="vm-detail-service vm-read-field" {% if editing %}hidden{% endif %}>
+
+                        <span>Dịch vụ khám</span>
+
+                        <h3>
+                            {{ service.name if service
+                               else 'Chưa có thông tin dịch vụ' }}
+                        </h3>
+
+                    </div>
+
+
+                    <dl class="vm-detail-info-grid">
+
+                        <div class="vm-detail-info-item">
+
+                            <dt>
+                                <i class="bi bi-calendar-event"></i>
+                                Ngày khám
+                            </dt>
+
+                            <dd>
+                                <span class="vm-read-field" {% if editing %}hidden{% endif %}>{{ a.scheduledDate.strftime('%d/%m/%Y') }}</span>{% if policy.can_edit %}<input class="vm-edit-field" {% if not editing %}hidden{% endif %} form="vm-edit-form" type="date" name="scheduledDate" id="edit-day" min="{{ today }}" max="{{ max_date }}" value="{{ d.get('scheduledDate', a.scheduledDate.isoformat()) }}" required>{% endif %}
+                            </dd>
+
+                        </div>
+
+
+                        <div class="vm-detail-info-item">
+
+                            <dt>
+                                <i class="bi bi-clock"></i>
+                                Khung giờ
+                            </dt>
+
+                            <dd>
+
+                                {% if policy.can_edit %}<select aria-label="Khung giờ" class="vm-edit-field" {% if not editing %}hidden{% endif %} form="vm-edit-form" id="edit-time" name="startTime" required><option value="{{ d.get('startTime', a.startTime.strftime('%H:%M')) }}">{{ d.get('startTime', a.startTime.strftime('%H:%M')) }}</option></select>{% endif %}<span class="vm-read-field" {% if editing %}hidden{% endif %}>{{ a.startTime.strftime('%H:%M') }}
+                                {% if a.endTime %}
+                                    –
+                                    {{ a.endTime.strftime('%H:%M') }}
+                                {% endif %}</span>
+
+                            </dd>
+
+                        </div>
+
+
+                        <div class="vm-detail-info-item">
+
+                            <dt>
+                                <i class="bi bi-hourglass"></i>
+                                Thời lượng dự kiến
+                            </dt>
+
+                            <dd>
+
+                                {% if duration_minutes is not none %}
+                                    {{ duration_minutes }} phút
+                                {% else %}
+                                    Chưa xác định
+                                {% endif %}
+
+                            </dd>
+
+                        </div>
+
+
+                        <div class="vm-detail-info-item">
+
+                            <dt>
+                                <i class="bi bi-calendar-week"></i>
+                                Hình thức khám
+                            </dt>
+
+                            <dd>
+
+                                {{ type_labels.get(
+                                    a.appointmentType,
+                                    'Chưa xác định'
+                                ) }}
+
+                            </dd>
+
+                        </div>
+
+
+                        <div class="vm-detail-info-item">
+
+                            <dt>
+                                <i class="bi bi-globe2"></i>
+                                Nguồn đặt
+                            </dt>
+
+                            <dd>
+
+                                {{ source_labels.get(
+                                    a.bookingSource,
+                                    'Chưa xác định'
+                                ) }}
+
+                            </dd>
+
+                        </div>
+
+
+                        <div class="vm-detail-info-item">
+
+                            <dt>
+                                <i class="bi bi-flag"></i>
+                                Mức độ ưu tiên
+                            </dt>
+
+                            <dd>
+
+                                {% if a.priority == 'URGENT' %}
+
+                                    <span class="vm-detail-urgent">
+                                        Khẩn cấp
+                                    </span>
+
+                                {% elif a.priority == 'NORMAL' %}
+
+                                    Thông thường
+
+                                {% else %}
+
+                                    Chưa xác định
+
+                                {% endif %}
+
+                            </dd>
+
+                        </div>
+
+                    </dl>
+
+                </section>
+<section class="vm-detail-card vm41-pet">
+
+                    <div class="vm-detail-card-heading">
+
+                        <span class="vm-detail-card-icon">
+
+                            <i class="bi bi-heart"
+                               aria-hidden="true"></i>
+
+                        </span>
+
+                        <div>
+
+                            <h2>Thú cưng</h2>
+
+                            <p>Hồ sơ thú cưng của lịch khám.</p>
+
+                        </div>
+
+                    </div>
+
+
+                    {% if policy.can_edit %}<div class="vm-edit-field" {% if not editing %}hidden{% endif %}><label for="edit-pet">Thú cưng</label><select form="vm-edit-form" id="edit-pet" name="petID" required>{% if pet.status != 'ACTIVE' %}<option value="" disabled {% if not d %}selected{% endif %}>{{ pet.name }} (ngừng hoạt động)</option>{% endif %}{% for item in edit_pets %}<option value="{{ item.petID }}" {% if d.get('petID', a.petID|string) == item.petID|string %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>{% endif %}<div class="vm-detail-pet-profile">
+
+                        <div class="vm-detail-pet-avatar">
+
+                            <i class="bi bi-heart-pulse"
+                               aria-hidden="true"></i>
+
+                        </div>
+
+                        <div>
+
+                            <h3>{{ pet.name }}</h3>
+
+                            <span>{{ pet.petCode }}</span>
+
+                        </div>
+
+                    </div>
+
+
+                    <dl class="vm-detail-pet-info">
+
+                        <div>
+
+                            <dt>Loài</dt>
+
+                            <dd>
+                                {{ pet.species.name
+                                   if pet.species
+                                   else 'Chưa xác định' }}
+                            </dd>
+
+                        </div>
+
+
+                        <div>
+
+                            <dt>Giống</dt>
+
+                            <dd>
+                                {{ pet.breed.name
+                                   if pet.breed
+                                   else 'Chưa xác định' }}
+                            </dd>
+
+                        </div>
+
+
+                        <div>
+
+                            <dt>Giới tính</dt>
+
+                            <dd>
+                                {{ sex_labels.get(
+                                    pet.sex,
+                                    'Chưa xác định'
+                                ) }}
+                            </dd>
+
+                        </div>
+
+
+                        <div>
+
+                            <dt>Ngày sinh</dt>
+
+                            <dd>
+
+                                {% if pet.dateOfBirth %}
+
+                                    {{ pet.dateOfBirth.strftime('%d/%m/%Y') }}
+
+                                {% else %}
+
+                                    Chưa xác định
+
+                                {% endif %}
+
+                            </dd>
+
+                        </div>
+
+
+                        <div>
+
+                            <dt>Màu lông</dt>
+
+                            <dd>
+                                {{ pet.color or 'Chưa cập nhật' }}
+                            </dd>
+
+                        </div>
+
+                    </dl>
+
+
+                    {% if pet.status != 'ACTIVE' %}
+
+                    <div class="vm-detail-inline-note">
+
+                        <i class="bi bi-info-circle"></i>
+
+                        <p>
+                            Hồ sơ thú cưng hiện không còn hoạt động.
+                            Bạn vẫn có thể xem lịch hẹn này.
+                        </p>
+
+                    </div>
+
+                    {% endif %}
+
+                </section>
+<section class="vm-detail-card vm41-vet">
+
+                    <div class="vm-detail-card-heading">
+
+                        <span class="vm-detail-card-icon">
+
+                            <i class="bi bi-person-badge"
+                               aria-hidden="true"></i>
+
+                        </span>
+
+                        <div>
+
+                            <h2>Thông tin bác sĩ</h2>
+
+                            <p>
+                                Bác sĩ mong muốn và thông tin phân công.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="vm-detail-vet-grid">
+
+                        <div class="vm-detail-vet-box">
+
+                            <span class="vm-detail-label">
+                                Bác sĩ mong muốn
+                            </span>
+
+                            {% if policy.can_edit %}<div class="vm-edit-field" {% if not editing %}hidden{% endif %}><select aria-label="Bác sĩ mong muốn" form="vm-edit-form" id="edit-vet" name="veterinarianID"><option value="">Phòng khám sắp xếp</option>{% if d.get('veterinarianID', a.preferredVeterinarianID or '') %}<option selected value="{{ d.get('veterinarianID', a.preferredVeterinarianID or '') }}">{{ preferred_veterinarian or 'Bác sĩ đã chọn' }}</option>{% endif %}</select><small id="vm-availability-note" role="status"></small></div>{% endif %}<div class="vm-detail-vet-person vm-read-field" {% if editing %}hidden{% endif %}>
+
+                                <span class="vm-detail-vet-avatar">
+
+                                    <i class="bi bi-person"
+                                       aria-hidden="true"></i>
+
+                                </span>
+
+                                <div>
+
+                                    <strong>
+
+                                        {% if a.preferredVeterinarianID
+                                              is not none %}
+
+                                            {{ preferred_veterinarian
+                                               or 'Chưa có thông tin bác sĩ' }}
+
+                                        {% else %}
+
+                                            Phòng khám sắp xếp
+
+                                        {% endif %}
+
+                                    </strong>
+
+                                    <small>
+
+                                        {% if a.preferredVeterinarianID
+                                              is not none %}
+
+                                            Theo yêu cầu đặt lịch
+
+                                        {% else %}
+
+                                            Không yêu cầu bác sĩ cụ thể
+
+                                        {% endif %}
+
+                                    </small>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="vm-detail-vet-box">
+
+                            <span class="vm-detail-label">
+
+                                {% if a.status == 'PENDING' %}
+
+                                    Bác sĩ đang giữ chỗ
+
+                                {% elif a.status in [
+                                    'CANCELLED', 'NO_SHOW'
+                                ] %}
+
+                                    Bác sĩ ghi nhận trên lịch
+
+                                {% else %}
+
+                                    Bác sĩ được phân công
+
+                                {% endif %}
+
+                            </span>
+
+                            <div class="vm-detail-vet-person">
+
+                                <span class="vm-detail-vet-avatar">
+
+                                    <i class="bi bi-person-badge"
+                                       aria-hidden="true"></i>
+
+                                </span>
+
+                                <div>
+
+                                    <strong>
+
+                                        {% if assigned_veterinarian %}
+
+                                            {{ assigned_veterinarian }}
+
+                                        {% elif a.veterinarianID is not none %}
+
+                                            Chưa có thông tin bác sĩ
+
+                                        {% else %}
+
+                                            Chưa phân công
+
+                                        {% endif %}
+
+                                    </strong>
+
+                                    <small>
+
+                                        {% if a.status == 'PENDING' %}
+
+                                            Chưa xác nhận chính thức
+
+                                        {% elif a.status in [
+                                            'CANCELLED', 'NO_SHOW'
+                                        ] %}
+
+                                            Lịch không còn hiệu lực
+
+                                        {% elif a.veterinarianID is not none %}
+
+                                            Thông tin phân công
+
+                                        {% else %}
+
+                                            Chưa có thông tin phân công
+
+                                        {% endif %}
+
+                                    </small>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    {% if a.status == 'PENDING' %}
+
+                    <div class="vm-detail-inline-note">
+
+                        <i class="bi bi-info-circle"
+                           aria-hidden="true"></i>
+
+                        <p>
+
+                            {% if a.preferredVeterinarianID is not none %}
+
+                                Bác sĩ giữ chỗ chưa phải là phân công
+                                chính thức. Nếu cần thay đổi bác sĩ
+                                mong muốn, phòng khám cần trao đổi
+                                và nhận được sự đồng ý của bạn.
+
+                            {% else %}
+
+                                Phòng khám có thể sắp xếp lại bác sĩ
+                                phù hợp trước khi xác nhận lịch hẹn.
+
+                            {% endif %}
+
+                        </p>
+
+                    </div>
+
+                    {% endif %}
+
+                </section>
+<section class="vm-detail-card vm41-content">
+
+                    <div class="vm-detail-card-heading">
+
+                        <span class="vm-detail-card-icon">
+
+                            <i class="bi bi-clipboard2-pulse"
+                               aria-hidden="true"></i>
+
+                        </span>
+
+                        <div>
+
+                            <h2>Nội dung yêu cầu khám</h2>
+
+                            <p>
+                                Thông tin đã cung cấp khi đặt lịch.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="vm-detail-content-block">
+                        <h3>Lý do khám</h3>
+                        {% if policy.can_edit %}<textarea aria-label="Lý do khám" class="vm-edit-field" {% if not editing %}hidden{% endif %} form="vm-edit-form" name="reason" required maxlength="1000" rows="3">{{ d.get('reason', a.reason or '') }}</textarea>{% endif %}<div class="vm-detail-content-text vm-read-field" {% if editing %}hidden{% endif %}>{{ a.reason or 'Chưa có thông tin.' }}</div>
+                    </div>
+
+
+                    <div class="vm-detail-content-block">
+
+                        <h3>Ghi chú của chủ nuôi</h3>
+
+                        {% if policy.can_edit %}<textarea aria-label="Ghi chú" class="vm-edit-field" {% if not editing %}hidden{% endif %} form="vm-edit-form" name="ownerNote" maxlength="2000" rows="3" placeholder="Nhập ghi chú nếu có">{{ d.get('ownerNote', a.ownerNote or '') }}</textarea>{% endif %}<div class="vm-detail-content-text vm-read-field{% if not a.ownerNote %} is-empty{% endif %}" {% if editing %}hidden{% endif %}>{{ a.ownerNote or 'Không có ghi chú.' }}</div>
+
+                    </div>
+
+                </section>
+{% if a.status == 'CANCELLED' %}
+<section class="vm-detail-card vm41-wide
+                                vm-detail-cancellation">
+
+                    <div class="vm-detail-card-heading">
+
+                        <span class="vm-detail-card-icon">
+
+                            <i class="bi bi-calendar-x"
+                               aria-hidden="true"></i>
+
+                        </span>
+
+                        <div>
+
+                            <h2>Thông tin hủy lịch</h2>
+
+                            <p>
+                                Thông tin ghi nhận khi lịch bị hủy.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <dl class="vm-detail-info-grid">
+
+                        <div class="vm-detail-info-item
+                                    vm-detail-full">
+
+                            <dt>Thời gian hủy</dt>
+
+                            <dd>
+                                {{ timestamps.cancelled
+                                   or 'Chưa ghi nhận' }}
+                            </dd>
+
+                        </div>
+
+                    </dl>
+
+
+                    <div class="vm-detail-content-block">
+
+                        <h3>Lý do hủy lịch</h3>
+
+                        <div class="vm-detail-content-text">{{ a.cancelReason or 'Không có lý do được ghi nhận.' }}</div>
+
+                    </div>
+
+                </section>
+{% endif %}
+<details class="vm-detail-card vm41-fold" {% if is_overdue or a.status == 'NO_SHOW' or (a.status == 'CONFIRMED' and a.appointmentType == 'SCHEDULED' and not policy.can_cancel) %}open{% endif %}><summary><div class="vm-detail-card-heading"><span class="vm-detail-card-icon"><i class="bi bi-headset" aria-hidden="true"></i></span><div><h2>Hỗ trợ & liên hệ</h2><p>Hotline, email và nhân viên xác nhận</p></div></div><i class="bi bi-chevron-down vm41-chevron" aria-hidden="true"></i></summary><div class="vm41-fold-body"><h3>Phòng khám thú y VetMate</h3>
+<div class="vm41-contact"><i class="bi bi-telephone" aria-hidden="true"></i><div><span class="vm41-label">Hotline phòng khám</span>{% if clinic_phone %}<a href="tel:{{ clinic_phone }}">{{ clinic_phone }}</a>{% else %}<span>0000 000 000 (minh họa)</span>{% endif %}</div></div>
+<div class="vm41-contact"><i class="bi bi-envelope" aria-hidden="true"></i><div><span class="vm41-label">Email hỗ trợ</span>{% if clinic_email %}<a href="mailto:{{ clinic_email }}">{{ clinic_email }}</a>{% else %}<span>contact@vetmate.vn (minh họa)</span>{% endif %}</div></div>
+{% if confirmed_staff %}<hr><h3>Nhân viên xác nhận lịch</h3><div class="vm41-contact"><i class="bi bi-person" aria-hidden="true"></i><div><strong>{{ confirmed_staff.name }}</strong>{% if timestamps.confirmed %}<span class="vm41-label">Xác nhận: {{ timestamps.confirmed }}</span>{% endif %}</div></div>{% if confirmed_staff.phone %}<div class="vm41-contact"><i class="bi bi-telephone" aria-hidden="true"></i><div><span class="vm41-label">Điện thoại lễ tân</span><a href="tel:{{ confirmed_staff.phone }}">{{ confirmed_staff.phone }}</a></div></div>{% endif %}{% endif %}
+<p class="vm41-muted">Vui lòng cung cấp mã lịch hẹn khi liên hệ.</p><div class="vm41-copy"><strong>{{ a.appointmentCode }}</strong><button type="button" id="vm-copy-code" data-code="{{ a.appointmentCode }}"><i class="bi bi-copy" aria-hidden="true"></i> Sao chép</button></div><small id="vm-copy-result" role="status"></small></div></details>
+<details class="vm-detail-card vm41-fold" ><summary><div class="vm-detail-card-heading"><span class="vm-detail-card-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span><div><h2>Thông tin đặt lịch</h2><p>Các mốc thời gian ghi nhận</p></div></div><i class="bi bi-chevron-down vm41-chevron" aria-hidden="true"></i></summary><div class="vm41-fold-body"><dl class="vm-detail-meta">
+
+                        <div>
+
+                            <dt>Thời gian tạo lịch</dt>
+
+                            <dd>
+                                {{ timestamps.created
+                                   or 'Chưa ghi nhận' }}
+                            </dd>
+
+                        </div>
+
+
+                        {% if timestamps.confirmed %}
+
+                        <div>
+
+                            <dt>Thời gian xác nhận</dt>
+
+                            <dd>{{ timestamps.confirmed }}</dd>
+
+                        </div>
+
+                        {% endif %}
+
+
+                        {% if timestamps.checked_in %}
+
+                        <div>
+
+                            <dt>Thời gian check-in</dt>
+
+                            <dd>{{ timestamps.checked_in }}</dd>
+
+                        </div>
+
+                        {% endif %}
+
+
+                        <div>
+
+                            <dt>Cập nhật lần cuối</dt>
+
+                            <dd>
+                                {{ timestamps.updated
+                                   or 'Chưa ghi nhận' }}
+                            </dd>
+
+                        </div>
+
+                    </dl></div></details>
+</div>
+    </div>
+
+</section>
+
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/booking-detail.js') }}" defer></script>{% endblock %}

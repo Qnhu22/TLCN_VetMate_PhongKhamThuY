@@ -115,6 +115,7 @@ def create_app() -> Flask:
     from app.pets import pets_bp
     from app.receptionist import receptionist_bp
     from app.booking import booking_bp
+    from app.notifications import notifications_bp
 
     from app.booking import routes as booking_routes
 
@@ -125,5 +126,6 @@ def create_app() -> Flask:
     app.register_blueprint(pets_bp)
     app.register_blueprint(receptionist_bp)
     app.register_blueprint(booking_bp)
+    app.register_blueprint(notifications_bp)
 
     return app
