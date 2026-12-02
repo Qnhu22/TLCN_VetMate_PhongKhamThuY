@@ -4,6 +4,20 @@
 {% block title %}Chi tiết lịch hẹn | VetMate{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/request-modal.css') }}">
+<script defer src="{{ url_for('static', filename='js/request-modal.js') }}"></script>
+<style>
+#vmr-resolve .vmr-choice{margin:12px 0;border:1px solid var(--rm-border);border-radius:12px;padding:8px}
+#vmr-resolve .vmr-choice summary{display:block;text-align:center;list-style:none;box-sizing:border-box;min-height:44px}
+#vmr-resolve .vmr-choice summary::-webkit-details-marker{display:none}
+#vmr-resolve .vmr-choice summary::after{content:' ▾'}
+#vmr-resolve .vmr-choice[open] summary::after{content:' ▴'}
+#vmr-resolve .vmr-choice form{padding:8px 4px 0}
+#vmr-resolve .vmr-accept{background:#15803d;color:#fff;border-color:transparent}
+#vmr-resolve .vmr-counter{color:inherit;border-color:#5487d0}
+#vmr-resolve .vmr-choice summary:hover{filter:brightness(1.12)}
+#vmr-resolve .vmr-context + .vmr-context{margin-top:10px}
+</style>
 <div class="receptionist-customers receptionist-appointments-page">
 
     <div class="receptionist-detail-heading receptionist-appointments-heading">
@@ -45,6 +59,86 @@
             </span>
         </div>
 
+        {% if policy.needs_attention %}
+        <div class="vm-reception-detail-warning"
+            role="status">
+            <strong>
+                ⚠ {{ policy.attention_label or 'Lịch hẹn cần chú ý' }}
+            </strong>
+            <p>{{ policy.attention_reason }}</p>
+        </div>
+        {% endif %}
+
+{% macro proposal_form() %}
+<p>
+    Lịch cũ được giữ nguyên trong thời gian chờ phản hồi.
+    Khung giờ mới được giữ tối đa 90 phút, không vượt
+    quá giờ kết thúc ca làm việc hoặc thời điểm bắt đầu
+    lịch khám có liên quan. Cần ít nhất 10 phút để
+    chủ nuôi phản hồi đề xuất.
+</p>
+<form method="post" id="vmr-proposal-form" data-options="{{ url_for('receptionist.appointment_proposal_options', appointment_id=appointment.appointmentID, parent_id=open_request.requestID if open_request else None) }}" action="{{ url_for('receptionist.appointment_change_proposal', appointment_id=appointment.appointmentID) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="appointment_version" value="{{ appointment_version }}">
+{% if open_request %}<input type="hidden" name="parent_id" value="{{ open_request.requestID }}"><p>Gửi phương án khác sẽ thay thế yêu cầu đổi lịch hiện tại.</p>{% endif %}<label for="proposal-day">Ngày khám mới *</label><input id="proposal-day" type="date" name="day" min="{{ today.isoformat() }}" max="{{ proposal_max_date.isoformat() }}" value="{{ appointment.scheduledDate.isoformat() if appointment.scheduledDate >= today else today.isoformat() }}" required>
+<label for="proposal-vet">Bác sĩ *</label><select id="proposal-vet" name="vet_id" required disabled></select>
+<label for="proposal-slot">Giờ khám *</label><select id="proposal-slot" name="slot" required disabled></select>
+<p id="proposal-message" role="status" aria-live="polite"></p>
+<label for="proposal-reason">Lý do đề xuất *</label><textarea id="proposal-reason" name="reason" required maxlength="2000" rows="3"></textarea>
+<div class="vmr-foot"><button type="submit" class="vmr-btn vmr-primary" disabled>Gửi đề xuất</button></div></form>
+{% endmacro %}
+{% if open_request %}<div class="vmr-alert" id="cancel-request"><div><strong>Có yêu cầu lịch hẹn cần xử lý</strong><p>Cần giải quyết yêu cầu trước khi tiếp nhận.</p></div><button type="button" class="vmr-btn vmr-primary" data-vmr-open="vmr-resolve">{{ "Xem đề xuất" if open_request.requestType == "CHANGE_PROPOSAL" else "Xử lý yêu cầu" }}</button></div><dialog id="vmr-resolve" class="vmr-dialog vmr-medium" aria-labelledby="vmr-resolve-title"><div class="vmr-head"><h2 id="vmr-resolve-title">Xử lý yêu cầu lịch hẹn</h2><button type="button" class="vmr-btn" data-vmr-close aria-label="Đóng">×</button></div><div class="vmr-body">            {% if open_request.requestType == 'CANCEL' %}
+            <p>Chủ nuôi yêu cầu hủy lịch. Khung giờ vẫn được giữ cho đến khi chấp thuận.</p>
+            <div class="vm-cancel-request-reason"><strong>Lý do hủy</strong><p>{{ open_request.reason }}</p></div>
+            {% if policy.has_started %}<p>Đã đến hoặc qua giờ khám. Yêu cầu vẫn cần được xử lý.</p>{% endif %}
+            {% if appointment.status == 'CONFIRMED' and not queue_entry and not appointment.checkedInAt %}
+            {% for action, label in [('ACCEPTED', 'Chấp thuận hủy'), ('REJECTED', 'Từ chối yêu cầu'), ('INVALIDATED', 'Khách đã đến và muốn tiếp tục khám')] %}
+            {% if action != 'INVALIDATED' or appointment.scheduledDate == today %}
+            <details class="vm-appointment-action-fold">
+                <summary class="{{ 'vm-approval-reject' if action == 'ACCEPTED' else 'vm-approval-confirm' }}">{{ label }}</summary>
+                <form method="post" class="vm-approval-reject-form vmr-form" action="{{ url_for('receptionist.appointment_resolve_cancel_request', appointment_id=appointment.appointmentID, request_id=open_request.requestID) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="appointment_version" value="{{ appointment_version }}">
+                    <input type="hidden" name="action" value="{{ action }}">
+                    <label for="cancel-note-{{ action }}">Ghi chú xử lý {% if action != 'ACCEPTED' %}<span class="vm-action-required">*</span>{% endif %}</label>
+                    <textarea id="cancel-note-{{ action }}" name="response_note" rows="3" maxlength="2000" {% if action != 'ACCEPTED' %}required{% endif %}></textarea>
+                    {% if action == 'INVALIDATED' %}
+                    <label class="vm-no-show-checkbox"><input type="checkbox" name="consent" value="1" required> Khách và thú cưng đã có mặt, chủ nuôi đồng ý tiếp tục khám.</label>
+                    <small class="vm-action-help">Đóng yêu cầu không đồng nghĩa với check-in.</small>
+                    {% elif action == 'ACCEPTED' %}
+                    <small class="vm-action-help">Lịch sẽ chuyển sang Đã hủy ngay khi xác nhận.</small>
+                    {% endif %}
+                    <button type="submit" class="vmr-btn vmr-primary">Xác nhận {{ label|lower }}</button>
+                </form>
+            </details>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+            {% endif %}
+            {% if open_request.requestType == 'RESCHEDULE' %}{% include 'notifications/proposal_summary.html' %}<p>Chủ nuôi đang chờ lễ tân xử lý yêu cầu đổi lịch.</p>
+{% for action, label in [('ACCEPTED','Chấp thuận đổi lịch'), ('REJECTED','Từ chối yêu cầu')] %}
+<details class="vmr-choice" name="vmr-reschedule-action"><summary class="vmr-btn {{ 'vmr-accept' if action == 'ACCEPTED' else 'vmr-danger-outline' }}">{{ label }}</summary><form method="post" action="{{ url_for('receptionist.appointment_resolve_reschedule', appointment_id=appointment.appointmentID, request_id=open_request.requestID) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="appointment_version" value="{{ appointment_version }}"><input type="hidden" name="action" value="{{ action }}">
+<label for="reschedule-note-{{ action }}">Ghi chú {% if action == 'REJECTED' %}*{% endif %}</label><textarea id="reschedule-note-{{ action }}" name="response_note" maxlength="2000" rows="3" {% if action == 'REJECTED' %}required{% endif %}></textarea><div class="vmr-foot"><button type="submit" class="vmr-btn {{ 'vmr-primary' if action == 'ACCEPTED' else 'vmr-danger' }}">{{ label }}</button></div></form></details>{% endfor %}
+{% if can_propose %}
+<details class="vmr-choice" name="vmr-reschedule-action" id="vmr-counter-choice"><summary class="vmr-btn vmr-counter">Đề xuất phương án khác</summary>{{ proposal_form() }}</details>
+{% else %}<p class="vm-action-help">Hiện chưa đủ điều kiện gửi phương án khác.</p>{% endif %}
+{% endif %}
+            {% if open_request.requestType == 'CHANGE_PROPOSAL' %}{% include 'notifications/proposal_summary.html' %}<p>Đang chờ chủ nuôi phản hồi.</p>{% if open_request.requestedByUserID == current_user.userID and (appointment.status == 'PENDING' or not policy.has_started) %}<form method="post" action="{{ url_for('receptionist.withdraw_proposal', appointment_id=appointment.appointmentID, request_id=open_request.requestID) }}" onsubmit="return confirm('Rút đề xuất? Lịch hiện tại giữ nguyên.')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="appointment_version" value="{{ appointment_version }}"><div class="vmr-foot"><button type="submit" class="vmr-btn vmr-danger-outline">Rút đề xuất</button></div></form>{% endif %}{% endif %}
+            <p class="vm-action-help">Cần giải quyết yêu cầu trước khi check-in hoặc ghi nhận không đến.</p>
+</div></dialog>{% endif %}
+{% if can_propose and not open_request %}
+<div class="vmr-actions"><button type="button" class="vmr-btn vmr-primary" data-vmr-open="vmr-proposal">{{ "Đề xuất phương án khác" if open_request else "Đề xuất thay đổi lịch" }}</button></div>
+<dialog id="vmr-proposal" class="vmr-dialog vmr-medium" aria-labelledby="vmr-proposal-title">
+<div class="vmr-head"><h2 id="vmr-proposal-title">Đề xuất thay đổi lịch</h2><button type="button" class="vmr-btn" data-vmr-close aria-label="Đóng">×</button></div>
+<div class="vmr-body"><div class="vmr-context"><strong>Lịch hiện tại · {{ appointment.appointmentCode }}</strong><p>{{ appointment.scheduledDate.strftime('%d/%m/%Y') }} · {{ appointment.startTime.strftime('%H:%M') }} – {{ appointment.endTime.strftime('%H:%M') }} · {{ veterinarian.fullName if veterinarian else 'Chưa phân công' }}</p></div>
+
+{{ proposal_form() }}</div></dialog>
+
+{% endif %}
+{% if can_propose and (not open_request or open_request.requestType == 'RESCHEDULE') %}
+<script defer src="{{ url_for('static', filename='js/change-proposal.js') }}"></script>
+{% endif %}
+{% include "notifications/history.html" %}
         <div class="vetmate-appointment-detail-grid">
 
             <div>
@@ -88,9 +182,34 @@
             </div>
 
             <div>
-                <span>Bác sĩ phụ trách</span>
+                <span>Bác sĩ mong muốn</span>
+
                 <strong>
-                    {{ veterinarian.fullName if veterinarian else 'Chưa phân công' }}
+                    {% if appointment.preferredVeterinarianID is not none %}
+                        {{ preferred_veterinarian.fullName
+                            if preferred_veterinarian
+                            else 'Không tìm thấy thông tin bác sĩ' }}
+                    {% else %}
+                        Phòng khám sắp xếp
+                    {% endif %}
+                </strong>
+            </div>
+
+            <div>
+                <span>
+                    {% if appointment.status == 'PENDING' %}
+                        Bác sĩ đang giữ chỗ
+                    {% elif appointment.status in ['CANCELLED', 'NO_SHOW'] %}
+                        Bác sĩ ghi nhận trên lịch
+                    {% else %}
+                        Bác sĩ được phân công
+                    {% endif %}
+                </span>
+
+                <strong>
+                    {{ veterinarian.fullName
+                        if veterinarian
+                        else 'Chưa phân công' }}
                 </strong>
             </div>
 
@@ -132,7 +251,7 @@
             <div>
                 <span>Trạng thái hàng đợi</span>
                 <strong>
-                    {{ queue_entry.status if queue_entry else '—' }}
+                    {{ {'WAITING':'Đang chờ','CALLED':'Đã gọi','IN_SERVICE':'Đang khám','DONE':'Hoàn thành','CANCELLED':'Đã hủy'}.get(queue_entry.status, queue_entry.status) if queue_entry else '—' }}
                 </strong>
             </div>
         </div>
@@ -161,87 +280,237 @@
             and appointment.appointmentType == 'SCHEDULED' %}
 
         <div class="vm-approval-section">
-            <h3>Duyệt yêu cầu đặt lịch online</h3>
+
+            <h3>Xử lý yêu cầu đặt lịch online</h3>
+
             <p>
-                Chủ nuôi đã gửi yêu cầu đặt lịch.
-                Vui lòng kiểm tra thông tin trước khi xác nhận.
+                Kiểm tra thông tin đặt lịch và khả năng
+                tiếp nhận của bác sĩ trước khi xác nhận.
             </p>
 
+            <div class="vm-reception-confirmation-notice
+                {{ 'is-available' if confirmation_options.allowed
+                else 'is-unavailable' }}">
+
+                {{ confirmation_options.message }}
+
+            </div>
+
+            {% if confirmation_options.allowed %}
+
             <form method="POST"
-                action="{{ url_for('receptionist.appointment_confirm',
-                                    appointment_id=appointment.appointmentID) }}">
+                action="{{ url_for(
+                    'receptionist.appointment_confirm',
+                    appointment_id=appointment.appointmentID
+                ) }}"
+                class="vm-reception-confirm-form">
+
                 <input type="hidden"
                     name="csrf_token"
                     value="{{ csrf_token }}">
 
-                <button type="submit" class="vm-approval-confirm"
-                        onclick="return confirm('Xác nhận lịch hẹn này?')">
-                    ✓ Xác nhận lịch
-                </button>
-            </form>
-
-            <form method="POST"
-                action="{{ url_for('receptionist.appointment_reject',
-                                    appointment_id=appointment.appointmentID) }}"
-                class="vm-approval-reject-form">
-
                 <input type="hidden"
-                    name="csrf_token"
-                    value="{{ csrf_token }}">
+                    name="appointment_version"
+                    value="{{ appointment_version }}">
 
-                <label for="cancelReason">Lý do từ chối</label>
+                <label for="confirmationVeterinarian">
+                    Bác sĩ phân công khi xác nhận
+                </label>
 
-                <textarea id="cancelReason"
-                        name="cancelReason"
-                        maxlength="2000"
-                        rows="3"
-                        required
-                        placeholder="Ví dụ: Bác sĩ không thể tiếp nhận vào thời gian đã chọn..."></textarea>
+                <select id="confirmationVeterinarian"
+                        name="veterinarianID"
+                        required>
+
+                    {% for vet in confirmation_options.candidates %}
+
+                        <option value="{{ vet.id }}"
+                            {% if vet.id == confirmation_options.selected_id %}
+                                selected
+                            {% endif %}>
+
+                            {{ vet.name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+                {% if appointment.preferredVeterinarianID is not none %}
+
+                    <small>
+                        Chủ nuôi đã yêu cầu bác sĩ cụ thể.
+                        Không tự ý thay đổi bác sĩ mong muốn.
+                    </small>
+
+                {% else %}
+
+                    <small>
+                        Chủ nuôi để phòng khám sắp xếp bác sĩ.
+                        Có thể chọn bác sĩ phù hợp tại khung giờ này.
+                    </small>
+
+                {% endif %}
 
                 <button type="submit"
-                        class="vm-approval-reject"
-                        onclick="return confirm('Bạn chắc chắn muốn từ chối lịch hẹn này?')">
-                    Từ chối lịch
+                        class="vm-approval-confirm"
+                        onclick="return confirm('Xác nhận lịch hẹn và phân công bác sĩ đã chọn?')">
+
+                    ✓ Xác nhận lịch
+
                 </button>
+
             </form>
+
+            {% else %}
+
+                <p class="vm-reception-confirmation-help">
+                    Vui lòng kiểm tra lại thông tin hoặc liên hệ
+                    chủ nuôi để thống nhất phương án xử lý.
+                </p>
+
+            {% endif %}
+
+            <details class="vm-appointment-action-fold">
+
+                <summary class="vm-approval-reject">
+                    {{ 'Hủy lịch hẹn'
+                    if policy.has_started
+                    else 'Từ chối lịch' }}
+                </summary>
+
+                <form method="POST"
+                    action="{{ url_for(
+                        'receptionist.appointment_reject',
+                        appointment_id=appointment.appointmentID
+                    ) }}"
+                    class="vm-approval-reject-form"
+                    onsubmit="return confirm('Bạn chắc chắn muốn kết thúc lịch hẹn này?')">
+
+                    <input type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token }}">
+
+                    <input type="hidden"
+                        name="appointment_version"
+                        value="{{ appointment_version }}">
+
+                    <label for="cancelReason">
+                        {{ 'Lý do hủy lịch'
+                        if policy.has_started
+                        else 'Lý do từ chối' }}
+
+                        <span class="vm-action-required">*</span>
+                    </label>
+
+                    <textarea id="cancelReason"
+                            name="cancelReason"
+                            maxlength="2000"
+                            rows="3"
+                            required
+                            placeholder="Nhập lý do xử lý lịch hẹn..."
+                            oninput="this.setCustomValidity(this.value.trim() ? '' : 'Vui lòng nhập lý do hợp lệ.')"></textarea>
+
+                    <small class="vm-action-help">
+                        Bắt buộc nhập. Tối đa 2000 ký tự.
+                        Lý do sẽ được hiển thị cho chủ nuôi.
+                    </small>
+
+                    <button type="submit"
+                            class="vm-approval-reject">
+
+                        {{ 'Xác nhận hủy lịch'
+                        if policy.has_started
+                        else 'Xác nhận từ chối' }}
+
+                    </button>
+
+                </form>
+
+            </details>
         </div>
 
         {% endif %}
 
+        {% if policy.can_mark_no_show and not open_request %}
+        <div class="vm-no-show-section">
+            <h3>Xử lý lịch hẹn hết khung giờ</h3>
 
-        <!-- Tiếp nhận thú cưng -->
-        {% if appointment.status == 'CONFIRMED' %}
-        <div class="vm-checkin-section">
-            <div class="vm-checkin-info">
-                <h3>Tiếp nhận thú cưng</h3>
-                <p>
-                    Xác nhận chủ nuôi đã đưa thú cưng đến phòng khám.
-                    Hệ thống sẽ tự động cấp số thứ tự khám.
-                </p>
-            </div>
-
-            {% if appointment.scheduledDate == today %}
-            <form
-                method="POST"
-                action="{{ url_for('receptionist.appointment_check_in',
-                                   appointment_id=appointment.appointmentID) }}"
-                id="checkin-form">
-
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token }}">
-
-                <button type="submit"
-                        class="vm-checkin-button"
-                        id="checkin-button">
-                    ✓ Xác nhận Check-in
-                </button>
-            </form>
-            {% else %}
-            <p class="vm-checkin-notice">
-                Chỉ có thể Check-in vào đúng ngày khám
-                ({{ appointment.scheduledDate.strftime('%d/%m/%Y') }}).
+            <p>
+                Lịch hẹn đã hết khung giờ khám dự kiến
+                và chưa ghi nhận lượt tiếp nhận.
             </p>
+
+            <details class="vm-appointment-action-fold">
+
+                <summary class="vm-approval-reject">
+                    Ghi nhận khách không đến
+                </summary>
+
+                <form method="POST"
+                    class="vm-no-show-form"
+                    action="{{ url_for(
+                        'receptionist.appointment_no_show',
+                        appointment_id=appointment.appointmentID
+                    ) }}"
+                    onsubmit="return confirm('Xác nhận chuyển lịch hẹn sang trạng thái Không đến?')">
+
+                    <input type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token }}">
+
+                    <input type="hidden"
+                        name="appointment_version"
+                        value="{{ appointment_version }}">
+
+                    <p class="vm-action-help">
+                        Chỉ thực hiện khi khách và thú cưng
+                        thực sự không đến. Không sử dụng nếu
+                        khách đang có mặt tại phòng khám.
+                    </p>
+
+                    <label class="vm-no-show-checkbox">
+                        <input type="checkbox"
+                            name="confirm_no_show"
+                            value="1"
+                            required>
+
+                        <span>
+                            Tôi xác nhận khách và thú cưng
+                            không đến phòng khám.
+                            <span class="vm-action-required">*</span>
+                        </span>
+                    </label>
+
+                    <button type="submit"
+                            class="vm-approval-reject">
+                        Xác nhận không đến
+                    </button>
+
+                </form>
+
+            </details>
+
+        </div>
+
+        {% endif %}
+
+        {% if appointment.status in ['PENDING','CONFIRMED'] and appointment.appointmentType == 'SCHEDULED' %}
+        <div class="vm-checkin-section">
+            <h3>Tiếp nhận thú cưng</h3>
+            <p>{{ reception_options.message }}</p>
+            {% if reception_options.allowed %}
+            <form method="post" id="checkin-form" class="vmr-form" action="{{ url_for('receptionist.appointment_check_in', appointment_id=appointment.appointmentID) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="appointment_version" value="{{ appointment_version }}">
+                <label for="reception-choice">Bác sĩ và giờ khám</label>
+                <select id="reception-choice" name="choice" required>
+                    {% for option in reception_options.choices %}<option value="{{ option.value }}">{{ option.label }}{{ ' (thay đổi)' if option.changed else '' }}</option>{% endfor %}
+                </select>
+                <label class="vm-no-show-checkbox"><input type="checkbox" name="present" value="1" required> Khách và thú cưng đã có mặt.</label>
+                <label class="vm-no-show-checkbox"><input type="checkbox" name="consent" value="1"> Khách đồng ý nếu thay đổi giờ hoặc bác sĩ.</label>
+                <button type="submit" id="checkin-button" class="vm-checkin-button">Xác nhận tiếp nhận</button>
+            </form>
             {% endif %}
         </div>
         {% elif appointment.status == 'CHECKED_IN' %}

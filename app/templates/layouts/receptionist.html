@@ -35,7 +35,8 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/receptionist.css') }}">
 
-    {% block head %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
+{% block head %}{% endblock %}
 </head>
 
 <body class="dashboard-body receptionist-body">
@@ -235,6 +236,7 @@
                         ☾
                     </button>
 
+{% set notification_view = "receptionist" %}{% include "notifications/bell.html" %}
                     <div class="topbar-profile">
 
                         <button type="button"
@@ -316,7 +318,8 @@
 
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 
-    {% block scripts %}{% endblock %}
+    <script defer src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+{% block scripts %}{% endblock %}
 
 </body>
 </html>

@@ -50,14 +50,38 @@
                     </div>
 
                     {% with messages = get_flashed_messages(with_categories=true) %}
-                        {% if messages %}
-                            {% for category, message in messages %}
-                            <div class="vm-create-alert"
-                                 role="alert">
-                                {{ message }}
+                        {% for category, message in messages %}
+
+                            {% set alert_type = category
+                                if category in ['success', 'danger', 'warning', 'info']
+                                else 'danger' %}
+
+                            <div class="vm-create-alert is-{{ alert_type }}"
+                                role="{{ 'alert' if alert_type == 'danger' else 'status' }}">
+
+                                <i class="bi {{
+                                    'bi-check-circle' if alert_type == 'success'
+                                    else 'bi-exclamation-circle' if alert_type == 'danger'
+                                    else 'bi-info-circle'
+                                }}" aria-hidden="true"></i>
+
+                                <span class="vm-create-alert-message">
+                                    {{ message }}
+                                </span>
+
+                                <button type="button"
+                                        class="vm-create-alert-close"
+                                        aria-label="Đóng thông báo"
+                                        title="Đóng thông báo">
+
+                                    <i class="bi bi-x-lg"
+                                    aria-hidden="true"></i>
+
+                                </button>
+
                             </div>
-                            {% endfor %}
-                        {% endif %}
+
+                        {% endfor %}
                     {% endwith %}
 
                     {% if pets and services %}
@@ -128,30 +152,74 @@
 
                         <div class="vm-create-section-heading">
                             <span>02</span>
-                            <h3>Ngày và giờ khám</h3>
+                            <h3>Thời gian và bác sĩ khám</h3>
                         </div>
 
                         <div class="vm-create-grid">
 
+                            <!-- Ngày khám -->
                             <div class="vm-create-field">
                                 <label for="scheduledDate">
                                     Ngày khám *
                                 </label>
 
                                 <input type="date"
-                                       id="scheduledDate"
-                                       name="scheduledDate"
-                                       min="{{ today.isoformat() }}"
-                                       max="{{ max_date.isoformat() }}"
-                                       value="{{ form_data.scheduledDate }}"
-                                       required>
+                                    id="scheduledDate"
+                                    name="scheduledDate"
+                                    min="{{ today.isoformat() }}"
+                                    max="{{ max_date.isoformat() }}"
+                                    value="{{ form_data.scheduledDate }}"
+                                    aria-describedby="bookingDateMessage bookingDuplicateMessage"
+                                    required>
 
-                                <small>
-                                    Đặt lịch trong vòng 90 ngày.
+                                <small id="bookingDateMessage"
+                                    data-max-days="{{ max_booking_days }}"
+                                    aria-live="polite">
+                                    Đặt lịch trong vòng {{ max_booking_days }} ngày.
+                                </small>
+                                <div id="bookingDuplicateMessage"
+                                    class="vm-create-duplicate-message"
+                                    role="status"
+                                    aria-live="polite"
+                                    hidden>
+
+                                    <span id="bookingDuplicateText"></span>
+
+                                    <a href="{{ url_for('booking.my_appointments') }}">
+                                        Xem lịch hẹn của tôi
+                                        <i class="bi bi-arrow-right"
+                                        aria-hidden="true"></i>
+                                    </a>
+
+                                </div>
+                            </div>
+
+                            <!-- Bác sĩ mong muốn -->
+                            <div class="vm-create-field">
+                                <label for="veterinarianID">
+                                    Bác sĩ mong muốn
+                                </label>
+
+                                <select id="veterinarianID"
+                                        name="veterinarianID"
+                                        data-selected-vet="{{ form_data.veterinarianID }}"
+                                        aria-describedby="bookingVetMessage"
+                                        disabled>
+
+                                    <option value="">
+                                        Phòng khám sắp xếp bác sĩ
+                                    </option>
+
+                                </select>
+
+                                <small id="bookingVetMessage"
+                                    aria-live="polite">
+                                    Không bắt buộc chọn bác sĩ.
                                 </small>
                             </div>
 
-                            <div class="vm-create-field">
+                            <!-- Giờ khám -->
+                            <div class="vm-create-field vm-create-field-full">
                                 <label for="startTime">
                                     Giờ bắt đầu *
                                 </label>
@@ -159,27 +227,21 @@
                                 <select id="startTime"
                                         name="startTime"
                                         required
-                                        data-selected-time="{{ form_data.startTime }}">
+                                        disabled
+                                        data-selected-time="{{ form_data.startTime }}"
+                                        aria-describedby="bookingTimeMessage">
+
                                     <option value="">
                                         -- Chọn giờ khám --
                                     </option>
 
-                                    {% for slot in booking_slots %}
-                                    <option value="{{ slot }}"
-                                        {% if form_data.startTime == slot %}
-                                            selected
-                                        {% endif %}>
-                                        {{ slot }}
-                                    </option>
-                                    {% endfor %}
                                 </select>
 
                                 <small id="bookingTimeMessage"
                                     aria-live="polite">
-                                    Vui lòng chọn ngày khám trước.
+                                    Vui lòng chọn thú cưng, dịch vụ và ngày khám.
                                 </small>
                             </div>
-
                         </div>
 
                         <div class="vm-create-section-heading">
@@ -215,9 +277,12 @@
                         <div class="vm-create-notice">
                             <i class="bi bi-info-circle"></i>
                             <p>
-                                Đây là yêu cầu đặt lịch,
-                                chưa phải lịch đã xác nhận.
-                                Lễ tân sẽ kiểm tra và phản hồi.
+                                Vui lòng đặt lịch trước giờ khám
+                                ít nhất {{ min_lead_minutes }} phút.
+                                Nếu không chọn bác sĩ, phòng khám sẽ
+                                sắp xếp bác sĩ phù hợp.
+                                Đây là yêu cầu đặt lịch, chưa phải lịch
+                                đã xác nhận. Lễ tân sẽ kiểm tra và phản hồi.
                             </p>
                         </div>
 
@@ -230,10 +295,12 @@
                             </a>
 
                             <button type="submit"
-                                    class="vm-booking-filter-submit">
-                                <i class="bi bi-send"></i>
-                                Gửi yêu cầu đặt lịch
-                            </button>
+                                id="bookingSubmitButton"
+                                class="vm-booking-filter-submit"
+                                disabled>
+                            <i class="bi bi-send"></i>
+                            Gửi yêu cầu đặt lịch
+                        </button>
 
                         </div>
 
@@ -327,144 +394,795 @@
 
 
 {% block scripts %}
+{{ super() }}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/booking-alerts.js'
+) }}" defer></script>
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const dateInput = document.getElementById("scheduledDate");
-    const timeSelect = document.getElementById("startTime");
-    const timeMessage = document.getElementById("bookingTimeMessage");
 
-    if (!dateInput || !timeSelect || !timeMessage) {
+    const petSelect =
+        document.getElementById("petID");
+
+    const serviceSelect =
+        document.getElementById("serviceID");
+
+    const dateInput =
+        document.getElementById("scheduledDate");
+
+    const dateMessage =
+        document.getElementById("bookingDateMessage");
+    
+    const duplicateMessage =
+        document.getElementById(
+            "bookingDuplicateMessage"
+        );
+
+    const duplicateText =
+        document.getElementById(
+            "bookingDuplicateText"
+        );
+
+    const vetSelect =
+        document.getElementById("veterinarianID");
+
+    const timeSelect =
+        document.getElementById("startTime");
+
+    const vetMessage =
+        document.getElementById("bookingVetMessage");
+
+    const timeMessage =
+        document.getElementById("bookingTimeMessage");
+
+    const submitButton =
+        document.getElementById("bookingSubmitButton");
+
+    const form =
+        document.querySelector(".vm-create-form");
+
+    // Trang không có thú cưng hoặc dịch vụ
+    // sẽ không có form đặt lịch.
+    if (
+        !petSelect ||
+        !serviceSelect ||
+        !dateInput ||
+        !dateMessage ||
+        !duplicateMessage ||
+        !duplicateText ||
+        !vetSelect ||
+        !timeSelect ||
+        !vetMessage ||
+        !timeMessage ||
+        !submitButton ||
+        !form
+    ) {
         return;
     }
 
-    const allSlots = Array.from(
-        timeSelect.querySelectorAll("option[value]")
-    ).filter(option => option.value !== "");
+    const availabilityUrl =
+        {{ url_for('booking.appointment_availability') | tojson }};
 
-    const originalTime =
-        timeSelect.dataset.selectedTime || timeSelect.value;
+    let activeController = null;
+    let requestVersion = 0;
+    let isLoading = false;
+    let isSubmitting = false;
+    let availabilityReady = false;
 
-    const VN_TIMEZONE = "Asia/Ho_Chi_Minh";
+    // =====================================================
+    // KIỂM TRA THÔNG TIN CƠ BẢN
+    // =====================================================
 
-    function getVietnamNow() {
-        const parts = new Intl.DateTimeFormat("en-GB", {
-            timeZone: VN_TIMEZONE,
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-            hourCycle: "h23"
-        }).formatToParts(new Date());
+    function clearDuplicateBooking() {
 
-        const values = {};
+        duplicateMessage.hidden = true;
 
-        parts.forEach(part => {
-            values[part.type] = part.value;
-        });
+        duplicateText.textContent = "";
 
-        return {
-            date: `${values.year}-${values.month}-${values.day}`,
-            minutes:
-                Number(values.hour) * 60 +
-                Number(values.minute)
-        };
     }
 
-    function timeToMinutes(value) {
-        const [hour, minute] = value.split(":").map(Number);
-        return hour * 60 + minute;
+
+    function showDuplicateBooking(message) {
+
+        duplicateText.textContent = message;
+
+        duplicateMessage.hidden = false;
+
     }
 
-    function updateAvailableTimes() {
-        const now = getVietnamNow();
-        const selectedDate = dateInput.value;
-        const previousTime = timeSelect.value || originalTime;
+    function hasRequiredSelections() {
 
-        timeSelect.value = "";
-
-        let availableCount = 0;
-
-        allSlots.forEach(option => {
-            const slotMinutes = timeToMinutes(option.value);
-
-            const isPast =
-                selectedDate < now.date ||
-                (
-                    selectedDate === now.date &&
-                    slotMinutes < now.minutes + 30
-                );
-
-            option.hidden = isPast;
-            option.disabled = isPast;
-
-            if (!isPast) {
-                availableCount++;
-            }
-        });
-
-        if (!selectedDate) {
-            timeSelect.disabled = true;
-            timeMessage.textContent =
-                "Vui lòng chọn ngày khám trước.";
-            return;
-        }
-
-        if (selectedDate < now.date) {
-            timeSelect.disabled = true;
-            timeMessage.textContent =
-                "Không thể đặt lịch trong quá khứ.";
-            return;
-        }
-
-        if (availableCount === 0) {
-            timeSelect.disabled = true;
-            timeMessage.textContent =
-                "Hôm nay đã hết khung giờ đặt lịch. " +
-                "Vui lòng chọn ngày khác.";
-            return;
-        }
-
-        timeSelect.disabled = false;
-
-        const previousOption = allSlots.find(
-            option =>
-                option.value === previousTime &&
-                !option.disabled
+        return Boolean(
+            petSelect.value &&
+            serviceSelect.value &&
+            dateInput.value &&
+            dateInput.validity.valid
         );
 
-        if (previousOption) {
-            timeSelect.value = previousOption.value;
+    }
+
+    function validateBookingDate(showRequired = false) {
+
+        const validity = dateInput.validity;
+
+        const maxDays = dateMessage.dataset.maxDays;
+
+        let error = "";
+
+        if (validity.badInput) {
+
+            error =
+                "Ngày khám không tồn tại hoặc không hợp lệ.";
+
+        } else if (!dateInput.value) {
+
+            if (showRequired) {
+                error = "Vui lòng chọn ngày khám.";
+            }
+
+        } else if (validity.rangeUnderflow) {
+
+            error =
+                "Ngày khám không được nhỏ hơn ngày hiện tại.";
+
+        } else if (validity.rangeOverflow) {
+
+            error =
+                `Chỉ được đặt lịch trong vòng ${maxDays} ngày.`;
+
+        } else if (!validity.valid) {
+
+            error = "Ngày khám không hợp lệ.";
+
         }
 
-        if (selectedDate === now.date) {
+        dateInput.classList.toggle(
+            "is-invalid",
+            Boolean(error)
+        );
+
+        dateMessage.classList.toggle(
+            "is-error",
+            Boolean(error)
+        );
+
+        dateInput.setAttribute(
+            "aria-invalid",
+            error ? "true" : "false"
+        );
+
+        dateMessage.textContent = error ||
+            `Đặt lịch trong vòng ${maxDays} ngày.`;
+
+        return Boolean(
+            dateInput.value && !error
+        );
+
+    }
+
+    // =====================================================
+    // CẬP NHẬT NÚT GỬI YÊU CẦU
+    // =====================================================
+
+    function updateSubmitButton() {
+
+        submitButton.disabled = (
+            isLoading ||
+            isSubmitting ||
+            !availabilityReady ||
+            !hasRequiredSelections() ||
+            timeSelect.disabled ||
+            !timeSelect.value
+        );
+
+    }
+
+    // =====================================================
+    // RESET DANH SÁCH BÁC SĨ
+    // =====================================================
+
+    function resetVeterinarians() {
+
+        vetSelect.replaceChildren(
+            new Option(
+                "Phòng khám sắp xếp bác sĩ",
+                ""
+            )
+        );
+
+        vetSelect.disabled = true;
+
+    }
+
+    // =====================================================
+    // RESET DANH SÁCH GIỜ KHÁM
+    // =====================================================
+
+    function resetTimeSlots(
+        placeholder = "-- Chọn giờ khám --"
+    ) {
+
+        timeSelect.replaceChildren(
+            new Option(placeholder, "")
+        );
+
+        timeSelect.disabled = true;
+
+        availabilityReady = false;
+
+        updateSubmitButton();
+
+    }
+
+    // =====================================================
+    // TẢI BÁC SĨ VÀ GIỜ KHÁM TỪ BACKEND
+    // =====================================================
+
+    async function loadAvailability(
+        preferredVet = "",
+        preferredTime = ""
+    ) {
+
+        const currentVersion = ++requestVersion;
+
+        // Hủy request trước đó nếu người dùng
+        // thay đổi lựa chọn liên tục.
+        if (activeController) {
+            activeController.abort();
+        }
+
+        activeController = null;
+
+        isLoading = false;
+        availabilityReady = false;
+        clearDuplicateBooking();
+        resetTimeSlots();
+
+        // -------------------------------------------------
+        // Chưa chọn đủ thông tin
+        // -------------------------------------------------
+
+        if (!hasRequiredSelections()) {
+
+            resetVeterinarians();
+
+            vetMessage.textContent =
+                "Không bắt buộc chọn bác sĩ.";
+
             timeMessage.textContent =
-                "Chỉ hiển thị giờ khám có thể đặt trước ít nhất 30 phút.";
-        } else {
+                "Vui lòng chọn thú cưng, dịch vụ và ngày khám hợp lệ.";
+
+            updateSubmitButton();
+
+            return;
+
+        }
+
+        // -------------------------------------------------
+        // Trạng thái đang tải
+        // -------------------------------------------------
+
+        const controller = new AbortController();
+
+        activeController = controller;
+
+        isLoading = true;
+
+        vetSelect.disabled = true;
+
+        resetTimeSlots("Đang tải giờ khám...");
+
+        vetMessage.textContent =
+            "Đang kiểm tra bác sĩ khả dụng...";
+
+        timeMessage.textContent =
+            "Đang kiểm tra khung giờ khám...";
+
+        updateSubmitButton();
+
+        const params = new URLSearchParams({
+
+            petID: petSelect.value,
+
+            serviceID: serviceSelect.value,
+
+            scheduledDate: dateInput.value,
+
+            veterinarianID: preferredVet
+
+        });
+
+        try {
+
+            const response = await fetch(
+                `${availabilityUrl}?${params.toString()}`,
+                {
+                    method: "GET",
+
+                    headers: {
+                        "Accept": "application/json"
+                    },
+
+                    credentials: "same-origin",
+
+                    cache: "no-store",
+
+                    signal: controller.signal
+                }
+            );
+
+            // Phiên đăng nhập hết hạn hoặc
+            // server chuyển hướng về trang đăng nhập.
+            if (response.redirected) {
+
+                throw new Error(
+                    "Phiên đăng nhập có thể đã hết hạn. " +
+                    "Vui lòng tải lại trang."
+                );
+
+            }
+
+            const contentType =
+                response.headers.get("content-type") || "";
+
+            if (!contentType.includes("application/json")) {
+
+                throw new Error(
+                    "Không thể tải lịch khám. " +
+                    "Vui lòng thử lại."
+                );
+
+            }
+
+            const data = await response.json();
+
+            if (currentVersion !== requestVersion) {
+                return;
+            }
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error ||
+                    "Không thể tải lịch khám."
+                );
+
+            }
+
+            if (
+                !Array.isArray(data.vets) ||
+                !Array.isArray(data.slots)
+            ) {
+
+                throw new Error(
+                    "Dữ liệu lịch khám không hợp lệ."
+                );
+
+            }
+
+            // ---------------------------------------------
+            // Thú cưng đã có lịch cho cùng dịch vụ
+            // trong cùng ngày.
+            // ---------------------------------------------
+
+            if (data.duplicateBooking === true) {
+
+                showDuplicateBooking(
+                    data.message ||
+                    "Thú cưng đã có lịch cho dịch vụ này trong ngày."
+                );
+
+                resetVeterinarians();
+
+                resetTimeSlots(
+                    "Không thể đặt thêm lịch"
+                );
+
+                vetMessage.textContent =
+                    "Vui lòng thay đổi thông tin đặt lịch.";
+
+                timeMessage.textContent =
+                    "Thú cưng đã có lịch cho dịch vụ này.";
+
+                availabilityReady = false;
+
+                return;
+
+            }
+
+            // ---------------------------------------------
+            // Hiển thị danh sách bác sĩ
+            // ---------------------------------------------
+
+            resetVeterinarians();
+
+            data.vets.forEach(function (vet) {
+
+                vetSelect.add(
+                    new Option(
+                        vet.name,
+                        String(vet.id)
+                    )
+                );
+
+            });
+
+            // Không tự ý chuyển bác sĩ đã chọn
+            // sang chế độ phòng khám sắp xếp.
+            if (preferredVet) {
+
+                const selectedVetExists =
+                    data.vets.some(function (vet) {
+
+                        return (
+                            String(vet.id) ===
+                            String(preferredVet)
+                        );
+
+                    });
+
+                if (
+                    !selectedVetExists ||
+                    String(data.selectedVet) !==
+                    String(preferredVet)
+                ) {
+
+                    // Giữ lựa chọn cũ để người dùng
+                    // biết bác sĩ này không còn khả dụng.
+                    if (!selectedVetExists) {
+
+                        vetSelect.add(
+                            new Option(
+                                "Bác sĩ đã chọn (không khả dụng)",
+                                preferredVet
+                            )
+                        );
+
+                    }
+
+                    vetSelect.value = preferredVet;
+
+                    vetSelect.disabled = false;
+
+                    vetMessage.textContent =
+                        "Bác sĩ đã chọn không còn khả dụng. " +
+                        "Vui lòng thay đổi lựa chọn.";
+
+                    resetTimeSlots(
+                        "Không có giờ khám phù hợp"
+                    );
+
+                    timeMessage.textContent =
+                        data.message ||
+                        "Vui lòng chọn bác sĩ hoặc ngày khác.";
+
+                    return;
+
+                }
+
+                vetSelect.value = preferredVet;
+
+            } else {
+
+                vetSelect.value = "";
+
+            }
+
+            // ---------------------------------------------
+            // Không có bác sĩ khả dụng
+            // ---------------------------------------------
+
+            if (data.vets.length === 0) {
+
+                vetSelect.disabled = true;
+
+                vetMessage.textContent =
+                    "Không có bác sĩ khả dụng trong ngày này.";
+
+                resetTimeSlots(
+                    "Không có giờ khám phù hợp"
+                );
+
+                timeMessage.textContent =
+                    data.message ||
+                    "Vui lòng chọn ngày khám khác.";
+
+                return;
+
+            }
+
+            vetSelect.disabled = false;
+
+            vetMessage.textContent =
+                "Có " + data.vets.length +
+                " bác sĩ khả dụng. Không bắt buộc chọn bác sĩ.";
+
+            // ---------------------------------------------
+            // Hiển thị danh sách giờ khám
+            // ---------------------------------------------
+
+            const slots = [
+                ...new Set(data.slots)
+            ].sort();
+
+            if (slots.length === 0) {
+
+                resetTimeSlots(
+                    "Không có giờ khám phù hợp"
+                );
+
+                timeMessage.textContent =
+                    data.message ||
+                    "Vui lòng thay đổi lựa chọn.";
+
+                return;
+
+            }
+
+            resetTimeSlots();
+
+            slots.forEach(function (slot) {
+
+                timeSelect.add(
+                    new Option(slot, slot)
+                );
+
+            });
+
+            timeSelect.disabled = false;
+
+            availabilityReady = true;
+
+            // Khôi phục giờ khám nếu backend
+            // trả lại form sau khi có lỗi.
+            if (
+                preferredTime &&
+                slots.includes(preferredTime)
+            ) {
+
+                timeSelect.value = preferredTime;
+
+            } else {
+
+                timeSelect.value = "";
+
+            }
+
+            if (
+                preferredTime &&
+                !slots.includes(preferredTime)
+            ) {
+
+                timeMessage.textContent =
+                    "Giờ khám trước đó không còn khả dụng. " +
+                    "Vui lòng chọn lại.";
+
+            } else if (vetSelect.value) {
+
+                timeMessage.textContent =
+                    "Có " + slots.length +
+                    " khung giờ phù hợp với bác sĩ đã chọn.";
+
+            } else {
+
+                timeMessage.textContent =
+                    "Có " + slots.length +
+                    " khung giờ khả dụng. " +
+                    "Phòng khám sẽ sắp xếp bác sĩ phù hợp.";
+
+            }
+
+        } catch (error) {
+
+            if (
+                error.name === "AbortError" ||
+                currentVersion !== requestVersion
+            ) {
+                return;
+            }
+
+            resetVeterinarians();
+
+            resetTimeSlots(
+                "Không thể tải giờ khám"
+            );
+
+            // Giữ lại lựa chọn bác sĩ nếu
+            // request tải dữ liệu bị lỗi.
+            if (preferredVet) {
+
+                vetSelect.add(
+                    new Option(
+                        "Bác sĩ đã chọn (chưa kiểm tra được)",
+                        preferredVet
+                    )
+                );
+
+                vetSelect.value = preferredVet;
+
+            }
+
+            vetSelect.disabled = false;
+
+            vetMessage.textContent =
+                "Chưa thể kiểm tra danh sách bác sĩ.";
+
             timeMessage.textContent =
-                "Chọn khung giờ khám phù hợp với bạn.";
+                error.message ||
+                "Vui lòng thử lại.";
+
+        } finally {
+
+            // Request cũ không được thay đổi
+            // trạng thái của request mới.
+            if (currentVersion === requestVersion) {
+
+                isLoading = false;
+
+                activeController = null;
+
+                updateSubmitButton();
+
+            }
+
         }
 
     }
 
-    dateInput.addEventListener(
+    // =====================================================
+    // SỰ KIỆN THAY ĐỔI THÚ CƯNG, DỊCH VỤ, NGÀY
+    // =====================================================
+
+    function handleMainSelectionChange() {
+
+        resetVeterinarians();
+
+        resetTimeSlots();
+
+        loadAvailability("", "");
+
+    }
+
+    petSelect.addEventListener(
         "change",
-        updateAvailableTimes
+        handleMainSelectionChange
     );
 
-    dateInput.addEventListener(
-        "input",
-        updateAvailableTimes
+    serviceSelect.addEventListener(
+        "change",
+        handleMainSelectionChange
     );
 
-    timeSelect.addEventListener("focus", function () {
-        updateAvailableTimes();
+    dateInput.addEventListener("input", function () {
+
+        validateBookingDate();
+
+        handleMainSelectionChange();
+
     });
 
-    updateAvailableTimes();
+    dateInput.addEventListener("blur", function () {
+
+        validateBookingDate(true);
+
+    });
+
+    dateInput.addEventListener("invalid", function (event) {
+
+        event.preventDefault();
+
+        validateBookingDate(true);
+
+    });
+
+    // =====================================================
+    // SỰ KIỆN THAY ĐỔI BÁC SĨ
+    // =====================================================
+
+    vetSelect.addEventListener("change", function () {
+
+        loadAvailability(
+            vetSelect.value,
+            ""
+        );
+
+    });
+
+    // =====================================================
+    // SỰ KIỆN THAY ĐỔI GIỜ KHÁM
+    // =====================================================
+
+    timeSelect.addEventListener(
+        "change",
+        updateSubmitButton
+    );
+
+    // =====================================================
+    // KIỂM TRA TRƯỚC KHI GỬI FORM
+    // =====================================================
+
+    form.addEventListener("submit", function (event) {
+
+        if (!validateBookingDate(true)) {
+
+            event.preventDefault();
+
+            dateInput.focus();
+
+            return;
+
+        }
+
+        if (
+            isLoading ||
+            isSubmitting ||
+            !availabilityReady ||
+            !hasRequiredSelections() ||
+            timeSelect.disabled ||
+            !timeSelect.value
+        ) {
+
+            event.preventDefault();
+
+            return;
+
+        }
+
+        isSubmitting = true;
+
+        submitButton.disabled = true;
+
+        submitButton.innerHTML =
+            '<i class="bi bi-hourglass-split"></i> ' +
+            'Đang gửi yêu cầu...';
+
+    });
+
+    // =====================================================
+    // KHÔI PHỤC FORM KHI BACKEND TRẢ VỀ LỖI
+    // =====================================================
+
+    const initialVet =
+        vetSelect.dataset.selectedVet || "";
+
+    const initialTime =
+        timeSelect.dataset.selectedTime || "";
+
+    validateBookingDate();
+    
+    loadAvailability(
+        initialVet,
+        initialTime
+    );
+
+    // Khôi phục trạng thái khi người dùng
+    // quay lại trang bằng nút Back của trình duyệt.
+    window.addEventListener("pageshow", function (event) {
+
+        if (!event.persisted) {
+            return;
+        }
+
+        isSubmitting = false;
+
+        submitButton.innerHTML =
+            '<i class="bi bi-send"></i> ' +
+            'Gửi yêu cầu đặt lịch';
+
+        validateBookingDate();
+
+        loadAvailability(
+            vetSelect.value,
+            timeSelect.value
+        );
+
+    });
+
 });
 </script>
 {% endblock %}
-
 
 {% endblock %}

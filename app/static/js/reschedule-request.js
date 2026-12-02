@@ -1,0 +1,11 @@
+document.addEventListener('DOMContentLoaded',()=>{
+ const f=document.getElementById('vmr-reschedule-form');if(!f)return;
+ const {day,vet_id:vet,slot,version}=f.elements, msg=document.getElementById('rs-message'),submit=f.querySelector('[type=submit]');let vets=[],seq=0,duration=0;
+ for(const el of [day,vet,slot]) Object.assign(el.style,{width:'100%',boxSizing:'border-box',padding:'10px',borderRadius:'10px',background:'var(--rm-surface)',color:'inherit',border:'1px solid var(--rm-border)'});
+ function reset(el,label){el.replaceChildren(new Option(label,''));el.disabled=true;}
+ function choices(){return vet.value==='auto'?Object.assign({},...vets.map(v=>v.choices)):vets.find(v=>v.id===vet.value)?.choices||{};}
+ function update(){const c=choices()[slot.value];submit.disabled=!c;msg.textContent=c?`Thời lượng ${duration} phút. Hạn phản hồi: ${c.deadline}. ${c.held?'Có giữ chỗ tạm thời.':'Chưa giữ chỗ; cần kiểm tra lại khi xử lý.'}`:vets.length?'Chọn bác sĩ và giờ khám.':'Không có khung giờ đủ điều kiện.';}
+ function slots(){reset(slot,'Chọn giờ khám');for(const t of Object.keys(choices()).sort())slot.add(new Option(t,t));slot.disabled=slot.options.length===1;update();}
+ async function load(){const n=++seq;vets=[];reset(vet,'Chọn bác sĩ');reset(slot,'Chọn giờ khám');submit.disabled=true;if(!day.value||!day.checkValidity())return;msg.textContent='Đang tải…';try{const u=new URL(f.dataset.options,location.origin);u.searchParams.set('day',day.value);u.searchParams.set('version',version.value);const r=await fetch(u,{cache:'no-store'}),d=await r.json();if(n!==seq)return;if(!r.ok)throw Error(d.error||'Không tải được khung giờ.');vets=d.vets;duration=d.duration;if(vets.length)vet.add(new Option('Phòng khám sắp xếp','auto'));for(const v of vets)vet.add(new Option(v.name,v.id));vet.disabled=!vets.length;update();}catch(e){if(n===seq)msg.textContent=e.message;}}
+ day.addEventListener('change',load);vet.addEventListener('change',slots);slot.addEventListener('change',update);f.addEventListener('submit',e=>{if(!choices()[slot.value]){e.preventDefault();update();}},true);document.querySelector('[data-vmr-open="vmr-reschedule"]').addEventListener('click',load);
+});

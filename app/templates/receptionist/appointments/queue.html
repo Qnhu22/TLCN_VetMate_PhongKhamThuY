@@ -6,9 +6,8 @@
 {% set status_labels = {
     'WAITING': 'Đang chờ',
     'CALLED': 'Đã gọi',
-    'IN_PROGRESS': 'Đang khám',
-    'COMPLETED': 'Hoàn thành',
-    'SKIPPED': 'Bỏ lượt',
+    'IN_SERVICE': 'Đang khám',
+    'DONE': 'Hoàn thành',
     'CANCELLED': 'Đã hủy'
 } %}
 
@@ -139,7 +138,12 @@
                         </td>
 
                         <td>
-                            <span class="vm-queue-status vm-queue-status-{{ entry.status|lower|replace('_', '-') }}">
+                            {% set status_css = {
+                                'IN_SERVICE': 'in-progress',
+                                'DONE': 'completed'
+                            } %}
+
+                            <span class="vm-queue-status vm-queue-status-{{ status_css.get(entry.status, entry.status|lower|replace('_', '-')) }}">
                                 {{ status_labels.get(entry.status, entry.status) }}
                             </span>
                         </td>

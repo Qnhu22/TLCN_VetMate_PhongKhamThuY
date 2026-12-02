@@ -9,8 +9,32 @@ class Appointment(db.Model):
     appointmentCode = db.Column("appointmentCode", db.String(30), nullable=False, unique=True)
     petID = db.Column("petID", db.BigInteger, db.ForeignKey("medical.pets.petID", ondelete="RESTRICT"), nullable=False)
     serviceID = db.Column("serviceID", db.BigInteger, db.ForeignKey("clinic.services.serviceID", ondelete="RESTRICT"), nullable=False)
-    veterinarianID = db.Column("veterinarianID", db.BigInteger, db.ForeignKey("clinic.veterinarians.veterinarianID", ondelete="RESTRICT"))
-    appointmentType = db.Column("appointmentType", db.String(20), nullable=False, server_default="SCHEDULED")
+    veterinarianID = db.Column(
+        "veterinarianID",
+        db.BigInteger,
+        db.ForeignKey(
+            "clinic.veterinarians.veterinarianID",
+            ondelete="RESTRICT"
+        )
+    )
+
+    preferredVeterinarianID = db.Column(
+        "preferredVeterinarianID",
+        db.BigInteger,
+        db.ForeignKey(
+            "clinic.veterinarians.veterinarianID",
+            name="fkAppointmentsPreferredVeterinarian",
+            ondelete="RESTRICT"
+        ),
+        nullable=True
+    )
+
+    appointmentType = db.Column(
+        "appointmentType",
+        db.String(20),
+        nullable=False,
+        server_default="SCHEDULED"
+    )
     bookingSource = db.Column("bookingSource", db.String(20))
     priority = db.Column("priority", db.String(20), nullable=False, server_default="NORMAL")
     scheduledDate = db.Column("scheduledDate", db.Date, nullable=False)
