@@ -1,3 +1,4 @@
+from app.service_catalog import duration_minutes as configured_duration
 """Cancellation transactions. Caller validates CSRF and commits or rolls back.
 All writers must acquire day lock before appointment row lock.
 """
@@ -419,12 +420,12 @@ def proposal_options(a, day, now=None, *, browse=False):
         slots = []
         for slot in vet['slots']:
             start = datetime.combine(day, datetime.strptime(slot, '%H:%M').time(), LOCAL_TZ)
-            if start == original and vet['id'] == a.veterinarianID and (not a.preferredVeterinarianID or a.preferredVeterinarianID == vet['id']) and start + timedelta(minutes=service['defaultDurationMinutes']) == datetime.combine(day, a.endTime, LOCAL_TZ):
+            if start == original and vet['id'] == a.veterinarianID and (not a.preferredVeterinarianID or a.preferredVeterinarianID == vet['id']) and start + timedelta(minutes=configured_duration(a.serviceID, vet['id'])) == datetime.combine(day, a.endTime, LOCAL_TZ):
                 continue
             if browse or calculate_request_timing('CHANGE_PROPOSAL', now, original, start, a.status):
                 slots.append(slot)
         if slots:
-            result.append({'id': str(vet['id']), 'name': vet['name'], 'slots': slots})
+            result.append({'id': str(vet['id']), 'name': vet['name'], 'slots': slots, 'duration': configured_duration(a.serviceID, vet['id'])})
     return result, service['defaultDurationMinutes']
 
 
@@ -455,7 +456,7 @@ def create_change_proposal(appointment_id, version, actor, day, vet_id, slot, re
     if not any(v['id'] == str(vet_id) and slot in v['slots'] for v in options):
         raise RequestError('Khung giờ không còn phù hợp. Vui lòng chọn lại.')
     start = datetime.combine(day, datetime.strptime(slot, '%H:%M').time(), LOCAL_TZ)
-    end = start + timedelta(minutes=duration)
+    end = start + timedelta(minutes=configured_duration(a.serviceID, vet_id))
     now = database_now()
     timing = calculate_request_timing('CHANGE_PROPOSAL', now, datetime.combine(a.scheduledDate, a.startTime, LOCAL_TZ), start, a.status)
     if not timing or end.date() != day:
@@ -514,7 +515,7 @@ def resolve_change_proposal(appointment_id, request_id, version, actor, action, 
             return invalidate(str(exc))
         slot = r.proposedStartTime.strftime('%H:%M')
         start = datetime.combine(day, r.proposedStartTime, LOCAL_TZ)
-        end = start + timedelta(minutes=duration)
+        end = start + timedelta(minutes=configured_duration(a.serviceID, r.proposedVeterinarianID))
         if not any(v['id'] == str(r.proposedVeterinarianID) and slot in v['slots'] for v in options) or end.date() != day or end.time() != r.proposedEndTime:
             return invalidate('Bác sĩ, khung giờ hoặc thời lượng khám đã thay đổi.')
         staff = ClinicStaff.query.filter_by(userID=r.requestedByUserID, status='ACTIVE', staffType='RECEPTIONIST').first()
@@ -574,7 +575,7 @@ def create_reschedule_request(appointment_id, version, actor, day, vet_choice, s
     selected = next((v for v in candidates if v['id'] == str(a.veterinarianID)), candidates[0])
     vid = int(selected['id'])
     start = datetime.combine(day, datetime.strptime(slot, '%H:%M').time(), LOCAL_TZ)
-    end = start + timedelta(minutes=duration)
+    end = start + timedelta(minutes=configured_duration(a.serviceID, vid))
     now = database_now()
     timing = calculate_request_timing('RESCHEDULE', now, datetime.combine(a.scheduledDate, a.startTime, LOCAL_TZ), start, a.status)
     if not timing or start < local(now) + timedelta(minutes=60) or end.date() != day:
@@ -615,7 +616,7 @@ def resolve_reschedule(appointment_id, request_id, version, actor, action, note=
         options, duration = proposal_options(a, day, now, browse=True)
         slot = r.proposedStartTime.strftime('%H:%M')
         start = datetime.combine(day, r.proposedStartTime, LOCAL_TZ)
-        end = start + timedelta(minutes=duration)
+        end = start + timedelta(minutes=configured_duration(a.serviceID, r.proposedVeterinarianID))
         if not any(v['id'] == str(r.proposedVeterinarianID) and slot in v['slots'] for v in options) or end.date() != day or end.time() != r.proposedEndTime:
             raise RequestError('Khung giờ hoặc bác sĩ không còn phù hợp. Hãy đề xuất phương án khác hoặc từ chối.')
         staff = ClinicStaff.query.filter_by(userID=actor.userID, status='ACTIVE', staffType='RECEPTIONIST').first()

@@ -214,6 +214,30 @@
                                     <span>Hồ sơ của tôi</span>
                                 </a>
 
+                            {% if current_user.status == 'ACTIVE' and current_user.has_role('CLINIC_MANAGER') %}
+                            {% set manager_link = namespace(shown=false) %}
+                            {% for permission, endpoint in [('QLPK_DASHBOARD_VIEW','manager.dashboard'),('QLPK_STAFF_VIEW','manager.staff_list'),('QLPK_STAFF_MANAGE','manager.staff_create'),('QLPK_SERVICE_VIEW','manager.services'),('QLPK_SERVICE_MANAGE','manager.service_edit'),('QLPK_PRICE_MANAGE','manager.prices'),('QLPK_SCHEDULE_VIEW','manager.schedules'),('QLPK_SCHEDULE_MANAGE','manager.schedule_edit'),('QLPK_TEAM_MANAGE','manager.schedule_teams'),('QLPK_LEAVE_VIEW','manager.leaves'),('QLPK_APPOINTMENT_VIEW','manager.manager_appointments'),('QLPK_INVENTORY_VIEW','manager.inventory_categories'),('QLPK_PRODUCT_MANAGE','manager.inventory_product_edit'),('QLPK_SUPPLIER_MANAGE','manager.inventory_supplier_edit'),('QLPK_STOCK_VIEW','manager.stock_index'),('QLPK_REPORT_VIEW','manager.reports')] %}
+                            {% if not manager_link.shown and current_user.has_permission(permission) %}
+                            <a href="{{ url_for(endpoint) }}" class="account-menu-item"><i class="bi bi-building"></i><span>Quản lý phòng khám</span></a>
+                            {% set manager_link.shown = true %}
+                            {% endif %}
+                            {% endfor %}
+                            {% endif %}
+                            {% if current_user.status == 'ACTIVE' and current_user.has_role('VETERINARIAN') %}
+                            {% set vet_link = namespace(shown=false) %}
+                            {% for permission, endpoint in [
+                                ('VET_DASHBOARD_VIEW', 'veterinarian.dashboard'),
+                                ('VET_SCHEDULE_VIEW_SELF', 'veterinarian.working_schedules'),
+                                ('VET_LEAVE_VIEW_SELF', 'veterinarian.leaves'),
+                                ('VET_LEAVE_CREATE_SELF', 'veterinarian.leave_create')
+                            ] %}
+                            {% if not vet_link.shown and current_user.has_permission(permission) %}
+                            <a href="{{ url_for(endpoint) }}" class="account-menu-item"><i class="bi bi-clipboard2-pulse"></i><span>Bác sĩ thú y</span></a>
+                            {% set vet_link.shown = true %}
+                            {% endif %}
+                            {% endfor %}
+                            {% endif %}
+
 
                                 <!-- MENU DÀNH CHO QUẢN TRỊ VIÊN -->
                                 {% if current_user.has_role('SYSTEM_ADMIN') %}

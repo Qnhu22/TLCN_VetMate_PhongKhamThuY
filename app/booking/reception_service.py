@@ -1,3 +1,5 @@
+from app.service_catalog import duration_minutes, can_perform
+from app.booking.leave_policy import staff_on_leave
 """Reception of existing scheduled appointments; caller owns transaction."""
 from datetime import datetime, timedelta
 from app.extensions import db
@@ -29,24 +31,23 @@ def reception_options(a, now=None):
     item = next((x for x in db.session.execute(SERVICES_SQL).mappings() if x['serviceID'] == a.serviceID), None)
     if not item or not item['defaultDurationMinutes'] or item['defaultDurationMinutes'] <= 0:
         return blocked('Dịch vụ không còn khả dụng.')
-    duration = timedelta(minutes=item['defaultDurationMinutes'])
     day = a.scheduledDate
     original = datetime.combine(day, a.startTime, LOCAL_TZ)
     def add(v, start, end):
         result['choices'].append({'value': f"{v['id']}|{start.strftime('%H:%M')}",
             'label': f"{v['name']} · {start:%H:%M} – {end:%H:%M}",
-            'changed': v['id'] != a.veterinarianID or start != original or end.time() != a.endTime})
+            'end': end.time(), 'changed': v['id'] != a.veterinarianID or start != original or end.time() != a.endTime})
     # Preserve original slot only if the full service still fits before its end.
     for v in db.session.execute(VETS_SQL, {'day': day, 'service_id': a.serviceID}).mappings():
-        if v['id'] != a.veterinarianID or now > original or a.endTime != (original + duration).time():
+        if v['id'] != a.veterinarianID or now > original or not a.endTime or a.endTime <= a.startTime or not can_perform(a.serviceID, v["id"]):
             continue
-        end = original + duration
+        end = datetime.combine(day, a.endTime, LOCAL_TZ)
         if end.date() != day or not any(b and e and b <= original.time() and end.time() <= e for b,e in ((v['morning_start'],v['morning_end']),(v['afternoon_start'],v['afternoon_end']))):
             continue
         busy = db.session.execute(BUSY_SQL, {'day':day,'vet_id':v['id'],'pet_id':a.petID,'exclude_appointment_id':a.appointmentID}).mappings()
         if any(x['endTime'] is None or (original.time() < x['endTime'] and end.time() > x['startTime']) for x in busy):
             continue
-        if db.session.execute(LEAVE_SQL, {'staff_id':v['staff_id'],'start_at':original,'end_at':end}).first():
+        if staff_on_leave(v['staff_id'], original, end) or staff_on_leave(v['staff_id'], now, now+timedelta(microseconds=1)):
             continue
         if db.session.execute(db.text("""SELECT 1 FROM booking."appointments" a
             LEFT JOIN booking."queueEntries" q ON q."appointmentID"=a."appointmentID"
@@ -59,8 +60,8 @@ def reception_options(a, now=None):
     for v in available_veterinarians(a.serviceID, day, a.petID, a.appointmentID):
         for slot in v['slots']:
             start = datetime.combine(day, datetime.strptime(slot,'%H:%M').time(), LOCAL_TZ)
-            add(v, start, start+duration)
-    result['choices'] = list({x['value']:x for x in result['choices']}.values())
+            add(v, start, start+timedelta(minutes=duration_minutes(a.serviceID, v['id'])))
+    result['choices'] = list({x['value']:x for x in reversed(result['choices'])}.values())
     result['choices'].sort(key=lambda x: (x['changed'], x['value'].split('|')[0] != str(a.veterinarianID), x['value'].split('|')[1]))
     result['allowed'] = bool(result['choices'])
     result['message'] = 'Chọn khung giờ đủ thời lượng; số tiếp nhận không phải thứ tự khám.' if result['allowed'] else 'Không còn khung giờ phù hợp hôm nay. Liên hệ khách để thống nhất lịch khác.'
@@ -88,7 +89,7 @@ def check_in(appointment_id, version, actor, choice, present, consent):
     vid = int(vid)
     start = datetime.combine(a.scheduledDate, datetime.strptime(slot,'%H:%M').time(), LOCAL_TZ)
     item = next(x for x in db.session.execute(SERVICES_SQL).mappings() if x['serviceID']==a.serviceID)
-    end = start + timedelta(minutes=item['defaultDurationMinutes'])
+    end = datetime.combine(a.scheduledDate, selected['end'], LOCAL_TZ)
     now = database_now()
     if now.astimezone(LOCAL_TZ).date()!=a.scheduledDate or now > start:
         raise RequestError('Khung giờ đã bắt đầu. Vui lòng chọn lại.')

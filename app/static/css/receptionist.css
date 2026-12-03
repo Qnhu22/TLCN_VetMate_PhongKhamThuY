@@ -1766,12 +1766,12 @@
     color: #599ce0;
 }
 
-.vm-queue-status-in-progress {
+.vm-queue-status-in-service {
     background: rgba(216, 92, 141, .13);
     color: #e35b9c;
 }
 
-.vm-queue-status-completed {
+.vm-queue-status-done {
     background: rgba(45, 170, 115, .13);
     color: #3eaf80;
 }
@@ -1874,6 +1874,14 @@
     font: inherit;
     resize: vertical;
 }
+
+.vm-approval-section form > select {
+    display: block; width: 100%; max-width: 520px; min-height: 42px;
+    padding: 10px 12px; margin: 8px 0 12px; border-radius: 12px;
+    border: 1px solid var(--dashboard-border); background: var(--dashboard-surface);
+    color: var(--dashboard-text); font: inherit;
+}
+.vm-approval-confirm:disabled { opacity: .5; cursor: not-allowed; }
 
 .vm-approval-reject {
     border: 1px solid #e06b79;

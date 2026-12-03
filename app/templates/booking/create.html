@@ -142,7 +142,7 @@
                                             selected
                                         {% endif %}>
                                         {{ service.name }}
-                                        ({{ "{:,.0f}".format(service.price) }}đ)
+                                        ({{ "{:,.2f}".format(service.price) ~ 'đ · tham khảo' if service.price is not none else 'Chưa có giá' }})
                                     </option>
                                     {% endfor %}
                                 </select>
@@ -244,6 +244,14 @@
                             </div>
                         </div>
 
+                        <div class="vm-create-field">
+                            <label for="veterinarianID">Bác sĩ (không bắt buộc)</label>
+                            <select id="veterinarianID" name="veterinarianID" data-selected="{{ form_data.veterinarianID }}">
+                                <option value="">Bác sĩ phù hợp còn giờ trống</option>
+                            </select>
+                            <small>Nếu không chọn, hệ thống tạm phân công bác sĩ phù hợp để giữ giờ. Lễ tân kiểm tra trước khi xác nhận.</small>
+                        </div>
+
                         <div class="vm-create-section-heading">
                             <span>03</span>
                             <h3>Thông tin khám</h3>
@@ -274,6 +282,7 @@
                                       placeholder="Thông tin khác cần thông báo cho phòng khám...">{{ form_data.ownerNote }}</textarea>
                         </div>
 
+                        <p id="bookingPriceMessage" role="status">Giá hiển thị là tham khảo. Giá được chốt lúc bắt đầu thực hiện dịch vụ.</p>
                         <div class="vm-create-notice">
                             <i class="bi bi-info-circle"></i>
                             <p>
@@ -1095,10 +1104,25 @@ document.addEventListener("DOMContentLoaded", function () {
     // SỰ KIỆN THAY ĐỔI GIỜ KHÁM
     // =====================================================
 
-    timeSelect.addEventListener(
-        "change",
-        updateSubmitButton
-    );
+    let priceVersion = 0;
+    const priceMessage = document.getElementById('bookingPriceMessage');
+    async function refreshPrice() {
+        const version = ++priceVersion;
+        if (!priceMessage) return;
+        if (!serviceSelect.value || !dateInput.value || !timeSelect.value) {
+            priceMessage.textContent = 'Chọn giờ khám để xem giá dự kiến.';
+            return;
+        }
+        const params = new URLSearchParams({serviceID:serviceSelect.value, scheduledDate:dateInput.value, startTime:timeSelect.value});
+        try {
+            const response = await fetch({{ url_for('booking.price_quote') | tojson }} + '?' + params, {cache:'no-store'});
+            const data = await response.json();
+            if (version !== priceVersion) return;
+            priceMessage.textContent = response.ok && data.estimatedPrice != null ? `Giá dự kiến: ${Number(data.estimatedPrice).toLocaleString('vi-VN')}đ. Giá chốt lúc thực hiện.` : 'Chưa có giá hợp lệ tại giờ đã chọn.';
+        } catch (_) { if (version === priceVersion) priceMessage.textContent = 'Chưa tải được giá dự kiến.'; }
+    }
+    timeSelect.addEventListener('change', () => { updateSubmitButton(); refreshPrice(); });
+    [petSelect, serviceSelect, dateInput, vetSelect].forEach(el => el.addEventListener('change', () => { ++priceVersion; if(priceMessage) priceMessage.textContent = 'Chọn giờ khám để xem giá dự kiến.'; }));
 
     // =====================================================
     // KIỂM TRA TRƯỚC KHI GỬI FORM

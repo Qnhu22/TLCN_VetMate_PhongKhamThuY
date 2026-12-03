@@ -1,0 +1,24 @@
+{% extends 'layouts/manager.html' %}
+{% block title %}Tổng quan quản lý | VetMate{% endblock %}
+{% block content %}
+<section class="manager-welcome">
+    <div><span class="manager-eyebrow">BỨC TRANH VẬN HÀNH</span><h1>Một ngày làm việc<br>được sắp xếp tốt hơn.</h1><p>Xin chào {{ current_user.fullName }}.</p><span class="manager-date">{{ day.strftime('%d / %m / %Y') }}</span></div>
+    <div class="manager-hours"><span class="manager-eyebrow">GIỜ HOẠT ĐỘNG</span><div><span>Buổi sáng</span><strong>07:30 — 11:30</strong></div><div><span>Buổi chiều</span><strong>13:00 — 17:00</strong></div><p>Cấp cứu được tổ chức trong giờ hoạt động.</p></div>
+</section>
+<div class="manager-section-heading"><div><span class="manager-eyebrow">THEO DÕI NHANH</span></div><span class="manager-chip">Dữ liệu tại thời điểm mở trang</span></div>
+<section class="manager-metrics" aria-label="Chỉ số tổng hợp">
+{% for metric in metrics %}
+    <article class="manager-metric" data-metric="{{ metric.key }}"><span class="manager-metric-index" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span><h3>{{ metric.label }}</h3>
+        <strong class="manager-metric-value">{{ metric.value if metric.value is not none else '—' }}</strong>
+        <p>{{ metric.note if metric.value is not none else 'Chưa có nguồn dữ liệu phù hợp.' }}</p>
+        {% if metric.value is none %}<small>Người phụ trách kiểm tra {{ metric.script }}.</small>{% endif %}
+    </article>
+{% endfor %}
+</section>
+{% if overview %}
+<section class="manager-panel manager-spaced"><div class="manager-section-heading"><div><h2>Tổng quan theo khoảng thời gian</h2><p>Chỉ số hôm nay phía trên không thay đổi theo bộ lọc này.</p></div><a class="manager-button manager-button-secondary" href="{{ url_for('manager.reports') }}">Tất cả báo cáo →</a></div><form method="get" class="manager-filter">{% set kind='dashboard' %}{% include 'manager/_report_period.html' %}<button class="manager-button manager-button-primary">Xem tổng quan</button></form></section>
+<div class="manager-report-grid manager-spaced">{% for item in overview %}<section class="manager-panel"><h2>{{ item.title }}</h2>{% if item.available %}<dl class="manager-definition">{% for label,value in item.summary[:3] %}<dt>{{ label }}</dt><dd><strong>{{ value|report_value }}</strong></dd>{% endfor %}</dl>{% else %}<p role="status">{{ item.error }}</p>{% endif %}<a class="manager-button manager-button-secondary" href="{{ url_for('manager.report_detail',kind=item.kind,**{'from':filters.first.isoformat(),'to':filters.last.isoformat()}) }}">Xem chi tiết →</a></section>{% endfor %}</div>
+{% else %}<section class="manager-panel manager-spaced"><h2>Báo cáo vận hành</h2><p>Tài khoản cần quyền xem báo cáo để truy cập các chỉ số theo thời gian và xuất dữ liệu.</p></section>{% endif %}
+<section class="manager-panel manager-spaced"><h2>Không gian làm việc</h2><div class="manager-actions">{% for permission,endpoint,label in [('QLPK_STAFF_VIEW','manager.staff_list','Hồ sơ nhân sự'),('QLPK_SERVICE_VIEW','manager.service_categories','Dịch vụ phòng khám'),('QLPK_SCHEDULE_VIEW','manager.schedules','Lịch bác sĩ'),('QLPK_LEAVE_VIEW','manager.leaves','Đơn nghỉ phép'),('QLPK_INVENTORY_VIEW','manager.inventory_categories','Thuốc và sản phẩm'),('QLPK_STOCK_VIEW','manager.stock_index','Kho và cấp phát')] %}{% if current_user.has_permission(permission) %}<a class="manager-button manager-button-secondary" href="{{ url_for(endpoint) }}">{{ label }}</a>{% endif %}{% endfor %}<a class="manager-button manager-button-secondary" href="{{ url_for('account.profile') }}">Hồ sơ của tôi</a></div></section>
+{% if not audit_available %}<div class="manager-notice manager-spaced" role="status">Nhật ký chung chưa được thiết lập. Người phụ trách kiểm tra QLPK_shared_audit.sql trước khi ghi nghiệp vụ.</div>{% endif %}
+{% endblock %}
