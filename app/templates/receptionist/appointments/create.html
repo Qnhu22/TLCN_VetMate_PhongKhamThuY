@@ -40,7 +40,7 @@
           {% for s in services %}
           <option value="{{ s.serviceID }}"
             {% if selected_service == s.serviceID %}selected{% endif %}>
-            {{ s.name }} ({{ s.defaultDurationMinutes }} phút)
+            {{ s.name }} (mặc định {{ s.defaultDurationMinutes }} phút)
           </option>
           {% endfor %}
         </select>

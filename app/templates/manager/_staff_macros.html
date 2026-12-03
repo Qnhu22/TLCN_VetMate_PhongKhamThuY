@@ -1,0 +1,18 @@
+{% macro badge(active) %}<span class="manager-badge {{ 'is-active' if active else '' }}">{{ 'Hoạt động' if active else 'Ngừng hoạt động' }}</span>{% endmacro %}
+{% macro token(revision=None) %}<input type="hidden" name="csrf_token" value="{{ manager_csrf_token() }}">{% if revision %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}{% endmacro %}
+{% macro pager(pagination) %}
+<div class="manager-pagination"><span>{{ pagination.total }} kết quả · Trang {{ pagination.page }}/{{ pagination.pages }}</span><div>
+{% for number in [pagination.page-1, pagination.page+1] %}{% if 1 <= number <= pagination.pages %}
+<a class="manager-button manager-button-secondary" href="{{ url_for(request.endpoint, q=request.args.get('q',''), type=request.args.get('type',''), status=request.args.get('status',''), specialty=request.args.get('specialty',''), category=request.args.get('category',''), kind=request.args.get('kind',''), page=number, **dict(request.view_args or {}, **{'from':request.args.get('from',''),'to':request.args.get('to',''),'staff':request.args.get('staff',''),'leave':request.args.get('leave',''),'product':request.args.get('product',''),'supplier':request.args.get('supplier',''),'warningDays':request.args.get('warningDays','')})) }}">{{ '← Trước' if number < pagination.page else 'Sau →' }}</a>
+{% endif %}{% endfor %}</div></div>
+{% endmacro %}
+{% macro impact_panel(impact) %}
+<section class="manager-panel manager-impact"><span class="manager-eyebrow">KIỂM TRA TRƯỚC KHI THAY ĐỔI</span><h2>Lịch và ca có liên quan</h2>
+<p>Đây là thông tin hành chính. Thay đổi được kiểm tra lại khi lưu; không tự chuyển lịch, đổi bác sĩ chính hoặc kết thúc ca.</p>
+<div class="manager-impact-counts"><span><strong>{{ impact.appointments|length }}</strong> lịch hẹn hiệu lực</span><span><strong>{{ impact.visits|length }}</strong> ca đang mở</span><span><strong>{{ impact.schedules|length }}</strong> ngày AVAILABLE</span></div>
+{% if impact.appointments or impact.visits or impact.schedules %}<details><summary>Xem chi tiết ảnh hưởng</summary>
+<ul>{% for row in impact.appointments %}<li>Lịch {{ row.appointmentCode }} · {{ row.scheduledDate }} · {{ row.status }}</li>{% endfor %}
+{% for row in impact.visits %}<li>Ca {{ row.visitCode }} · {{ row.visitDate }} · DRAFT</li>{% endfor %}
+{% for day in impact.schedules %}<li>Lịch làm AVAILABLE · {{ day }}</li>{% endfor %}</ul></details>{% else %}<p>Chưa ghi nhận lịch/ca thuộc phạm vi kiểm tra.</p>{% endif %}
+</section>
+{% endmacro %}

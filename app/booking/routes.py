@@ -1,3 +1,6 @@
+from app.service_catalog import duration_minutes as configured_duration, bookable_services
+from app.models.clinic import ServiceCategory
+from app import pricing
 from app.booking.request_display import display_policy, pending_cancel_expression, pending_proposal_expression, pending_reschedule_expression, request_history
 import secrets
 
@@ -206,7 +209,7 @@ def my_appointments():
         ids = list({a.serviceID for a in items})
         if ids:
             # serviceID luôn lấy từ lịch của chính chủ nuôi, không phải dữ liệu nhập từ URL.
-            rows = db.session.execute(text('SELECT "serviceID", "name" FROM clinic."services" WHERE "serviceID" = ANY(:ids)'), {'ids': ids}).all()
+            rows = db.session.execute(db.select(Service.serviceID, Service.name).where(Service.serviceID.in_(ids))).all()
             service_names = dict(rows)
 
         # Đảm bảo số trang hợp lệ kể cả khi không có hồ sơ chủ nuôi.
@@ -275,10 +278,7 @@ def _require_pet_owner():
         or not current_user.has_role("PET_OWNER")
     ):
         abort(403)
-
-    return OwnerProfile.query.filter_by(
-        userID=current_user.userID
-    ).first()
+    return OwnerProfile.query.filter_by(userID=current_user.userID).first_or_404()
 
 def _format_booking_datetime(value):
     """
@@ -294,13 +294,9 @@ def _format_booking_datetime(value):
     return value.strftime("%d/%m/%Y · %H:%M")
 
 def _booking_csrf_token():
-    token = session.get("booking_csrf_token")
-
-    if not token:
-        token = secrets.token_urlsafe(32)
-        session["booking_csrf_token"] = token
-
-    return token
+    if not session.get("booking_csrf_token"):
+        session["booking_csrf_token"] = secrets.token_urlsafe(32)
+    return session["booking_csrf_token"]
 
 
 def _valid_booking_csrf():
@@ -322,7 +318,8 @@ def _online_bookable_services():
     Dịch vụ được phép đặt lịch khám online.
     """
 
-    return Service.query.filter(
+    return Service.query.join(ServiceCategory).filter(
+        ServiceCategory.isActive.is_(True),
         Service.isBookable.is_(True),
         Service.isEmergency.is_(False),
         Service.requiresVeterinarian.is_(True),
@@ -755,7 +752,6 @@ def _appointment_form(appointment_id=None):
         }
 
     if request.method == "POST":
-
         if not _valid_booking_csrf():
             abort(
                 400,
@@ -951,22 +947,6 @@ def _appointment_form(appointment_id=None):
                         )
 
                 # ------------------------------------------
-                # 5. Tính thời gian kết thúc
-                # ------------------------------------------
-
-                if not error:
-
-                    end_dt = start_dt + timedelta(
-                        minutes=service.defaultDurationMinutes
-                    )
-
-                    if end_dt.date() != scheduled_date:
-
-                        error = (
-                            "Thời gian khám không hợp lệ."
-                        )
-
-                # ------------------------------------------
                 # 6. Tìm bác sĩ có thể giữ chỗ
                 # ------------------------------------------
 
@@ -1023,6 +1003,10 @@ def _appointment_form(appointment_id=None):
 
                 if not error:
 
+                    end_dt = start_dt + timedelta(minutes=configured_duration(service_id, selected_vet["id"]))
+                    if end_dt.date() != scheduled_date:
+                        raise ValueError("Thời lượng khám không hợp lệ.")
+                    pricing.quoted_price(service, start_dt)
                     appointment = editing if editing is not None else Appointment(
                         appointmentCode="OL" + secrets.token_hex(10).upper(),
                         appointmentType="SCHEDULED", bookingSource="ONLINE",
@@ -1047,6 +1031,10 @@ def _appointment_form(appointment_id=None):
 
                 # Không lưu lịch thì giải phóng khóa.
                 db.session.rollback()
+
+            except ValueError as exc:
+                db.session.rollback()
+                error = str(exc)
 
             except IntegrityError:
 
@@ -1075,11 +1063,10 @@ def _appointment_form(appointment_id=None):
                 )
 
         flash(error, "danger")
-
     return render_template(
         "booking/create.html",
         pets=pets,
-        services=services,
+        services=bookable_services(),
         booking_slots=[],
         today=today,
         max_date=max_date,
@@ -1614,7 +1601,8 @@ def _save_inline_edit(appointment_id):
                 chosen = candidates[0]
             if chosen is None:
                 return fail("Bác sĩ hoặc khung giờ không còn khả dụng.")
-            end = start_dt + timedelta(minutes=service.defaultDurationMinutes)
+            end = start_dt + timedelta(minutes=configured_duration(service_id, chosen["id"]))
+            pricing.quoted_price(service, start_dt)
             if end.date() != day:
                 return fail("Thời lượng khám không hợp lệ.")
             a.petID, a.serviceID, a.scheduledDate, a.startTime = pet_id, service_id, day, start
@@ -1632,6 +1620,8 @@ def _save_inline_edit(appointment_id):
         db.session.commit()
         flash("Đã cập nhật lịch hẹn.", "success")
         return redirect(target)
+    except ValueError as exc:
+        return fail(str(exc))
     except SQLAlchemyError:
         current_app.logger.exception("Owner edit failed")
         return fail("Không thể lưu lịch. Vui lòng thử lại.")
@@ -1776,3 +1766,20 @@ def withdraw_reschedule(appointment_id, request_id):
         current_app.logger.exception('Withdraw change request failed')
         flash('Không thể rút yêu cầu. Vui lòng thử lại.', 'danger')
     return redirect(url_for('booking.appointment_detail', appointment_id=appointment_id))
+
+
+@booking_bp.get("/appointments/price-quote")
+@login_required
+def price_quote():
+    _require_pet_owner()
+    try:
+        service_id = _parse_booking_id(request.args.get("serviceID"))
+        day = date.fromisoformat(request.args.get("scheduledDate", ""))
+        clock = datetime.strptime(request.args.get("startTime", ""), "%H:%M").time()
+        if not _online_booking_date_valid(day):
+            raise ValueError("Ngày không hợp lệ.")
+        service = _online_bookable_services().filter(Service.serviceID == service_id).first_or_404()
+        amount = pricing.quoted_price(service, datetime.combine(day, clock, LOCAL_TZ))
+        return _booking_json({"estimatedPrice": str(amount) if amount is not None else None})
+    except (ValueError, TypeError) as exc:
+        return _booking_json({"error": str(exc)}, 400)

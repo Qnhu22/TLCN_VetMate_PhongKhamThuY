@@ -1,0 +1,15 @@
+{% extends 'layouts/veterinarian.html' %}
+{% block title %}Gửi yêu cầu nghỉ | VetMate{% endblock %}
+{% block content %}
+<div class="receptionist-page-header"><div><span class="receptionist-eyebrow">YÊU CẦU NGHỈ</span><h1>Gửi yêu cầu nghỉ</h1><p>Nghỉ thông thường phải gửi trước ca làm đầu tiên ít nhất 24 giờ. Chỉ tính ngày đã được phân công AVAILABLE. Yêu cầu chỉ có hiệu lực sau khi quản lý xét duyệt.</p></div></div>
+<section class="receptionist-panel vet-form-panel">
+{% if errors %}<div class="vet-errors" role="alert"><ul>{% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" class="vet-form">
+<input type="hidden" name="csrf_token" value="{{ vet_csrf_token() }}">
+<label for="startDate">Từ ngày</label><input id="startDate" name="startDate" type="date" min="{{ today.isoformat() }}" value="{{ form_data.get('startDate','') }}" required>
+<label for="endDate">Đến hết ngày</label><input id="endDate" name="endDate" type="date" min="{{ today.isoformat() }}" value="{{ form_data.get('endDate','') }}" required>
+<label for="reason">Lý do nghỉ</label><textarea id="reason" name="reason" maxlength="2000" rows="5" required>{{ form_data.get('reason','') }}</textarea>
+<p class="vet-muted">Giờ nghỉ lấy từ hai buổi đã phân công. Ngày không có lịch làm trong khoảng chọn được bỏ qua. Nghỉ sát giờ/đột xuất liên hệ quản lý; gửi đơn không tự thay đổi lịch hẹn.</p>
+{% if proposed %}<h2>Ngày nghỉ thực tế</h2><ul>{% for day in proposed %}<li>{{ day.workDate }} · {{ day.startAt|vet_local }} → {{ day.endAt|vet_local }}</li>{% endfor %}</ul><p>Ngày không tính nghỉ: {{ skipped|join(', ') or 'Không có' }}.</p>{% endif %}
+<div class="vet-actions"><button class="dashboard-secondary-button" name="action" value="PREVIEW" type="submit">Xem ngày được tính nghỉ</button><button class="dashboard-primary-button" name="action" value="CREATE" type="submit">Gửi yêu cầu</button>{% if current_user.has_permission('VET_LEAVE_VIEW_SELF') %}<a class="dashboard-secondary-button" href="{{ url_for('veterinarian.leaves') }}">Quay lại</a>{% endif %}</div>
+</form></section>{% endblock %}

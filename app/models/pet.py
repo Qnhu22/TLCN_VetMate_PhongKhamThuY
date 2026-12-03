@@ -1,4 +1,7 @@
 
+import secrets
+from uuid import uuid4
+
 from app.extensions import db
 
 
@@ -61,6 +64,7 @@ class Pet(db.Model):
         db.String(30),
         nullable=False,
         unique=True,
+        default=lambda: "PET" + uuid4().hex[:16].upper(),
     )
 
     sex = db.Column(
@@ -118,6 +122,7 @@ class Pet(db.Model):
         db.String(128),
         nullable=False,
         unique=True,
+        default=lambda: secrets.token_urlsafe(32),
     )
 
     status = db.Column(

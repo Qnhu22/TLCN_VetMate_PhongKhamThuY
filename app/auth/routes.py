@@ -73,10 +73,50 @@ def get_default_route(user):
     if user.has_role("SYSTEM_ADMIN"):
         return url_for("admin.dashboard")
 
+    if user.has_role("VETERINARIAN"):
+        for permission, endpoint in (
+            ("VET_DASHBOARD_VIEW", "veterinarian.dashboard"),
+            ("VET_SCHEDULE_VIEW_SELF", "veterinarian.working_schedules"),
+            ("VET_LEAVE_VIEW_SELF", "veterinarian.leaves"),
+            ("VET_LEAVE_CREATE_SELF", "veterinarian.leave_create"),
+        ):
+            if user.has_permission(permission):
+                return url_for(endpoint)
+    if user.status == "ACTIVE" and user.has_role("CLINIC_MANAGER"):
+        for permission, endpoint in (
+            ("QLPK_DASHBOARD_VIEW", "manager.dashboard"),
+            ("QLPK_STAFF_VIEW", "manager.staff_list"),
+            ("QLPK_STAFF_MANAGE", "manager.staff_create"),
+            ("QLPK_SERVICE_VIEW", "manager.services"),
+            ("QLPK_SERVICE_MANAGE", "manager.service_edit"),
+            ("QLPK_PRICE_MANAGE", "manager.prices"),
+            ("QLPK_SCHEDULE_VIEW", "manager.schedules"),
+            ("QLPK_SCHEDULE_MANAGE", "manager.schedule_edit"),
+            ("QLPK_TEAM_MANAGE", "manager.schedule_teams"),
+            ("QLPK_LEAVE_VIEW", "manager.leaves"),
+            ("QLPK_APPOINTMENT_VIEW", "manager.manager_appointments"),
+            ("QLPK_INVENTORY_VIEW", "manager.inventory_categories"),
+            ("QLPK_PRODUCT_MANAGE", "manager.inventory_product_edit"),
+            ("QLPK_SUPPLIER_MANAGE", "manager.inventory_supplier_edit"),
+            ("QLPK_STOCK_VIEW", "manager.stock_index"),
+            ("QLPK_REPORT_VIEW", "manager.reports"),
+        ):
+            if user.has_permission(permission):
+                return url_for(endpoint)
     if user.has_role("RECEPTIONIST"):
         return url_for("receptionist.dashboard")
 
     return url_for("main.home")
+
+
+def get_login_route(user):
+    """Open the role overview at sign-in; its route still enforces all RBAC checks."""
+    if not user.has_role("SYSTEM_ADMIN"):
+        if user.has_role("VETERINARIAN"):
+            return url_for("veterinarian.dashboard")
+        if user.has_role("CLINIC_MANAGER"):
+            return url_for("manager.dashboard")
+    return get_default_route(user)
 
 
 def get_password_reset_user():
@@ -134,7 +174,7 @@ def login():
 
     if current_user.is_authenticated:
         return redirect(
-            get_default_route(current_user)
+            get_login_route(current_user)
         )
 
     if request.method == "POST":
@@ -220,7 +260,7 @@ def login():
         user.lastLoginAt = datetime.now(timezone.utc)
         db.session.commit()
 
-        return redirect(get_default_route(user))
+        return redirect(get_login_route(user))
 
     return render_template(
         "auth/login.html"

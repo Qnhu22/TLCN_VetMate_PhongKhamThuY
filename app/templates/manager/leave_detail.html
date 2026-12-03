@@ -1,0 +1,76 @@
+{% extends 'layouts/manager.html' %}
+{% from 'manager/_staff_macros.html' import token with context %}
+{% block title %}Đơn nghỉ #{{ row.leaveID }} | VetMate{% endblock %}
+{% block breadcrumb %}ĐƠN NGHỈ / CHI TIẾT{% endblock %}
+{% block content %}
+{% set effective_status = leave_effective_status(row) %}
+{% set status_labels = {'PENDING':'Chờ duyệt','APPROVED':'Đã duyệt','REJECTED':'Đã từ chối','CANCELLED':'Đã hủy','EXPIRED':'Hết hạn xét duyệt'} %}
+{% set actual_days = leave_actual_days(row) %}
+<div class="manager-section-heading">
+    <div><h1>Đơn nghỉ #{{ row.leaveID }}</h1><p>{{ user.fullName }} · {{ staff.staffCode }} · {{ status_labels.get(effective_status,effective_status) }}</p></div>
+    <a class="manager-button manager-button-secondary" href="{{ url_for('manager.leaves') }}">← Quay lại đơn nghỉ</a>
+</div>
+<section class="manager-panel">
+    <h2>{{ 'Nghỉ đột xuất' if row.leaveType=='EMERGENCY' else 'Nghỉ thông thường' }}</h2>
+    {% if actual_days|length == 1 %}
+    <p><strong>Thời gian nghỉ:</strong> {{ manager_local(actual_days[0].startAt) }} → {{ manager_local(actual_days[0].endAt) }}</p>
+    {% elif actual_days %}
+    <details><summary>{{ actual_days|length }} ngày nghỉ · {{ actual_days[0].workDate.strftime('%d/%m/%Y') }} đến {{ actual_days[-1].workDate.strftime('%d/%m/%Y') }} — Xem từng ngày</summary>
+        <ul>{% for d in actual_days %}<li>{{ manager_local(d.startAt) }} → {{ manager_local(d.endAt) }}</li>{% endfor %}</ul>
+    </details>
+    {% else %}<p><strong>Thời gian nghỉ:</strong> {{ manager_local(row.startAt) }} → {{ manager_local(row.endAt) }}</p>{% endif %}
+    <p><strong>Lý do:</strong></p><p class="manager-preline">{{ row.reason }}</p>
+    <p class="manager-schedule-note">Gửi lúc {{ manager_local(row.createdAt) }}{% if effective_status=='PENDING' %} · Hạn duyệt {{ manager_local(row.deadlineAt or row.startAt) }}{% endif %}</p>
+    {% if row.reviewedAt %}
+    <p>{{ status_labels.get(effective_status,effective_status) }} bởi {{ reviewer_name or 'Quản lý phòng khám' }} · {{ manager_local(row.reviewedAt) }}</p>
+    {% if row.reviewNote %}<p class="manager-preline">{{ row.reviewNote }}</p>{% endif %}
+    {% endif %}
+</section>
+{% if appointments or schedules or impacts %}
+<section class="manager-panel manager-spaced">
+    <h2>Cần phối hợp xử lý</h2>
+    {% if appointments %}
+    <h3>Lịch hẹn bị ảnh hưởng ({{ appointments|length }})</h3>
+    <ul>{% for a in appointments %}<li>{{ a.appointmentCode }} · {{ a.scheduledDate.strftime('%d/%m/%Y') }} {{ a.startTime }}–{{ a.endTime or '?' }} · {{ a.status }}
+        {% if current_user.has_permission('QLPK_APPOINTMENT_VIEW') %}<a class="manager-button manager-button-secondary" href="{{ url_for('manager.manager_appointment_detail',appointment_id=a.appointmentID) }}">Xem điều phối</a>{% endif %}
+    </li>{% endfor %}</ul>
+    {% endif %}
+    {% if schedules %}
+    <h3>Phụ trách cấp cứu bị ảnh hưởng ({{ schedules|length }})</h3>
+    <ul>{% for s in schedules %}<li>{{ s.workDate.strftime('%d/%m/%Y') }}
+        {% if current_user.has_permission('QLPK_SCHEDULE_MANAGE') %}<a class="manager-button manager-button-secondary" href="{{ url_for('manager.schedule_edit',veterinarianID=s.veterinarianID,workDate=s.workDate) }}">Xử lý phân công</a>{% endif %}
+    </li>{% endfor %}</ul>
+    {% endif %}
+    {% if appointments or schedules %}<p class="manager-schedule-note">Duyệt nghỉ không tự chuyển hoặc hủy hẹn. Khách đã đến và ca đang khám cần được xử lý trước khi duyệt.</p>{% endif %}
+    {% if impacts %}<a class="manager-button manager-button-secondary" href="{{ url_for('manager.leave_impacts',leave=row.leaveID,status='') }}">Theo dõi tác động đã lưu ({{ impacts|length }})</a>{% endif %}
+</section>
+{% endif %}
+{% if show_open_work %}
+<details class="manager-panel manager-spaced">
+    <summary>Ca / chỉ định cần đối chiếu ({{ cases|length + processing|length }})</summary>
+    <p class="manager-schedule-note">Chỉ hiển thị khi đang trong khoảng nghỉ hoặc có khách đã đến/đang khám bị ảnh hưởng.</p>
+    <ul>{% for id,code,day in cases %}<li>Ca {{ code }} · {{ day.strftime('%d/%m/%Y') }} · Chưa hoàn tất</li>{% endfor %}
+        {% for id in processing %}<li>Chỉ định #{{ id }} · Đang thực hiện</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% if effective_status=='PENDING' and current_user.has_permission('QLPK_LEAVE_REVIEW') %}
+<form method="post" action="{{ url_for('manager.leave_review',leave_id=row.leaveID) }}" class="manager-panel manager-form manager-spaced">
+    {{ token(revision) }}<h2>Xét duyệt</h2>
+    {% if not appointments and not schedules %}<p class="manager-schedule-note">Không có lịch hẹn hoặc phân công cấp cứu bị ảnh hưởng.</p>{% endif %}
+    {% if row.policyVersion==1 %}{% include 'manager/_leave_coverage.html' %}
+    {% else %}<p class="manager-notice manager-notice-warning">Đơn cũ chưa có thông tin ngày nghỉ theo chính sách 24 giờ. Cần gửi lại đơn hợp lệ trước khi duyệt.</p>{% endif %}
+    <label>Nhận xét <span class="manager-schedule-note">Bắt buộc khi từ chối</span><textarea name="reviewNote" maxlength="500"></textarea></label>
+    <div class="manager-actions">
+        {% if row.policyVersion==1 %}<button class="manager-button manager-button-primary" name="decision" value="APPROVED">Duyệt nghỉ</button>{% endif %}
+        <button class="manager-button manager-button-secondary" name="decision" value="REJECTED">Từ chối</button>
+    </div>
+</form>
+{% endif %}
+{% if saved_coverage %}
+<details class="manager-panel manager-spaced">
+    <summary>Phương án thay thế đã lưu ({{ saved_coverage|length }})</summary>
+    <ul>{% for p,name,day in saved_coverage %}<li>{{ day.strftime('%d/%m/%Y') }} · {{ 'Phụ trách cấp cứu' if p.requirementKey=='EMERGENCY_LEAD' else saved_service_names.get(p.serviceID,'Dịch vụ đã lưu') }} · {{ name }} · {{ manager_local(p.recordedAt) }}</li>{% endfor %}</ul>
+    <p class="manager-schedule-note">Phương án chưa tự chuyển hẹn hoặc giữ chỗ; khi điều phối cần kiểm tra lại giờ trống.</p>
+</details>
+{% endif %}
+{% endblock %}

@@ -148,46 +148,49 @@ LEAVE_SQL = text('''SELECT 1 FROM clinic."staffLeaves" WHERE "staffID"=:staff_id
  AND "status"='APPROVED' AND "startAt" < :end_at AND "endAt" > :start_at LIMIT 1''')
 
 
-def available_slots(
-    service_id,
-    day,
-    pet_id,
-    vet_id,
-    exclude_appointment_id=None,
-    min_lead_minutes=0
-):
+def available_doctors(service_id, day):
+    from app.models import ClinicStaff, User, Veterinarian, WorkingSchedule
+    from app.service_catalog import eligible_doctor_ids
+    return db.session.execute(db.select(Veterinarian, WorkingSchedule, User.fullName)
+        .join(ClinicStaff, ClinicStaff.staffID == Veterinarian.staffID)
+        .join(User, User.userID == ClinicStaff.userID)
+        .join(WorkingSchedule, WorkingSchedule.veterinarianID == Veterinarian.veterinarianID)
+        .where(Veterinarian.veterinarianID.in_(eligible_doctor_ids(service_id)),
+            WorkingSchedule.workDate == day, WorkingSchedule.status == "AVAILABLE")
+        .order_by(User.fullName, Veterinarian.veterinarianID)).all()
+
+
+def available_slots(service_id, day, pet_id, vet_id, exclude_appointment_id=None,
+                    min_lead_minutes=0, *, reserved_minutes=None, internal=False):
+    from app.models import Service
+    from app.service_catalog import duration_minutes
+    from app.booking.leave_policy import staff_on_leave
+
     now = datetime.now(LOCAL_TZ)
-    earliest_start = now + timedelta(
-        minutes=min_lead_minutes
-    )
-    service = db.session.execute(SERVICES_SQL).mappings().all()
-    item = next(
-        (s for s in service if s["serviceID"] == service_id),
-        None
-    )
-    if not item or day < now.date():
+    earliest_start = now + timedelta(minutes=min_lead_minutes)
+    service = db.session.get(Service, service_id)
+    if (service is None or service.status != "ACTIVE"
+            or (not service.isBookable and not internal)
+            or service.isEmergency or not service.requiresVeterinarian
+            or day < now.date()):
         return []
-    vet = next((v for v in db.session.execute(VETS_SQL, {'day':day, 'service_id':service_id}).mappings()
-                if v['id'] == vet_id), None)
-    if not vet:
+    candidate = next((row for row in available_doctors(service_id, day)
+                      if row[0].veterinarianID == vet_id), None)
+    if candidate is None:
         return []
-    duration_minutes = item["defaultDurationMinutes"]
-
-    if not duration_minutes or duration_minutes <= 0:
+    vet, schedule, _ = candidate
+    minutes = duration_minutes(service_id, vet_id)
+    if reserved_minutes is not None:
+        if not isinstance(reserved_minutes, int) or not 0 < reserved_minutes <= 600:
+            return []
+        minutes = reserved_minutes
+    if not minutes or minutes <= 0:
         return []
-
-    duration = timedelta(minutes=duration_minutes)
-    
-    busy = db.session.execute(
-        BUSY_SQL,
-        {
-            "day": day,
-            "vet_id": vet_id,
-            "pet_id": pet_id,
-            "exclude_appointment_id": exclude_appointment_id
-        }
-    ).mappings().all()
-
+    duration = timedelta(minutes=minutes)
+    busy = db.session.execute(BUSY_SQL, {
+        "day": day, "vet_id": vet_id, "pet_id": pet_id,
+        "exclude_appointment_id": exclude_appointment_id,
+    }).mappings().all()
     if day == now.date() and db.session.execute(text("""
         SELECT 1 FROM booking."appointments" a
         LEFT JOIN booking."queueEntries" q ON q."appointmentID"=a."appointmentID"
@@ -196,42 +199,29 @@ def available_slots(
           AND (a."status"='IN_PROGRESS' OR q."status"='IN_SERVICE'
                OR (a."status"='CHECKED_IN' AND a."scheduledDate" + a."endTime" <= :local_now))
         LIMIT 1
-    """), {'vet':vet_id,'pet':pet_id,'excluded':exclude_appointment_id,'local_now':now.replace(tzinfo=None)}).first():
+    """), {'vet':vet_id,'pet':pet_id,'excluded':exclude_appointment_id,
+           'local_now':now.replace(tzinfo=None)}).first():
         return []
     slots = []
-    for begin, finish in (
-        (vet["morning_start"], vet["morning_end"]),
-        (vet["afternoon_start"], vet["afternoon_end"])
-    ):
-        # Bỏ qua ca không làm việc hoặc có thời gian không hợp lệ
+    for begin, finish in ((schedule.morningStartTime, schedule.morningEndTime),
+                          (schedule.afternoonStartTime, schedule.afternoonEndTime)):
         if begin is None or finish is None or begin >= finish:
             continue
         cursor = datetime.combine(day, begin, LOCAL_TZ)
         limit = datetime.combine(day, finish, LOCAL_TZ)
         while cursor + duration <= limit:
             end = cursor + duration
-            conflict = any(
-                (
-                    b["endTime"] is None
-                    or (
-                        cursor.time() < b["endTime"]
-                        and end.time() > b["startTime"]
-                    )
-                )
-                for b in busy
-            )
-            leave = db.session.execute(LEAVE_SQL, {'staff_id':vet['staff_id'],
-                'start_at':cursor.astimezone(timezone.utc),
-                'end_at':end.astimezone(timezone.utc)}).first()
-            if (
-                not conflict
-                and not leave
-                and cursor > now
-                and cursor >= earliest_start
-            ):
+            conflict = any(b["endTime"] is None or
+                           (cursor.time() < b["endTime"] and end.time() > b["startTime"])
+                           for b in busy)
+            if (not conflict and cursor > datetime.now(LOCAL_TZ)
+                    and cursor >= earliest_start
+                    and not staff_on_leave(vet.staffID, cursor.astimezone(timezone.utc),
+                                           end.astimezone(timezone.utc))):
                 slots.append(cursor.strftime("%H:%M"))
             cursor += timedelta(minutes=SLOT_INTERVAL_MINUTES)
     return sorted(set(slots))
+
 
 def available_veterinarians(
     service_id,
@@ -248,13 +238,8 @@ def available_veterinarians(
     bác sĩ có thể tiếp nhận đúng khung giờ đó.
     """
 
-    vets = db.session.execute(
-        VETS_SQL,
-        {
-            "day": day,
-            "service_id": service_id
-        }
-    ).mappings().all()
+    vets = [{"id": vet.veterinarianID, "name": name}
+            for vet, _, name in available_doctors(service_id, day)]
 
     results = []
     seen_ids = set()
@@ -341,15 +326,11 @@ def lock_booking_day(day):
     Khóa tự giải phóng khi commit hoặc rollback.
     """
 
-    db.session.execute(
-        text(
-            "SELECT pg_advisory_xact_lock(:key)"
-        ),
-        {
-            "key": int(day.strftime("%Y%m%d"))
-        }
-    )
-    
+    if db.session.get_bind().dialect.name == "postgresql":
+        db.session.execute(text("SELECT pg_advisory_xact_lock(:key)"),
+                           {"key": int(day.strftime("%Y%m%d"))})
+
+
 def lock_booking_days(*days):
     """
     Khóa các ngày liên quan theo cùng một thứ tự.

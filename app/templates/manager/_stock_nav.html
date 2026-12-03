@@ -1,0 +1,29 @@
+{% set stock_endpoint = request.endpoint or '' %}
+{% set adjustment_history = stock_endpoint == 'manager.stock_counts' or (stock_endpoint == 'manager.stock_transactions' and request.args.get('kind') == 'ADJUSTMENT') %}
+{% macro stock_link(endpoint, label, active) %}
+<a class="manager-button manager-button-secondary manager-stock-link{{ ' is-active' if active else '' }}" href="{{ url_for(endpoint) }}" {% if active %}aria-current="page"{% endif %}>{{ label }}</a>
+{% endmacro %}
+<nav class="manager-stock-nav" aria-label="Chức năng kho">
+    <section class="manager-stock-nav-group" aria-labelledby="stockLookupLabel">
+        <h2 id="stockLookupLabel">Tra cứu kho</h2>
+        <div class="manager-stock-nav-links">
+            {{ stock_link('manager.stock_index', 'Lô và tồn kho', stock_endpoint == 'manager.stock_index') }}
+            {{ stock_link('manager.stock_documents', 'Phiếu kho', stock_endpoint in ['manager.stock_documents', 'manager.stock_document_detail']) }}
+            {{ stock_link('manager.stock_transactions', 'Sổ giao dịch', stock_endpoint == 'manager.stock_transactions' and not adjustment_history) }}
+            {{ stock_link('manager.stock_counts', 'Lịch sử điều chỉnh', adjustment_history) }}
+        </div>
+    </section>
+    {% if current_user.has_permission('QLPK_STOCK_IMPORT') or current_user.has_permission('QLPK_STOCK_EXPORT') or current_user.has_permission('QLPK_STOCK_ADJUST') %}
+    <section class="manager-stock-nav-group" aria-labelledby="stockActionsLabel">
+        <h2 id="stockActionsLabel">Thao tác kho</h2>
+        <div class="manager-stock-nav-links">
+            {% if current_user.has_permission('QLPK_STOCK_IMPORT') %}{{ stock_link('manager.stock_receipt_create', '+ Nhập kho', stock_endpoint == 'manager.stock_receipt_create') }}{% endif %}
+            {% if current_user.has_permission('QLPK_STOCK_EXPORT') %}
+            {{ stock_link('manager.stock_issue_create', 'Xuất nội bộ', stock_endpoint == 'manager.stock_issue_create') }}
+            {{ stock_link('manager.stock_prescriptions', 'Cấp thuốc theo đơn', stock_endpoint in ['manager.stock_prescriptions', 'manager.stock_dispense']) }}
+            {% endif %}
+            {% if current_user.has_permission('QLPK_STOCK_ADJUST') %}{{ stock_link('manager.stock_count_create', 'Điều chỉnh tồn', stock_endpoint == 'manager.stock_count_create') }}{% endif %}
+        </div>
+    </section>
+    {% endif %}
+</nav>
