@@ -441,3 +441,43 @@ def change_status(pet_id):
     return redirect(
         url_for("pets.detail", pet_id=pet.petID)
     )
+
+
+@pets_bp.get('/<int:pet_id>/health')
+@login_required
+def health(pet_id):
+    from app.models import MedicalVisit, VisitVeterinarian, Veterinarian, ClinicStaff, User, FollowUp, VaccinationRecord, Vaccine
+    require_pet_owner()
+    owner = get_owner()
+    if owner is None:
+        abort(404)
+    pet = Pet.query.filter_by(petID=pet_id, ownerID=owner.ownerID).first_or_404()
+    visits = MedicalVisit.query.filter_by(petID=pet.petID, status='COMPLETED').order_by(MedicalVisit.visitDate.desc(), MedicalVisit.visitID.desc()).all()
+    ids = [v.visitID for v in visits]
+    names = db.session.execute(db.select(Veterinarian.veterinarianID, User.fullName).join(ClinicStaff, ClinicStaff.staffID == Veterinarian.staffID).join(User, User.userID == ClinicStaff.userID)).all()
+    follow = FollowUp.query.filter(FollowUp.petID == pet.petID, FollowUp.visitID.in_(ids)).order_by(FollowUp.scheduledDate.desc()).all()
+    vaccines = db.session.execute(db.select(VaccinationRecord, Vaccine.name).join(Vaccine).where(VaccinationRecord.petID == pet.petID, VaccinationRecord.visitID.in_(ids)).order_by(VaccinationRecord.vaccinationDate.desc())).all()
+    return render_template('pets/health.html', pet=pet, visits=visits, names=dict(names), follow=follow, vaccines=vaccines)
+
+
+@pets_bp.get('/<int:pet_id>/health/<int:visit_id>')
+@login_required
+def health_visit(pet_id, visit_id):
+    from app.models import MedicalVisit, Veterinarian, ClinicStaff, User, FollowUp, VaccinationRecord, Vaccine
+    from app.models.diagnostic import DiagnosticOrder
+    from app.models.prescription import Prescription
+    from app.models.inventory import Product
+    require_pet_owner()
+    owner = get_owner()
+    if owner is None:
+        abort(404)
+    pet = Pet.query.filter_by(petID=pet_id, ownerID=owner.ownerID).first_or_404()
+    visit = MedicalVisit.query.filter_by(visitID=visit_id, petID=pet.petID, status='COMPLETED').first_or_404()
+    names = dict(db.session.execute(db.select(Veterinarian.veterinarianID, User.fullName).join(ClinicStaff, ClinicStaff.staffID == Veterinarian.staffID).join(User, User.userID == ClinicStaff.userID)).all())
+    orders = DiagnosticOrder.query.filter_by(visitID=visit.visitID, status='COMPLETED').order_by(DiagnosticOrder.diagnosticOrderID).all()
+    prescriptions = Prescription.query.filter_by(visitID=visit.visitID, status='ACTIVE').order_by(Prescription.prescriptionID).all()
+    product_ids = {item.productID for rx in prescriptions for item in rx.items}
+    products = dict(db.session.execute(db.select(Product.productID, Product.name).where(Product.productID.in_(product_ids))).all())
+    follow = FollowUp.query.filter_by(visitID=visit.visitID, petID=pet.petID).order_by(FollowUp.scheduledDate.desc()).all()
+    vaccines = db.session.execute(db.select(VaccinationRecord, Vaccine.name).join(Vaccine).where(VaccinationRecord.petID == pet.petID, VaccinationRecord.visitID == visit.visitID)).all()
+    return render_template('pets/health_visit.html', pet=pet, visit=visit, names=names, orders=orders, prescriptions=prescriptions, products=products, follow=follow, vaccines=vaccines)

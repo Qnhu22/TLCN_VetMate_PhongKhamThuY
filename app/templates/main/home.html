@@ -53,7 +53,7 @@ VetMate - Đồng hành cùng sức khỏe thú cưng
                             Đặt lịch khám
                         </a>
                         <a
-                            href="#services"
+                            href="{{ url_for('main.services') }}"
                             class="home-secondary-button"
                         >
                             Xem dịch vụ
@@ -247,73 +247,11 @@ VetMate - Đồng hành cùng sức khỏe thú cưng
 
 
         <div class="home-service-grid">
-
-            <article class="home-service-card">
-
-                <span class="home-service-icon">
-                    <i class="bi bi-heart-pulse"></i>
-                </span>
-
-                <h3>Khám tổng quát</h3>
-
-                <p>
-                    Kiểm tra tình trạng sức khỏe
-                    và ghi nhận thông tin khám
-                    trong hồ sơ thú cưng.
-                </p>
-
-                <a href="#">
-                    Tìm hiểu thêm
-                    <i class="bi bi-arrow-up-right"></i>
-                </a>
-
-            </article>
-
-
-            <article class="home-service-card">
-
-                <span class="home-service-icon">
-                    <i class="bi bi-shield-plus"></i>
-                </span>
-
-                <h3>Tiêm phòng</h3>
-
-                <p>
-                    Theo dõi lịch sử vaccine và
-                    các mốc tiêm phòng cần thiết
-                    cho thú cưng.
-                </p>
-
-                <a href="#">
-                    Tìm hiểu thêm
-                    <i class="bi bi-arrow-up-right"></i>
-                </a>
-
-            </article>
-
-
-            <article class="home-service-card">
-
-                <span class="home-service-icon">
-                    <i class="bi bi-clipboard2-pulse"></i>
-                </span>
-
-                <h3>Xét nghiệm</h3>
-
-                <p>
-                    Hỗ trợ chẩn đoán với kết quả
-                    được lưu cùng lần khám để
-                    tiện theo dõi.
-                </p>
-
-                <a href="#">
-                    Tìm hiểu thêm
-                    <i class="bi bi-arrow-up-right"></i>
-                </a>
-
-            </article>
-
+            {% for item in services %}<article class="home-service-card"><span class="home-service-icon"><i class="bi bi-heart-pulse"></i></span><h3>{{ item.name }}</h3><p>{{ item.description or item.category }}</p><a href="{{ url_for('main.services', q=item.name) }}">Xem dịch vụ <i class="bi bi-arrow-up-right"></i></a></article>
+            {% else %}<p>Danh mục dịch vụ đang được cập nhật.</p>{% endfor %}
         </div>
+        <p><a class="vm-link" href="{{ url_for('main.services') }}">Xem tất cả dịch vụ →</a></p>
+        <h2>Đội ngũ bác sĩ</h2><div class="vm-grid">{% for item in doctors %}<article class="vm-panel"><h3>{{ item.name }}</h3><p>{{ item.specialties|join(', ') or 'Chuyên môn đang cập nhật' }}</p><a class="vm-link" href="{{ url_for('main.doctors', q=item.name) }}">Xem thông tin →</a></article>{% else %}<p>Đội ngũ đang cập nhật.</p>{% endfor %}</div>
 
     </div>
 </section>
