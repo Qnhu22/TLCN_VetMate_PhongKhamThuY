@@ -115,77 +115,17 @@
             </div>
 
             <nav class="sidebar-nav">
-
-                <p class="sidebar-label">
-                    QUẢN LÝ PHÒNG KHÁM
-                </p>
-
-                <a href="{{ url_for('receptionist.dashboard') }}"
-                   class="sidebar-item
-                   {% if request.endpoint == 'receptionist.dashboard' %}
-                       is-active
-                   {% endif %}">
-
-                    <span class="sidebar-icon">⌂</span>
-                    <span>Tổng quan</span>
-                </a>
-
-                <!-- Các chức năng sẽ được kết nối ở bước sau -->
-                
-                <a href="{{ url_for('receptionist.customers') }}"
-                class="sidebar-item
-                {% if request.endpoint == 'receptionist.customers' %}
-                    is-active
-                {% endif %}">
-
-                    <span class="sidebar-icon">♙</span>
-                    <span>Khách hàng</span>
-                </a>
-
-                <a href="{{ url_for('receptionist.pets') }}"
-                class="sidebar-item
-                {% if request.endpoint and request.endpoint.startswith('receptionist.pet') %}
-                is-active
-                {% endif %}">
-                    <span class="sidebar-icon">🐾</span>
-                    <span>Thú cưng</span>
-                </a>
-
-                <a href="{{ url_for('receptionist.appointments') }}"
-                class="sidebar-item
-                {% if request.endpoint and (
-                    request.endpoint == 'receptionist.appointments'
-                    or (
-                        request.endpoint.startswith('receptionist.appointment')
-                        and request.endpoint != 'receptionist.appointment_queue'
-                    )
-                ) %}
-                is-active
-                {% endif %}">
-
-                    <span class="sidebar-icon">▦</span>
-                    <span>Lịch hẹn</span>
-                </a>
-                <a href="{{ url_for('receptionist.appointment_queue') }}"
-                class="sidebar-item
-                {% if request.endpoint == 'receptionist.appointment_queue' %}
-                is-active
-                {% endif %}">
-                    <span class="sidebar-icon">☷</span>
-                    <span>Hàng đợi khám</span>
-                </a>
-
-                <p class="sidebar-label">
-                    TÀI KHOẢN
-                </p>
-
-                <a href="{{ url_for('main.home') }}"
-                   class="sidebar-item">
-                    <span class="sidebar-icon">↗</span>
-                    <span>Trang VetMate</span>
-                </a>
-
-            </nav>
+<p class="sidebar-label">TIẾP NHẬN & ĐIỀU PHỐI</p>
+<a href="{{ url_for('receptionist.dashboard') }}" class="sidebar-item {% if request.endpoint and (request.endpoint == 'receptionist.dashboard') %}is-active{% endif %}" title="Tổng quan"><span class="sidebar-icon" aria-hidden="true">⌂</span><span>Tổng quan</span></a>
+<a href="{{ url_for('receptionist.appointments') }}" class="sidebar-item {% if request.endpoint and (request.endpoint.startswith('receptionist.appointment') and request.endpoint != 'receptionist.appointment_queue') %}is-active{% endif %}" title="Lịch hẹn"><span class="sidebar-icon" aria-hidden="true">▦</span><span>Lịch hẹn</span></a>
+<a href="{{ url_for('receptionist.appointment_queue') }}" class="sidebar-item {% if request.endpoint and (request.endpoint == 'receptionist.appointment_queue') %}is-active{% endif %}" title="Hàng đợi khám"><span class="sidebar-icon" aria-hidden="true">☷</span><span>Hàng đợi khám</span></a>
+<p class="sidebar-label">HỒ SƠ KHÁCH HÀNG</p>
+<a href="{{ url_for('receptionist.customers') }}" class="sidebar-item {% if request.endpoint and (request.endpoint.startswith('receptionist.customer') and request.endpoint != 'receptionist.customer_pet_create') %}is-active{% endif %}" title="Khách hàng"><span class="sidebar-icon" aria-hidden="true">♙</span><span>Khách hàng</span></a>
+<a href="{{ url_for('receptionist.pets') }}" class="sidebar-item {% if request.endpoint and (request.endpoint.startswith('receptionist.pet') or request.endpoint == 'receptionist.customer_pet_create') %}is-active{% endif %}" title="Thú cưng"><span class="sidebar-icon" aria-hidden="true">🐾</span><span>Thú cưng</span></a>
+<p class="sidebar-label">TRA CỨU</p>
+<a href="{{ url_for('receptionist.reference_vets') }}" class="sidebar-item {% if request.endpoint and (request.endpoint == 'receptionist.reference_vets') %}is-active{% endif %}" title="Bác sĩ & lịch làm việc"><span class="sidebar-icon" aria-hidden="true">✚</span><span>Bác sĩ & lịch làm việc</span></a>
+<a href="{{ url_for('receptionist.reference_services') }}" class="sidebar-item {% if request.endpoint and (request.endpoint == 'receptionist.reference_services') %}is-active{% endif %}" title="Dịch vụ & bảng giá"><span class="sidebar-icon" aria-hidden="true">≡</span><span>Dịch vụ & bảng giá</span></a>
+<p class="sidebar-label">TÀI KHOẢN</p><a href="{{ url_for('main.home') }}" class="sidebar-item"><span class="sidebar-icon">↗</span><span>Trang VetMate</span></a></nav>
 
             <div class="sidebar-footer">
                 <form method="POST"

@@ -1,0 +1,4 @@
+<nav class="ph-nav" aria-label="Hồ sơ thú cưng">
+<a href="{{ url_for('pets.detail', pet_id=pet.petID) }}" {% if not health_active %}aria-current="page"{% endif %}><i class="bi bi-person-vcard"></i> Thông tin thú cưng</a>
+<a href="{{ url_for('pets.health', pet_id=pet.petID) }}" {% if health_active %}aria-current="page"{% endif %}><i class="bi bi-heart-pulse"></i> Hồ sơ sức khỏe</a>
+</nav>

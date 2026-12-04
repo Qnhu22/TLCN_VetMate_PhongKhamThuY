@@ -89,32 +89,35 @@ from app.pets.csrf import (
 )
 
 
+from app.receptionist.overview import overview_data, vet_rows, service_rows, require_reception
+
+
 @receptionist_bp.get("/")
 @role_required("RECEPTIONIST")
 def dashboard():
+    require_reception()
+    return render_template("receptionist/dashboard.html", **overview_data())
 
-    if current_user.status != "ACTIVE":
-        abort(403)
 
-    total_customers = db.session.query(
-        db.func.count(OwnerProfile.ownerID)
-    ).scalar() or 0
+@receptionist_bp.get("/overview/fragment")
+@role_required("RECEPTIONIST")
+def overview_fragment():
+    require_reception()
+    return render_template("receptionist/_overview.html", **overview_data()), 200, {"Cache-Control": "no-store"}
 
-    total_pets = db.session.query(
-        db.func.count(Pet.petID)
-    ).filter(
-        Pet.status == "ACTIVE"
-    ).scalar() or 0
 
-    stats = {
-        "total_customers": total_customers,
-        "total_pets": total_pets,
-    }
+@receptionist_bp.get("/reference/veterinarians")
+@role_required("RECEPTIONIST")
+def reference_vets():
+    require_reception()
+    return render_template("receptionist/reference.html", kind="vets", rows=vet_rows(local_now().date()), today=local_now().date())
 
-    return render_template(
-        "receptionist/dashboard.html",
-        stats=stats,
-    )
+
+@receptionist_bp.get("/reference/services")
+@role_required("RECEPTIONIST")
+def reference_services():
+    require_reception()
+    return render_template("receptionist/reference.html", kind="services", rows=service_rows(), today=local_now().date())
 
 
 @receptionist_bp.get("/customers")
