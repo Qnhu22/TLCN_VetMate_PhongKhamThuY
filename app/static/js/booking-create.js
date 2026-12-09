@@ -53,7 +53,7 @@
                 : `Giá dự kiến: ${Number(result.estimatedPrice).toLocaleString('vi-VN')}đ. Giá chốt lúc bắt đầu thực hiện.`;
             if (submit && result.estimatedPrice == null) submit.disabled = true;
             message.textContent = result.slots.length
-                ? 'Giờ theo lịch làm, nghỉ phép và lịch đã giữ chỗ; đặt trước ít nhất 30 phút.'
+                ? 'Giờ theo lịch làm, nghỉ phép và lịch đã giữ chỗ; đặt trước ít nhất 60 phút.'
                 : 'Không còn giờ phù hợp. Vui lòng chọn ngày hoặc bác sĩ khác.';
         } catch (error) {
             if (current === version && error.name !== 'AbortError') {

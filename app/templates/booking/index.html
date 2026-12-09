@@ -33,20 +33,58 @@
 {% set selected_sort = selected_sort|default('newest', true) %}
 
 
-{% set counts = stats|default({}, true) %}
+{% set selected_group = selected_group|default('all') %}
+{% set cards = [
+    ('Tổng lịch hẹn', 'Tất cả lịch đã ghi nhận', total, 'bi-calendar2-check', '', 'all', ''),
+    ('Chờ xác nhận', 'Chưa đến giờ, không có yêu cầu chờ', active_counts.pending, 'bi-hourglass-split', 'is-pending', 'upcoming', 'PENDING'),
+    ('Lịch khám sắp tới', 'Chưa đến giờ, không có yêu cầu chờ', active_counts.confirmed, 'bi-patch-check', 'is-confirmed', 'upcoming', 'CONFIRMED'),
+    ('Đang tại phòng khám', 'Đã check-in hoặc đang khám', active_counts.processing, 'bi-clipboard2-pulse', 'is-checked', 'upcoming', 'PROCESSING')
+] %}
+{% macro status_display(a) %}
 
-{% set total_count = total|default(appointments|length) %}
+{% set policy = appointment_policies[a.appointmentID] %}
 
-{% set pending_count = counts.get('PENDING', 0) %}
+<div class="vm-booking-status-stack">
 
-{% set confirmed_count = counts.get('CONFIRMED', 0) %}
+    <span class="vm-booking-status
+        status-{{ a.status|lower|replace('_', '-') }}">
 
-{% set checked_count = counts.get('CHECKED_IN', 0) %}
+        {{ status_labels.get(a.status, a.status) }}
 
+    </span>
 
-{% set today_value = today|default(none) %}
+    {% if policy.needs_attention %}
 
-<section class="vm-booking-page">
+    <span class="vm-booking-attention-tag"
+          title="{{ policy.attention_reason }}">
+
+        <i class="bi bi-exclamation-circle"
+           aria-hidden="true"></i>
+
+        {{ policy.attention_label or 'Cần chú ý' }}
+
+    </span>
+
+    {% endif %}
+
+</div>
+
+{% endmacro %}
+
+{% macro pagination_url(target_page) -%}
+    {{- url_for(
+        'booking.my_appointments',
+        page=target_page,
+        q=keyword,
+        status=selected_status,
+        source=selected_source,
+        date=selected_date,
+        sort=selected_sort,
+        group=selected_group
+    ) -}}
+{%- endmacro %}
+
+<section class="vm-booking-page"{% if refresh_after_ms is not none %} data-refresh-after-ms="{{ refresh_after_ms }}"{% endif %}>
     <div class="page-container">
 
         <!-- PAGE HEADING -->
@@ -65,56 +103,63 @@
                 </p>
             </div>
 
-            <div class="vm-booking-heading-actions">
-                <a href="{{ url_for('booking.create_appointment') }}"
-                class="vm-booking-filter-submit">
-                    <i class="bi bi-calendar2-plus"></i>
-                    Đặt lịch khám
-                </a>
-            </div>
-
         </div>
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+
+                {% set alert_type = category
+                    if category in ['success', 'danger', 'warning', 'info']
+                    else 'danger' %}
+
+                <div class="vm-create-alert is-{{ alert_type }}"
+                    role="{{ 'alert' if alert_type == 'danger' else 'status' }}">
+
+                    <i class="bi {{
+                        'bi-check-circle' if alert_type == 'success'
+                        else 'bi-exclamation-circle' if alert_type == 'danger'
+                        else 'bi-info-circle'
+                    }}" aria-hidden="true"></i>
+
+                    <span class="vm-create-alert-message">
+                        {{ message }}
+                    </span>
+
+                    <button type="button"
+                            class="vm-create-alert-close"
+                            aria-label="Đóng thông báo"
+                            title="Đóng thông báo">
+
+                        <i class="bi bi-x-lg"
+                        aria-hidden="true"></i>
+
+                    </button>
+
+                </div>
+
+            {% endfor %}
+        {% endwith %}
 
         <!-- STATISTICS -->
         <div class="vm-booking-stats">
-
-            <div class="vm-booking-stat">
-                <div class="vm-booking-stat-icon">
-                    <i class="bi bi-calendar2-check"></i>
-                </div>
-
-                <strong>{{ total_count }}</strong>
-                <span>Tổng lịch hẹn</span>
-            </div>
-
-            <div class="vm-booking-stat">
-                <div class="vm-booking-stat-icon is-pending">
-                    <i class="bi bi-hourglass-split"></i>
-                </div>
-
-                <strong>{{ pending_count }}</strong>
-                <span>Chờ xác nhận</span>
-            </div>
-
-            <div class="vm-booking-stat">
-                <div class="vm-booking-stat-icon is-confirmed">
-                    <i class="bi bi-patch-check"></i>
-                </div>
-
-                <strong>{{ confirmed_count }}</strong>
-                <span>Đã xác nhận</span>
-            </div>
-
-            <div class="vm-booking-stat">
-                <div class="vm-booking-stat-icon is-checked">
-                    <i class="bi bi-clipboard2-pulse"></i>
-                </div>
-
-                <strong>{{ checked_count }}</strong>
-                <span>Đã check-in</span>
-            </div>
-
+            {% for title, description, count, icon, tone, group, status in cards %}
+            {% set active = selected_group == group and selected_status == status and not keyword and not selected_source and not selected_date %}
+            <a class="vm-booking-stat{% if active %} is-selected{% endif %}" href="{{ url_for('booking.my_appointments', group=group, status=status) }}"{% if active %} aria-current="true"{% endif %}>
+                <div class="vm-booking-stat-icon {{ tone }}"><i class="bi {{ icon }}" aria-hidden="true"></i></div>
+                <strong>{{ count }}</strong>
+                <span>{{ title }}</span>
+                <small>{{ description }}</small>
+            </a>
+            {% endfor %}
         </div>
+        {% if group_counts.attention %}
+        <a class="vm-booking-attention-banner" href="{{ url_for('booking.my_appointments', group='attention') }}">
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+            <div><strong>{{ group_counts.attention }} lịch hẹn cần chú ý</strong><span>Lịch đã đến hoặc quá giờ khám, hoặc có yêu cầu hủy, đổi lịch hay đề xuất đang chờ phản hồi.</span></div>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </a>
+        {% endif %}
 
         <!-- MAIN PANEL -->
         <div class="vm-booking-panel">
@@ -127,10 +172,17 @@
                         Tìm kiếm và theo dõi lịch khám
                         của các thú cưng.
                     </p>
+
+                    <p class="vm-booking-click-hint">
+                        <i class="bi bi-info-circle"
+                        aria-hidden="true"></i>
+
+                        Nhấp vào một lịch hẹn để xem thông tin chi tiết.
+                    </p>
                 </div>
 
                 <span class="vm-booking-count">
-                    {{ appointments|length }} kết quả
+                    {{ filtered_total }} kết quả
                 </span>
             </div>
 
@@ -139,6 +191,14 @@
                   method="GET"
                   action="{{ url_for('booking.my_appointments') }}">
 
+                <div class="vm-booking-filter">
+                    <label for="bookingGroup">Nhóm lịch</label>
+                    <select id="bookingGroup" name="group">
+                        {% for value, label in [('all','Tất cả lịch'),('attention','Cần chú ý'),('upcoming','Sắp tới / đang xử lý'),('history','Lịch sử')] %}
+                        <option value="{{ value }}"{% if selected_group == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
                 <div class="vm-booking-filter vm-booking-search">
                     <label for="bookingKeyword">
                         Tìm kiếm lịch hẹn
@@ -163,6 +223,7 @@
                             Tất cả trạng thái
                         </option>
 
+                        <option value="PROCESSING"{% if selected_status == 'PROCESSING' %} selected{% endif %}>Đang tại phòng khám</option>
                         {% for value, label in status_labels.items() %}
                         <option value="{{ value }}"
                             {% if selected_status == value %}
@@ -213,6 +274,7 @@
                     </label>
 
                     <select id="bookingSort" name="sort">
+                        <option value="upcoming"{% if selected_sort == 'upcoming' %} selected{% endif %}>Giờ khám tăng dần</option>
                         <option value="newest"
                             {% if selected_sort == 'newest' %}
                                 selected
@@ -255,38 +317,24 @@
             {% if appointments %}
 
                 <!-- GROUP APPOINTMENTS -->
-                {% set ns = namespace(upcoming=[], history=[]) %}
-
+                {% set ns = namespace(upcoming=[], attention=[], history=[]) %}
                 {% for a in appointments %}
-                    {% set is_history_status = a.status in [
-                        'COMPLETED', 'CANCELLED', 'NO_SHOW'
-                    ] %}
-
-                    {% set is_past_date = (
-                        today_value is not none
-                        and a.scheduledDate is not none
-                        and a.scheduledDate < today_value
-                    ) %}
-
-                    {% if is_history_status or is_past_date %}
-                        {% set ns.history = ns.history + [a] %}
-                    {% else %}
-                        {% set ns.upcoming = ns.upcoming + [a] %}
-                    {% endif %}
+                    {% set group = appointment_policies[a.appointmentID].group %}
+                    {% if group == 'attention' %}{% set ns.attention = ns.attention + [a] %}
+                    {% elif group == 'history' %}{% set ns.history = ns.history + [a] %}
+                    {% else %}{% set ns.upcoming = ns.upcoming + [a] %}{% endif %}
                 {% endfor %}
-
-                {% for group_name, group_items in [
-                    ('upcoming', ns.upcoming),
-                    ('history', ns.history)
-                ] %}
-
+                {% for group_name, group_items in [('attention', ns.attention), ('upcoming', ns.upcoming), ('history', ns.history)] %}
                     {% if group_items %}
 
-                    <div class="vm-booking-group">
+                    <div class="vm-booking-group vm-booking-group-{{ group_name }}">
 
                         <div class="vm-booking-group-heading">
                             <div>
-                                {% if group_name == 'upcoming' %}
+                                {% if group_name == 'attention' %}
+                                    <h3><i class="bi bi-exclamation-circle"></i> Lịch hẹn cần chú ý</h3>
+                                    <p>Lịch đã đến hoặc quá giờ khám, hoặc có yêu cầu hủy, đổi lịch hay đề xuất đang chờ phản hồi.</p>
+                                {% elif group_name == 'upcoming' %}
                                     <h3>
                                         <i class="bi bi-calendar-event"></i>
                                         Lịch sắp tới / đang xử lý
@@ -301,8 +349,7 @@
                                         Lịch sử lịch hẹn
                                     </h3>
                                     <p>
-                                        Các lịch đã kết thúc, đã hủy
-                                        hoặc có ngày khám đã qua.
+                                        Các lịch đã hoàn thành, đã hủy hoặc không đến.
                                     </p>
                                 {% endif %}
                             </div>
@@ -330,11 +377,24 @@
 
                                 <tbody>
                                     {% for a in group_items %}
-                                    <tr>
+
+                                    <tr class="vm-booking-clickable-row"
+                                        data-appointment-url="{{ url_for(
+                                            'booking.appointment_detail',
+                                            appointment_id=a.appointmentID
+                                        ) }}">
+
                                         <td>
-                                            <strong class="vm-booking-code">
+                                            <a class="vm-booking-code vm-booking-detail-link"
+                                            href="{{ url_for(
+                                                'booking.appointment_detail',
+                                                appointment_id=a.appointmentID
+                                            ) }}"
+                                            aria-label="Xem chi tiết lịch hẹn {{ a.appointmentCode }}">
+
                                                 {{ a.appointmentCode }}
-                                            </strong>
+
+                                            </a>
                                         </td>
 
                                         <td>
@@ -371,13 +431,7 @@
                                         </td>
 
                                         <td>
-                                            {% if a.service is defined and a.service %}
-                                                {{ a.service.name|default(
-                                                    a.service.serviceName|default('—')
-                                                ) }}
-                                            {% else %}
-                                                —
-                                            {% endif %}
+                                            {{ service_names.get(a.serviceID, '—') }}
                                         </td>
 
                                         <td>
@@ -393,9 +447,7 @@
                                         </td>
 
                                         <td>
-                                            <span class="vm-booking-status status-{{ a.status|lower|replace('_', '-') }}">
-                                                {{ status_labels.get(a.status, a.status) }}
-                                            </span>
+                                            {{ status_display(a) }}
                                         </td>
                                     </tr>
                                     {% endfor %}
@@ -407,16 +459,19 @@
                         <div class="vm-booking-mobile-list">
 
                             {% for a in group_items %}
-                            <article class="vm-booking-mobile-card">
+                                <a class="vm-booking-mobile-card vm-booking-clickable-card"
+                                href="{{ url_for(
+                                    'booking.appointment_detail',
+                                    appointment_id=a.appointmentID
+                                ) }}"
+                                aria-label="Xem chi tiết lịch hẹn {{ a.appointmentCode }}">
 
                                 <div class="vm-booking-mobile-top">
                                     <strong class="vm-booking-code">
                                         {{ a.appointmentCode }}
                                     </strong>
 
-                                    <span class="vm-booking-status status-{{ a.status|lower|replace('_', '-') }}">
-                                        {{ status_labels.get(a.status, a.status) }}
-                                    </span>
+                                    {{ status_display(a) }}
                                 </div>
 
                                 <div class="vm-booking-mobile-pet">
@@ -464,13 +519,7 @@
                                     <div>
                                         <span>Dịch vụ</span>
                                         <strong>
-                                            {% if a.service is defined and a.service %}
-                                                {{ a.service.name|default(
-                                                    a.service.serviceName|default('—')
-                                                ) }}
-                                            {% else %}
-                                                —
-                                            {% endif %}
+                                            {{ service_names.get(a.serviceID, '—') }}
                                         </strong>
                                     </div>
 
@@ -493,7 +542,12 @@
                                     </div>
 
                                 </div>
-                            </article>
+                                <div class="vm-booking-mobile-detail-hint">
+                                    <span>Xem chi tiết lịch hẹn</span>
+                                    <i class="bi bi-chevron-right"
+                                    aria-hidden="true"></i>
+                                </div>
+                            </a>
                             {% endfor %}
 
                         </div>
@@ -502,6 +556,123 @@
                     {% endif %}
 
                 {% endfor %}
+
+                <!-- APPOINTMENT PAGINATION -->
+
+                <div class="vm-booking-pagination">
+
+                    <div class="vm-booking-pagination-info">
+                        Hiển thị
+                        <strong>
+                            {{ page_start }}–{{ page_end }}
+                        </strong>
+                        trong
+                        <strong>{{ filtered_total }}</strong>
+                        lịch hẹn
+                    </div>
+
+                    {% if total_pages > 1 %}
+
+                    <nav class="vm-booking-pagination-links"
+                         aria-label="Phân trang lịch hẹn">
+
+                        <!-- Trang trước -->
+
+                        {% if has_prev %}
+
+                            <a class="vm-booking-page-link"
+                               href="{{ pagination_url(page - 1) }}"
+                               aria-label="Trang trước">
+
+                                <i class="bi bi-chevron-left"
+                                   aria-hidden="true"></i>
+
+                            </a>
+
+                        {% else %}
+
+                            <span class="vm-booking-page-link is-disabled"
+                                  aria-disabled="true"
+                                  aria-label="Không có trang trước">
+
+                                <i class="bi bi-chevron-left"
+                                   aria-hidden="true"></i>
+
+                            </span>
+
+                        {% endif %}
+
+
+                        <!-- Danh sách số trang -->
+
+                        {% for number in page_numbers %}
+
+                            {% if not loop.first
+                                  and number - loop.previtem > 1 %}
+
+                                <span class="vm-booking-page-ellipsis"
+                                      aria-hidden="true">
+                                    …
+                                </span>
+
+                            {% endif %}
+
+                            {% if number == page %}
+
+                                <span class="vm-booking-page-link is-current"
+                                      aria-current="page"
+                                      aria-label="Trang {{ number }}, trang hiện tại">
+
+                                    {{ number }}
+
+                                </span>
+
+                            {% else %}
+
+                                <a class="vm-booking-page-link"
+                                   href="{{ pagination_url(number) }}"
+                                   aria-label="Trang {{ number }}">
+
+                                    {{ number }}
+
+                                </a>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+
+                        <!-- Trang tiếp theo -->
+
+                        {% if has_next %}
+
+                            <a class="vm-booking-page-link"
+                               href="{{ pagination_url(page + 1) }}"
+                               aria-label="Trang tiếp theo">
+
+                                <i class="bi bi-chevron-right"
+                                   aria-hidden="true"></i>
+
+                            </a>
+
+                        {% else %}
+
+                            <span class="vm-booking-page-link is-disabled"
+                                  aria-disabled="true"
+                                  aria-label="Không có trang tiếp theo">
+
+                                <i class="bi bi-chevron-right"
+                                   aria-hidden="true"></i>
+
+                            </span>
+
+                        {% endif %}
+
+                    </nav>
+
+                    {% endif %}
+
+                </div>
 
             {% else %}
 
@@ -512,7 +683,7 @@
                         <i class="bi bi-calendar2-x"></i>
                     </div>
 
-                    {% if keyword or selected_status or selected_source or selected_date %}
+                    {% if keyword or selected_status or selected_source or selected_date or selected_group != 'all' %}
                         <h3>Không tìm thấy lịch hẹn</h3>
 
                         <p>
@@ -544,4 +715,18 @@
     </div>
 </section>
 
+{% endblock %}
+{% block page_scripts %}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/booking-alerts.js'
+) }}" defer></script>
+
+<script src="{{ url_for(
+    'static',
+    filename='js/booking-list.js'
+) }}" defer></script>
+
+<script src="{{ url_for('static', filename='js/booking-list-refresh.js') }}" defer></script>
 {% endblock %}
