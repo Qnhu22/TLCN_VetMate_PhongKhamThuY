@@ -1,4 +1,5 @@
 import os
+from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, request, url_for
@@ -12,12 +13,46 @@ from app.extensions import (
 )
 
 load_dotenv()
+
+
+def _quantity_text(value):
+    if value is None:
+        return None
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    if not number.is_finite():
+        return None
+    if number.is_zero():
+        return '0'
+    # Invalid form input can contain enormous exponents; never expand them.
+    if not -18 <= number.adjusted() <= 18:
+        return None
+    text = format(number, 'f')
+    return text.rstrip('0').rstrip('.') if '.' in text else text
+
+
+def format_quantity(value):
+    """6.000 -> 6; 6000 -> 6000; 6.500 -> 6,5 for readable text."""
+    text = _quantity_text(value)
+    return text.replace('.', ',') if text is not None else '—'
+
+
+def quantity_input(value):
+    """Keep HTML numeric attributes dot-decimal; preserve rejected form input."""
+    text = _quantity_text(value)
+    return text if text is not None else ('' if value is None else str(value))
+
+
 def create_app() -> Flask:
     """Khởi tạo ứng dụng VetMate."""
 
     load_dotenv()
 
     app = Flask(__name__)
+    app.add_template_filter(format_quantity, 'quantity')
+    app.add_template_filter(quantity_input, 'quantity_input')
 
     app.config["SECRET_KEY"] = os.getenv(
         "SECRET_KEY",

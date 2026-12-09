@@ -1,81 +1,731 @@
+
 <!DOCTYPE html>
 <html lang="vi" data-theme="default">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>{% block title %}Quản lý phòng khám | VetMate{% endblock %}</title>
+
     <script>
-        try { const t = localStorage.getItem('vetmate-theme'); if (['default','light','dark'].includes(t)) document.documentElement.dataset.theme = t; } catch (_) {}
+        try {
+            const t = localStorage.getItem('vetmate-theme');
+            if (['default', 'light', 'dark'].includes(t)) {
+                document.documentElement.dataset.theme = t;
+            }
+        } catch (_) {}
     </script>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/manager.css') }}">
+
     <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/manager.js') }}" defer></script>
+
     {% block head %}{% endblock %}
 </head>
+
 <body class="manager-body">
-<a class="manager-skip" href="#managerContent">Đến nội dung chính</a>
+
+<a class="manager-skip" href="#managerContent">
+    Đến nội dung chính
+</a>
+
 <div class="manager-shell">
-    <aside class="manager-rail" id="dashboardSidebar" aria-label="Điều hướng quản lý">
+
+    <!-- ==============================
+         SIDEBAR
+    =============================== -->
+
+    <aside class="manager-rail"
+           id="dashboardSidebar"
+           aria-label="Điều hướng quản lý">
+
+        <!-- Logo và nút điều khiển sidebar -->
+
         <div class="manager-brand-row">
-            <a class="manager-brand" href="{{ url_for('main.home') }}"><span class="manager-brand-mark" aria-hidden="true">V.</span><span class="manager-brand-name">VetMate<small>QUẢN LÝ PHÒNG KHÁM</small></span></a>
-            <button type="button" class="manager-button manager-button-secondary manager-rail-toggle" id="sidebarToggle" aria-controls="dashboardSidebar" aria-expanded="true" aria-label="Thu gọn thanh điều hướng" title="Thu gọn thanh điều hướng">☰</button>
-            <button type="button" class="manager-button manager-button-secondary manager-rail-close" id="sidebarClose" aria-controls="dashboardSidebar" aria-label="Đóng menu" title="Đóng menu">×</button>
+
+            <a class="manager-brand" href="{{ url_for('main.home') }}">
+                <span class="manager-brand-mark" aria-hidden="true">
+                    V.
+                </span>
+
+                <span class="manager-brand-name">
+                    VetMate
+                    <small>QUẢN LÝ PHÒNG KHÁM</small>
+                </span>
+            </a>
+
+            <button type="button"
+                    class="manager-button manager-button-secondary manager-rail-toggle"
+                    id="sidebarToggle"
+                    aria-controls="dashboardSidebar"
+                    aria-expanded="true"
+                    aria-label="Thu gọn thanh điều hướng"
+                    title="Thu gọn thanh điều hướng">
+                ☰
+            </button>
+
+            <button type="button"
+                    class="manager-button manager-button-secondary manager-rail-close"
+                    id="sidebarClose"
+                    aria-controls="dashboardSidebar"
+                    aria-label="Đóng menu"
+                    title="Đóng menu">
+                ×
+            </button>
+
         </div>
-        <p class="manager-nav-label">KHÔNG GIAN LÀM VIỆC</p>
-        <nav class="manager-nav">
-            {% set endpoint = request.endpoint or '' %}
-            {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('CLINIC_MANAGER') and current_user.has_permission('QLPK_DASHBOARD_VIEW') %}
-            <a href="{{ url_for('manager.dashboard') }}" {% if request.endpoint == 'manager.dashboard' %}aria-current="page"{% endif %} title="Tổng quan vận hành"><span class="manager-nav-icon" aria-hidden="true">◫</span><span class="manager-nav-text">Tổng quan vận hành</span></a>
-            {% endif %}
-            {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('CLINIC_MANAGER') %}
-            {% if current_user.has_permission('QLPK_STAFF_VIEW') %}
-            <a href="{{ url_for('manager.staff_list') }}" {% if endpoint in ['manager.staff_list','manager.staff_detail','manager.staff_edit','manager.staff_create','manager.veterinarians'] %}aria-current="page"{% endif %} title="Hồ sơ nhân sự"><span class="manager-nav-icon" aria-hidden="true">◉</span><span class="manager-nav-text">Hồ sơ nhân sự</span></a>
-            <a href="{{ url_for('manager.specialties') }}" {% if request.endpoint in ['manager.specialties','manager.specialty_edit'] %}aria-current="page"{% endif %} title="Chuyên môn"><span class="manager-nav-icon" aria-hidden="true">◇</span><span class="manager-nav-text">Chuyên môn</span></a>
-            {% elif current_user.has_permission('QLPK_STAFF_MANAGE') %}
-            <a href="{{ url_for('manager.staff_create') }}" {% if endpoint in ['manager.staff_create','manager.staff_edit'] %}aria-current="page"{% endif %} title="Hồ sơ nhân sự"><span class="manager-nav-icon" aria-hidden="true">◉</span><span class="manager-nav-text">Hồ sơ nhân sự</span></a>
-            <a href="{{ url_for('manager.specialty_edit') }}" {% if endpoint == 'manager.specialty_edit' %}aria-current="page"{% endif %} title="Thêm chuyên môn"><span class="manager-nav-icon" aria-hidden="true">◇</span><span class="manager-nav-text">Thêm chuyên môn</span></a>
-            {% endif %}
-            {% endif %}
-            {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('CLINIC_MANAGER') %}
-            {% set catalog_active = endpoint in ['manager.services','manager.service_categories','manager.category_edit','manager.service_edit','manager.service_detail','manager.prices','manager.service_prices'] %}
-            {% if current_user.has_permission('QLPK_SERVICE_VIEW') %}<a href="{{ url_for('manager.service_categories') }}" {% if catalog_active %}aria-current="page"{% endif %} title="Nhóm dịch vụ phòng khám"><span class="manager-nav-icon" aria-hidden="true">◫</span><span class="manager-nav-text">Nhóm dịch vụ phòng khám</span></a>{% elif current_user.has_permission('QLPK_PRICE_MANAGE') %}<a href="{{ url_for('manager.prices') }}" {% if catalog_active %}aria-current="page"{% endif %} title="Nhóm dịch vụ phòng khám"><span class="manager-nav-icon" aria-hidden="true">◫</span><span class="manager-nav-text">Nhóm dịch vụ phòng khám</span></a>{% elif current_user.has_permission('QLPK_SERVICE_MANAGE') %}<a href="{{ url_for('manager.category_edit') }}" {% if catalog_active %}aria-current="page"{% endif %} title="Nhóm dịch vụ phòng khám"><span class="manager-nav-icon" aria-hidden="true">◫</span><span class="manager-nav-text">Nhóm dịch vụ phòng khám</span></a>{% endif %}
-            {% endif %}
-            {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('CLINIC_MANAGER') %}
-            {% set schedule_active = endpoint in ['manager.schedules','manager.schedule_edit','manager.schedule_copy','manager.schedule_teams','manager.schedule_team_edit','manager.schedule_team_preview'] %}
-            {% if current_user.has_permission('QLPK_SCHEDULE_VIEW') %}<a href="{{ url_for('manager.schedules') }}" {% if schedule_active %}aria-current="page"{% endif %} title="Lịch bác sĩ"><span class="manager-nav-icon" aria-hidden="true">◷</span><span class="manager-nav-text">Lịch bác sĩ</span></a>{% elif current_user.has_permission('QLPK_SCHEDULE_MANAGE') %}<a href="{{ url_for('manager.schedule_edit') }}" {% if schedule_active %}aria-current="page"{% endif %} title="Lịch bác sĩ"><span class="manager-nav-icon" aria-hidden="true">◷</span><span class="manager-nav-text">Lịch bác sĩ</span></a>{% elif current_user.has_permission('QLPK_TEAM_MANAGE') %}<a href="{{ url_for('manager.schedule_teams') }}" {% if schedule_active %}aria-current="page"{% endif %} title="Lịch bác sĩ"><span class="manager-nav-icon" aria-hidden="true">◷</span><span class="manager-nav-text">Lịch bác sĩ</span></a>{% endif %}
-            {% endif %}
-            {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('CLINIC_MANAGER') %}
-            {% set inventory_active = endpoint.startswith('manager.inventory_') and not endpoint.startswith('manager.inventory_supplier') %}
-            {% if current_user.has_permission('QLPK_INVENTORY_VIEW') %}<a href="{{ url_for('manager.inventory_categories') }}" {% if inventory_active %}aria-current="page"{% endif %} title="Thuốc và sản phẩm"><span class="manager-nav-icon" aria-hidden="true">▣</span><span class="manager-nav-text">Thuốc và sản phẩm</span></a><a href="{{ url_for('manager.inventory_suppliers') }}" {% if endpoint.startswith('manager.inventory_supplier') %}aria-current="page"{% endif %} title="Nhà cung cấp"><span class="manager-nav-icon" aria-hidden="true">◉</span><span class="manager-nav-text">Nhà cung cấp</span></a>{% else %}{% if current_user.has_permission('QLPK_PRODUCT_MANAGE') %}<a href="{{ url_for('manager.inventory_product_edit') }}" {% if inventory_active %}aria-current="page"{% endif %} title="Thuốc và sản phẩm"><span class="manager-nav-icon" aria-hidden="true">▣</span><span class="manager-nav-text">Thuốc và sản phẩm</span></a>{% endif %}{% if current_user.has_permission('QLPK_SUPPLIER_MANAGE') %}<a href="{{ url_for('manager.inventory_supplier_edit') }}" {% if endpoint.startswith('manager.inventory_supplier') %}aria-current="page"{% endif %} title="Nhà cung cấp"><span class="manager-nav-icon" aria-hidden="true">◉</span><span class="manager-nav-text">Nhà cung cấp</span></a>{% endif %}{% endif %}
-            {% endif %}
-            {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('CLINIC_MANAGER') %}
-            {% if current_user.has_permission('QLPK_REPORT_VIEW') %}<a href="{{ url_for('manager.reports') }}" {% if endpoint in ['manager.reports','manager.report_detail'] %}aria-current="page"{% endif %} title="Báo cáo vận hành"><span class="manager-nav-icon" aria-hidden="true">▥</span><span class="manager-nav-text">Báo cáo vận hành</span></a>{% endif %}
-            {% if current_user.has_permission('QLPK_STOCK_VIEW') %}<a href="{{ url_for('manager.stock_index') }}" {% if endpoint.startswith('manager.stock_') %}aria-current="page"{% endif %} title="Kho và cấp phát"><span class="manager-nav-icon" aria-hidden="true">▤</span><span class="manager-nav-text">Kho và cấp phát</span></a>{% endif %}
-            {% if current_user.has_permission('QLPK_LEAVE_VIEW') %}<a href="{{ url_for('manager.leaves') }}" {% if endpoint in ['manager.leaves','manager.leave_detail','manager.emergency_leave_create','manager.leave_impacts'] %}aria-current="page"{% endif %} title="Đơn nghỉ phép"><span class="manager-nav-icon" aria-hidden="true">◷</span><span class="manager-nav-text">Đơn nghỉ phép</span></a>{% endif %}
-            {% if current_user.has_permission('QLPK_APPOINTMENT_VIEW') %}<a href="{{ url_for('manager.manager_appointments') }}" {% if endpoint in ['manager.manager_appointments','manager.manager_appointment_detail'] %}aria-current="page"{% endif %} title="Điều phối lịch hẹn"><span class="manager-nav-icon" aria-hidden="true">↔</span><span class="manager-nav-text">Điều phối lịch hẹn</span></a>{% endif %}
-            {% endif %}
-        </nav>
-        <div class="manager-account-section">
-            <p class="manager-nav-label" id="managerAccountLabel">TÀI KHOẢN</p>
-            <nav class="manager-nav" aria-labelledby="managerAccountLabel">
-                {% if current_user.is_authenticated %}<a href="{{ url_for('account.profile') }}" title="Hồ sơ của tôi"><span class="manager-nav-icon" aria-hidden="true">◎</span><span class="manager-nav-text">Hồ sơ của tôi</span></a>{% endif %}
-                <a href="{{ url_for('main.home') }}" title="Trang chủ VetMate"><span class="manager-nav-icon" aria-hidden="true">↗</span><span class="manager-nav-text">Trang chủ VetMate</span></a>
+
+        {% set endpoint = request.endpoint or '' %}
+
+        {% set is_manager = (
+            current_user.is_authenticated
+            and current_user.status == 'ACTIVE'
+            and current_user.has_role('CLINIC_MANAGER')
+        ) %}
+
+        {% if is_manager %}
+
+        <!-- ==============================
+             01. TỔNG QUAN
+        =============================== -->
+
+        {% if current_user.has_permission('QLPK_DASHBOARD_VIEW') %}
+
+        <div class="manager-nav-group">
+
+            <p class="manager-nav-label" id="managerOverviewLabel">
+                TỔNG QUAN
+            </p>
+
+            <nav class="manager-nav"
+                 aria-labelledby="managerOverviewLabel">
+
+                <a href="{{ url_for('manager.dashboard') }}"
+                   {% if endpoint == 'manager.dashboard' %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Tổng quan vận hành">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◫</span>
+                    <span class="manager-nav-text">Tổng quan vận hành</span>
+
+                </a>
+
             </nav>
+
         </div>
-        {% if current_user.is_authenticated %}
-        <div class="manager-identity"><span class="manager-avatar" aria-hidden="true">{{ current_user.fullName[:1] }}</span><div><strong>{{ current_user.fullName }}</strong><small>Tài khoản của bạn</small></div></div>
-        <form method="post" action="{{ url_for('manager.logout') }}"><input type="hidden" name="csrf_token" value="{{ manager_csrf_token() }}"><button class="manager-button manager-button-secondary manager-logout" type="submit" title="Đăng xuất" aria-label="Đăng xuất"><span class="manager-logout-label">Đăng xuất</span><span aria-hidden="true">↗</span></button></form>
+
         {% endif %}
+
+
+        <!-- ==============================
+             02. NHÂN SỰ & CHUYÊN MÔN
+        =============================== -->
+
+        {% if current_user.has_permission('QLPK_STAFF_VIEW')
+           or current_user.has_permission('QLPK_STAFF_MANAGE') %}
+
+        <div class="manager-nav-group">
+
+            <p class="manager-nav-label" id="managerStaffLabel">
+                NHÂN SỰ &amp; CHUYÊN MÔN
+            </p>
+
+            <nav class="manager-nav"
+                 aria-labelledby="managerStaffLabel">
+
+                {% if current_user.has_permission('QLPK_STAFF_VIEW') %}
+
+                <!-- Hồ sơ nhân sự -->
+
+                <a href="{{ url_for('manager.staff_list') }}"
+                   {% if endpoint in [
+                       'manager.staff_list',
+                       'manager.staff_detail',
+                       'manager.staff_edit',
+                       'manager.staff_create',
+                       'manager.veterinarians'
+                   ] %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Hồ sơ nhân sự">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◉</span>
+                    <span class="manager-nav-text">Hồ sơ nhân sự</span>
+
+                </a>
+
+                <!-- Chuyên môn -->
+
+                <a href="{{ url_for('manager.specialties') }}"
+                   {% if endpoint in [
+                       'manager.specialties',
+                       'manager.specialty_edit'
+                   ] %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Chuyên môn">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◇</span>
+                    <span class="manager-nav-text">Chuyên môn</span>
+
+                </a>
+
+                {% elif current_user.has_permission('QLPK_STAFF_MANAGE') %}
+
+                <a href="{{ url_for('manager.staff_create') }}"
+                   {% if endpoint in [
+                       'manager.staff_create',
+                       'manager.staff_edit'
+                   ] %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Hồ sơ nhân sự">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◉</span>
+                    <span class="manager-nav-text">Hồ sơ nhân sự</span>
+
+                </a>
+
+                <a href="{{ url_for('manager.specialty_edit') }}"
+                   {% if endpoint == 'manager.specialty_edit' %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Thêm chuyên môn">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◇</span>
+                    <span class="manager-nav-text">Thêm chuyên môn</span>
+
+                </a>
+
+                {% endif %}
+
+            </nav>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- ==============================
+             03. DỊCH VỤ PHÒNG KHÁM
+        =============================== -->
+
+        {% if current_user.has_permission('QLPK_SERVICE_VIEW')
+           or current_user.has_permission('QLPK_PRICE_MANAGE')
+           or current_user.has_permission('QLPK_SERVICE_MANAGE') %}
+
+        {% set catalog_active = endpoint in [
+            'manager.services',
+            'manager.service_categories',
+            'manager.category_edit',
+            'manager.service_edit',
+            'manager.service_detail',
+            'manager.prices',
+            'manager.service_prices'
+        ] %}
+
+        <div class="manager-nav-group">
+
+            <p class="manager-nav-label" id="managerServiceLabel">
+                DỊCH VỤ PHÒNG KHÁM
+            </p>
+
+            <nav class="manager-nav"
+                 aria-labelledby="managerServiceLabel">
+
+                {% if current_user.has_permission('QLPK_SERVICE_VIEW') %}
+
+                <a href="{{ url_for('manager.service_categories') }}"
+                   {% if catalog_active %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Nhóm dịch vụ phòng khám">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◫</span>
+                    <span class="manager-nav-text">
+                        Nhóm dịch vụ phòng khám
+                    </span>
+
+                </a>
+
+                {% elif current_user.has_permission('QLPK_PRICE_MANAGE') %}
+
+                <a href="{{ url_for('manager.prices') }}"
+                   {% if catalog_active %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Nhóm dịch vụ phòng khám">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◫</span>
+                    <span class="manager-nav-text">
+                        Nhóm dịch vụ phòng khám
+                    </span>
+
+                </a>
+
+                {% elif current_user.has_permission('QLPK_SERVICE_MANAGE') %}
+
+                <a href="{{ url_for('manager.category_edit') }}"
+                   {% if catalog_active %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Nhóm dịch vụ phòng khám">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◫</span>
+                    <span class="manager-nav-text">
+                        Nhóm dịch vụ phòng khám
+                    </span>
+
+                </a>
+
+                {% endif %}
+
+            </nav>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- ==============================
+             04. LỊCH LÀM & ĐIỀU PHỐI
+        =============================== -->
+
+        {% if current_user.has_permission('QLPK_SCHEDULE_VIEW')
+           or current_user.has_permission('QLPK_SCHEDULE_MANAGE')
+           or current_user.has_permission('QLPK_TEAM_MANAGE')
+           or current_user.has_permission('QLPK_LEAVE_VIEW')
+           or current_user.has_permission('QLPK_APPOINTMENT_VIEW') %}
+
+        {% set schedule_active = endpoint in [
+            'manager.schedules',
+            'manager.schedule_edit',
+            'manager.schedule_copy',
+            'manager.schedule_teams',
+            'manager.schedule_team_edit',
+            'manager.schedule_team_preview'
+        ] %}
+
+        <div class="manager-nav-group">
+
+            <p class="manager-nav-label" id="managerScheduleLabel">
+                LỊCH LÀM &amp; ĐIỀU PHỐI
+            </p>
+
+            <nav class="manager-nav"
+                 aria-labelledby="managerScheduleLabel">
+
+                <!-- Lịch bác sĩ -->
+
+                {% if current_user.has_permission('QLPK_SCHEDULE_VIEW') %}
+
+                <a href="{{ url_for('manager.schedules') }}"
+                   {% if schedule_active %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Lịch bác sĩ">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◷</span>
+                    <span class="manager-nav-text">Lịch bác sĩ</span>
+
+                </a>
+
+                {% elif current_user.has_permission('QLPK_SCHEDULE_MANAGE') %}
+
+                <a href="{{ url_for('manager.schedule_edit') }}"
+                   {% if schedule_active %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Lịch bác sĩ">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◷</span>
+                    <span class="manager-nav-text">Lịch bác sĩ</span>
+
+                </a>
+
+                {% elif current_user.has_permission('QLPK_TEAM_MANAGE') %}
+
+                <a href="{{ url_for('manager.schedule_teams') }}"
+                   {% if schedule_active %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Lịch bác sĩ">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◷</span>
+                    <span class="manager-nav-text">Lịch bác sĩ</span>
+
+                </a>
+
+                {% endif %}
+
+
+                <!-- Đơn nghỉ phép -->
+
+                {% if current_user.has_permission('QLPK_LEAVE_VIEW') %}
+
+                <a href="{{ url_for('manager.leaves') }}"
+                   {% if endpoint in [
+                       'manager.leaves',
+                       'manager.leave_detail',
+                       'manager.emergency_leave_create',
+                       'manager.leave_impacts'
+                   ] %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Đơn nghỉ phép">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◷</span>
+                    <span class="manager-nav-text">Đơn nghỉ phép</span>
+
+                </a>
+
+                {% endif %}
+
+
+                <!-- Điều phối lịch hẹn -->
+
+                {% if current_user.has_permission('QLPK_APPOINTMENT_VIEW') %}
+
+                <a href="{{ url_for('manager.manager_appointments') }}"
+                   {% if endpoint in [
+                       'manager.manager_appointments',
+                       'manager.manager_appointment_detail'
+                   ] %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Điều phối lịch hẹn">
+
+                    <span class="manager-nav-icon" aria-hidden="true">↔</span>
+                    <span class="manager-nav-text">Điều phối lịch hẹn</span>
+
+                </a>
+
+                {% endif %}
+
+            </nav>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- ==============================
+             05. THUỐC & QUẢN LÝ KHO
+        =============================== -->
+
+        {% if current_user.has_permission('QLPK_INVENTORY_VIEW')
+           or current_user.has_permission('QLPK_PRODUCT_MANAGE')
+           or current_user.has_permission('QLPK_SUPPLIER_MANAGE')
+           or current_user.has_permission('QLPK_STOCK_VIEW') %}
+
+        {% set inventory_active =
+            endpoint.startswith('manager.inventory_')
+            and not endpoint.startswith('manager.inventory_supplier')
+        %}
+
+        <div class="manager-nav-group">
+
+            <p class="manager-nav-label" id="managerInventoryLabel">
+                THUỐC &amp; QUẢN LÝ KHO
+            </p>
+
+            <nav class="manager-nav"
+                 aria-labelledby="managerInventoryLabel">
+
+                <!-- Thuốc và sản phẩm -->
+
+                {% if current_user.has_permission('QLPK_INVENTORY_VIEW') %}
+
+                <a href="{{ url_for('manager.inventory_categories') }}"
+                   {% if inventory_active %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Thuốc và sản phẩm">
+
+                    <span class="manager-nav-icon" aria-hidden="true">▣</span>
+                    <span class="manager-nav-text">Thuốc và sản phẩm</span>
+
+                </a>
+
+                {% elif current_user.has_permission('QLPK_PRODUCT_MANAGE') %}
+
+                <a href="{{ url_for('manager.inventory_product_edit') }}"
+                   {% if inventory_active %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Thuốc và sản phẩm">
+
+                    <span class="manager-nav-icon" aria-hidden="true">▣</span>
+                    <span class="manager-nav-text">Thuốc và sản phẩm</span>
+
+                </a>
+
+                {% endif %}
+
+
+                <!-- Nhà cung cấp -->
+
+                {% if current_user.has_permission('QLPK_INVENTORY_VIEW') %}
+
+                <a href="{{ url_for('manager.inventory_suppliers') }}"
+                   {% if endpoint.startswith('manager.inventory_supplier') %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Nhà cung cấp">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◉</span>
+                    <span class="manager-nav-text">Nhà cung cấp</span>
+
+                </a>
+
+                {% elif current_user.has_permission('QLPK_SUPPLIER_MANAGE') %}
+
+                <a href="{{ url_for('manager.inventory_supplier_edit') }}"
+                   {% if endpoint.startswith('manager.inventory_supplier') %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Nhà cung cấp">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◉</span>
+                    <span class="manager-nav-text">Nhà cung cấp</span>
+
+                </a>
+
+                {% endif %}
+
+
+                <!-- Kho và cấp phát -->
+
+                {% if current_user.has_permission('QLPK_STOCK_VIEW') %}
+
+                <a href="{{ url_for('manager.stock_index') }}"
+                   {% if endpoint.startswith('manager.stock_') %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Kho và cấp phát">
+
+                    <span class="manager-nav-icon" aria-hidden="true">▤</span>
+                    <span class="manager-nav-text">Kho và cấp phát</span>
+
+                </a>
+
+                {% endif %}
+
+            </nav>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- ==============================
+             06. BÁO CÁO & THỐNG KÊ
+        =============================== -->
+
+        {% if current_user.has_permission('QLPK_REPORT_VIEW') %}
+
+        <div class="manager-nav-group">
+
+            <p class="manager-nav-label" id="managerReportLabel">
+                BÁO CÁO &amp; THỐNG KÊ
+            </p>
+
+            <nav class="manager-nav"
+                 aria-labelledby="managerReportLabel">
+
+                <a href="{{ url_for('manager.reports') }}"
+                   {% if endpoint in [
+                       'manager.reports',
+                       'manager.report_detail'
+                   ] %}
+                   aria-current="page"
+                   {% endif %}
+                   title="Báo cáo vận hành">
+
+                    <span class="manager-nav-icon" aria-hidden="true">▥</span>
+                    <span class="manager-nav-text">Báo cáo vận hành</span>
+
+                </a>
+
+            </nav>
+
+        </div>
+
+        {% endif %}
+
+        {% endif %}
+
+
+        <!-- ==============================
+             07. TÀI KHOẢN
+        =============================== -->
+
+        <div class="manager-account-section manager-nav-group">
+
+            <p class="manager-nav-label" id="managerAccountLabel">
+                TÀI KHOẢN
+            </p>
+
+            <nav class="manager-nav"
+                 aria-labelledby="managerAccountLabel">
+
+                {% if current_user.is_authenticated %}
+
+                <a href="{{ url_for('account.profile') }}"
+                   title="Hồ sơ của tôi">
+
+                    <span class="manager-nav-icon" aria-hidden="true">◎</span>
+                    <span class="manager-nav-text">Hồ sơ của tôi</span>
+
+                </a>
+
+                {% endif %}
+
+                <a href="{{ url_for('main.home') }}"
+                   title="Trang chủ VetMate">
+
+                    <span class="manager-nav-icon" aria-hidden="true">↗</span>
+                    <span class="manager-nav-text">Trang chủ VetMate</span>
+
+                </a>
+
+            </nav>
+
+        </div>
+
+
+        <!-- ==============================
+             THÔNG TIN NGƯỜI DÙNG
+        =============================== -->
+
+        {% if current_user.is_authenticated %}
+
+        <div class="manager-identity">
+
+            <span class="manager-avatar" aria-hidden="true">
+                {{ current_user.fullName[:1] }}
+            </span>
+
+            <div>
+                <strong>{{ current_user.fullName }}</strong>
+                <small>Tài khoản của bạn</small>
+            </div>
+
+        </div>
+
+        <form method="post"
+              action="{{ url_for('manager.logout') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ manager_csrf_token() }}">
+
+            <button class="manager-button manager-button-secondary manager-logout"
+                    type="submit"
+                    title="Đăng xuất"
+                    aria-label="Đăng xuất">
+
+                <span class="manager-logout-label">Đăng xuất</span>
+                <span aria-hidden="true">↗</span>
+
+            </button>
+
+        </form>
+
+        {% endif %}
+
     </aside>
-    <div class="manager-overlay" id="dashboardOverlay" aria-hidden="true"></div>
-    <div class="manager-workspace">
-        <header class="manager-topbar"><div class="manager-topbar-heading"><button type="button" class="manager-button manager-button-secondary manager-mobile-open" id="sidebarOpen" aria-controls="dashboardSidebar" aria-expanded="false" aria-label="Mở menu" title="Mở menu">☰</button><div><span class="manager-eyebrow">VẬN HÀNH / {% block breadcrumb %}TỔNG QUAN{% endblock %}</span><p>Phòng khám thú y VetMate</p></div></div><button type="button" class="topbar-button manager-theme-toggle" id="themeToggle" title="Đổi giao diện" aria-label="Đổi giao diện">☾</button></header>
-        <main id="managerContent" class="manager-content" tabindex="-1">
-            {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div role="status" class="manager-notice manager-notice-{{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
-            {% block content %}{% endblock %}
-        </main>
+
+
+    <!-- ==============================
+         OVERLAY MOBILE
+    =============================== -->
+
+    <div class="manager-overlay"
+         id="dashboardOverlay"
+         aria-hidden="true">
     </div>
+
+
+    <!-- ==============================
+         WORKSPACE
+    =============================== -->
+
+    <div class="manager-workspace">
+
+        <!-- Topbar -->
+
+        <header class="manager-topbar">
+
+            <div class="manager-topbar-heading">
+
+                <button type="button"
+                        class="manager-button manager-button-secondary manager-mobile-open"
+                        id="sidebarOpen"
+                        aria-controls="dashboardSidebar"
+                        aria-expanded="false"
+                        aria-label="Mở menu"
+                        title="Mở menu">
+                    ☰
+                </button>
+
+                <div>
+
+                    <span class="manager-eyebrow">
+                        VẬN HÀNH /
+                        {% block breadcrumb %}
+                        TỔNG QUAN
+                        {% endblock %}
+                    </span>
+
+                    <p>Phòng khám thú y VetMate</p>
+
+                </div>
+
+            </div>
+
+            <button type="button"
+                    class="topbar-button manager-theme-toggle"
+                    id="themeToggle"
+                    title="Đổi giao diện"
+                    aria-label="Đổi giao diện">
+                ☾
+            </button>
+
+        </header>
+
+
+        <!-- Nội dung chính -->
+
+        <main id="managerContent"
+              class="manager-content"
+              tabindex="-1">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% for category, message in messages %}
+
+                <div role="status"
+                     class="manager-notice manager-notice-{{ category }}">
+
+                    {{ message }}
+
+                </div>
+
+                {% endfor %}
+
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+
+        </main>
+
+    </div>
+
 </div>
+
 </body>
 </html>
