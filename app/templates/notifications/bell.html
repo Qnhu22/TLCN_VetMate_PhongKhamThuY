@@ -1,0 +1,4 @@
+<div class="vmn" data-url="{{ url_for('notifications.index', view=notification_view) }}" data-read="{{ url_for('notifications.mark_read', view=notification_view) }}">
+<button type="button" class="vmn-bell" aria-label="Thông báo" aria-expanded="false">🔔 <span class="vmn-count" hidden></span></button>
+<section class="vmn-panel" hidden aria-label="Thông báo"><header><strong>Thông báo</strong><button type="button" data-all>Đọc tất cả</button></header><p data-message role="status"></p><div data-items></div><button type="button" data-more hidden>Xem thêm</button></section>
+</div>

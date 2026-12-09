@@ -6,6 +6,8 @@
       href="{{ url_for('static', filename='css/account.css') }}">
 <link rel="stylesheet"
       href="{{ url_for('static', filename='css/pets.css') }}">
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/pet-health.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -58,6 +60,8 @@
             </a>
         </div>
 
+        {% set health_active = false %}
+        {% include "pets/_health_nav.html" %}
         <div class="pet-detail-actions">
 
             <a

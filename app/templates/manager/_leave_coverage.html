@@ -1,7 +1,7 @@
 {% if coverage %}
 <fieldset class="manager-leave-coverage">
     <legend>Người thay thế cần bố trí ({{ coverage|length }})</legend>
-    
+
     {% for work_day,items in coverage|groupby('day.workDate') %}
     {% set missing = items|rejectattr('options')|list %}
     <details class="manager-coverage-day" {% if missing %}open{% endif %}>

@@ -1,0 +1,5 @@
+<div class="vmr-context"><strong>Lịch hiện tại</strong><p>{{ open_request.originalDate.strftime('%d/%m/%Y') }} · {{ open_request.originalStartTime.strftime('%H:%M') }} – {{ open_request.originalEndTime.strftime('%H:%M') }}</p><p>Bác sĩ: {{ proposal_info.original or "Chưa phân công" }}</p></div>
+<div class="vmr-context"><strong>Khung giờ đề xuất</strong><p>{{ open_request.proposedDate.strftime('%d/%m/%Y') }} · {{ open_request.proposedStartTime.strftime('%H:%M') }} – {{ open_request.proposedEndTime.strftime('%H:%M') }}</p><p>Bác sĩ: {{ proposal_info.proposed or "Không còn thông tin" }}</p></div>
+<p>Lý do: {{ open_request.reason }}</p><p>Hạn phản hồi: <time datetime="{{ open_request.expiresAt.isoformat() }}">{{ proposal_info.deadline }}</time></p>
+
+{% if open_request.requestType == 'RESCHEDULE' %}<p>Bác sĩ mong muốn: {{ proposal_info.proposed if open_request.proposedPreferredVeterinarianID else 'Phòng khám sắp xếp' }}</p><p>{% if open_request.holdUntil %}Khung giờ được giữ đến hạn phản hồi nếu yêu cầu còn hiệu lực.{% else %}Chưa giữ chỗ. Khung giờ cần được kiểm tra lại khi xử lý.{% endif %}</p>{% endif %}

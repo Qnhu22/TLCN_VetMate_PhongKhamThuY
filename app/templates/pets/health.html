@@ -1,0 +1,10 @@
+{% extends "layouts/public.html" %}
+{% from "pets/_health_records.html" import doctors, vaccinations, followups %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pets.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/pet-health.css') }}">{% endblock %}
+{% block content %}<section class="pets-page ph-page"><div class="page-container">
+<div class="pets-heading"><div><h1><i class="bi bi-heart-pulse"></i> Hồ sơ {{ pet.name }}</h1><p>Mã thú cưng: {{ pet.petCode }}</p></div><a class="pets-back-link" href="{{ url_for('pets.index') }}"><i class="bi bi-arrow-left"></i> Quay lại danh sách</a></div>
+{% set health_active = true %}{% include "pets/_health_nav.html" %}
+<p class="ph-muted">Chỉ hiển thị thông tin từ các ca khám đã hoàn tất.</p>
+<nav class="ph-stats" aria-label="Nội dung sức khỏe">{% for id,icon,label,count in [('history','clipboard2-pulse','Ca khám',visits|length),('vaccines','shield-plus','Tiêm phòng',vaccines|length),('follow','calendar-heart','Tái khám',follow|length)] %}<a href="#{{ id }}"><i class="bi bi-{{ icon }}"></i><strong>{{ count }}</strong><span>{{ label }}</span></a>{% endfor %}</nav>
+<section id="history" class="ph-section"><h2>Lịch sử khám</h2>{% for v in visits %}<article class="ph-card"><div class="ph-card-head"><h3>{{ v.visitDate.strftime('%d/%m/%Y') }} · {{ v.visitCode }}</h3><span class="ph-status">Hoàn tất</span></div><p>Lý do khám: {{ v.chiefComplaint }}</p><p>Kết luận: {{ v.finalDiagnosis or 'Chưa ghi nhận' }}</p>{{ doctors(v,names) }}<a class="ph-link" href="{{ url_for('pets.health_visit', pet_id=pet.petID, visit_id=v.visitID) }}">Xem chi tiết ca khám <i class="bi bi-arrow-right"></i></a></article>{% else %}<div class="ph-empty"><i class="bi bi-clipboard2-pulse"></i><h3>Chưa có lịch sử khám</h3><p>Thông tin sẽ xuất hiện sau khi bác sĩ hoàn tất bệnh án.</p></div>{% endfor %}</section>
+<section id="vaccines" class="ph-section"><h2>Tiêm phòng</h2>{{ vaccinations(vaccines,names) }}</section><section id="follow" class="ph-section"><h2>Đề nghị tái khám</h2>{{ followups(follow,names) }}</section></div></section>{% endblock %}
