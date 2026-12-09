@@ -7,12 +7,22 @@
 .manager-skip { position:absolute; top:-90px; left:20px; z-index:10; background:var(--surface); padding:12px; }
 .manager-skip:focus { top:10px; }
 .manager-shell { display:grid; grid-template-columns:255px minmax(0,1fr); min-height:100vh; }
-.manager-rail { display:flex; flex-direction:column; gap:24px; padding:32px 22px; background:var(--orchid-soft); border-right:1px solid var(--border); }
+.manager-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px 14px;
+    background: var(--orchid-soft);
+    border-right: 1px solid var(--border);
+}
 .manager-brand { display:flex; align-items:center; gap:12px; font-size:25px; font-weight:750; letter-spacing:-1px; }
 .manager-brand-mark { background:var(--dark-moss-green); color:#fff; width:47px; height:47px; border-radius:16px 16px 5px 16px; display:grid; place-items:center; }
 .manager-brand small { display:block; color:var(--text-secondary); font-size:9px; letter-spacing:1px; }
 .manager-nav-label,.manager-eyebrow { color:var(--text-secondary); font-size:10px; letter-spacing:1.5px; font-weight:700; }
-.manager-nav-label { margin:16px 0 -12px; }
+.manager-nav-label {
+    margin: 0 0 8px;
+    line-height: 1.5;
+}
 .manager-nav { display:grid; gap:8px; }
 .manager-account-section { border-top:1px solid var(--border); padding-top:16px; }
 .manager-account-section .manager-nav-label { margin:0 0 12px; }
@@ -123,6 +133,8 @@
 .manager-schedule-table td { min-width: 135px; vertical-align: top; }
 .manager-schedule-table .manager-button { margin-top: 8px; }
 .manager-schedule-note { display: block; margin: 6px 0; font-size: .8rem; }
+.manager-schedule-status[data-state="ON_LEAVE"],
+.manager-schedule-status[data-state="PARTIAL_LEAVE"] { color: var(--dashboard-danger, #b42338); }
 .manager-coverage-groups { display:grid; gap:12px; }
 .manager-coverage-day { border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
 .manager-coverage-day summary { cursor:pointer; font-weight:700; }
@@ -182,9 +194,111 @@
     .manager-rail-close,.manager-mobile-open { display:inline-flex; }
     .manager-body .manager-nav { grid-template-columns:1fr; }
     .manager-body .manager-nav a { font-size:13px; padding:12px 10px; gap:10px; }
-    .manager-body .manager-nav-label { display:block; }
-    .manager-body .manager-identity { display:flex; }
-    .manager-overlay { position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.4); }
-    .manager-overlay.is-visible { display:block; }
-    .manager-body.sidebar-open { overflow:hidden; }
+    
+
+/* =========================================
+   SIDEBAR NAVIGATION GROUPS
+========================================= */
+
+.manager-rail {
+    gap: 10px;
+    padding: 20px 12px;
+    overflow-y: auto;
+}
+
+/* Khung bao quanh từng nhóm */
+.manager-rail .manager-nav-group {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 6px;
+
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+
+    margin: 0;
+    padding: 10px;
+
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* Tiêu đề nhóm */
+.manager-rail .manager-nav-group .manager-nav-label {
+    display: block;
+    position: static;
+    flex-shrink: 0;
+
+    margin: 0;
+    padding: 2px 0 4px;
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+}
+
+/* Danh sách menu */
+.manager-rail .manager-nav-group .manager-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+/* Từng chức năng */
+.manager-rail .manager-nav-group .manager-nav a {
+    display: flex;
+    align-items: center;
+    position: relative;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    box-sizing: border-box;
+
+    margin: 0;
+    padding: 10px 8px;
+    gap: 10px;
+    border-radius: 8px;
+}
+
+/* Icon */
+.manager-rail .manager-nav-icon {
+    flex-shrink: 0;
+}
+
+/* Tên chức năng */
+.manager-rail .manager-nav-text {
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* Khi thu gọn sidebar */
+@media (min-width: 1025px) {
+    .manager-body.sidebar-collapsed .manager-rail {
+        padding: 16px 8px;
+    }
+
+    .manager-body.sidebar-collapsed .manager-nav-group {
+        padding: 4px;
+    }
+
+    .manager-body.sidebar-collapsed .manager-nav-label,
+    .manager-body.sidebar-collapsed .manager-nav-text {
+        display: none;
+    }
+
+    .manager-body.sidebar-collapsed .manager-nav-group .manager-nav a {
+        justify-content: center;
+        padding: 10px 4px;
+    }
+}
 }

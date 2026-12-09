@@ -9,10 +9,11 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from app.audit import record_event
 from app.booking.scheduling import LOCAL_TZ, lock_booking_day
 from app.extensions import db
+from app.leave_rules import approved_leave_windows, leave_overlaps_windows, schedule_display_status
 from app.manager.queries import table_ready, audit_ready
 from app.manager.staff_service import lock_management, today
 from app.models import (Appointment, ClinicStaff, DiagnosticOrder, MedicalVisit,
-                        Service, ServiceCategory, ServiceSpecialty, Specialty, StaffLeave, StaffLeaveDay, Role, User,
+                        Service, ServiceCategory, ServiceSpecialty, Specialty, StaffLeave, Role, User,
                         Veterinarian, VeterinarianSpecialty, VisitVeterinarian, WorkingSchedule)
 from app.models.schedule_team import ScheduleTeam, ScheduleTeamRule
 
@@ -421,37 +422,6 @@ def apply_preview(token):
         write_schedule(values, row)
     db.session.commit()
     return len(proposals)
-
-
-def approved_leave_windows(staff_ids, first, last):
-    """Bulk equivalent of staff_on_leave, including its conservative legacy fallback."""
-    from app.booking.leave_policy import aware
-    if not staff_ids:
-        return {}
-    start = datetime.combine(first, time.min, LOCAL_TZ).astimezone(timezone.utc)
-    end = datetime.combine(last + timedelta(days=1), time.min, LOCAL_TZ).astimezone(timezone.utc)
-    query = db.select(StaffLeave.staffID, StaffLeave.startAt, StaffLeave.endAt, StaffLeave.policyVersion,
-        StaffLeaveDay.startAt, StaffLeaveDay.endAt).outerjoin(StaffLeaveDay, StaffLeaveDay.leaveID == StaffLeave.leaveID)
-    query = query.where(StaffLeave.staffID.in_(set(staff_ids)), StaffLeave.status == 'APPROVED',
-        db.or_(db.and_(StaffLeave.startAt < end, StaffLeave.endAt > start),
-               db.and_(StaffLeaveDay.startAt < end, StaffLeaveDay.endAt > start)))
-    windows = {}
-    for staff_id, parent_start, parent_end, policy, saved_start, saved_end in db.session.execute(query):
-        spans = windows.setdefault(staff_id, set())
-        if saved_start is not None:
-            spans.add((aware(saved_start), aware(saved_end)))
-        if policy == 0 or saved_start is None:
-            spans.add((aware(parent_start), aware(parent_end)))
-    return windows
-
-
-def leave_overlaps_windows(staff_id, day, values, windows):
-    for start_key, end_key in ((TIME_KEYS[0], TIME_KEYS[1]), (TIME_KEYS[2], TIME_KEYS[3])):
-        start = datetime.combine(day, values[start_key], LOCAL_TZ).astimezone(timezone.utc)
-        end = datetime.combine(day, values[end_key], LOCAL_TZ).astimezone(timezone.utc)
-        if any(a < end and b > start for a, b in windows.get(staff_id, ())):
-            return True
-    return False
 
 
 def coverage(days, schedules):
