@@ -39,7 +39,7 @@ def ready():
 
 def require_schema():
     catalog_schema(write=True)
-    if not ready():abort(503,description='Chưa có lô/sổ/phiếu/kiểm kê. Chạy QLPK_inventory_stock.sql trước khi thao tác kho.')
+    if not ready():abort(503,description='Chưa có lô/sổ/phiếu/kiểm kê. Chạy database/migrations/QLPK_14_inventory_stock.sql trước khi thao tác kho.')
 
 
 def prescription_mutation_allowed(rx_id,action):

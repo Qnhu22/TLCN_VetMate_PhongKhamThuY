@@ -1,0 +1,4 @@
+{% extends base_layout %}
+{% block title %}Tiếp nhận cấp cứu | VetMate{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/emergency.css') }}">{% endblock %}
+{% block content %}<div class="emergency-page">{% block emergency_content %}{% endblock %}</div>{% endblock %}

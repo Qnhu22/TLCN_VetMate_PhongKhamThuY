@@ -65,6 +65,9 @@ def create_online(owner, user_id, form):
         endTime=end.time(), reason=reason, ownerNote=note or None, status="PENDING", createdByUserID=user_id)
     db.session.add(row)
     db.session.flush()
+    if form.get("followUpID"):
+        from app.booking.follow_ups import attach
+        attach(form.get("followUpID"), row, owner_id=owner.ownerID)
     saved = row.appointmentID
     db.session.commit()
     return saved

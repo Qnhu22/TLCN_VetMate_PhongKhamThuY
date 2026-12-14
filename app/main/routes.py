@@ -1,10 +1,29 @@
-from flask import render_template, request, abort
+from datetime import time
+from urllib.parse import quote
+
+from flask import current_app, render_template, request, abort
 from app.extensions import db
 from app.models import Service, ServiceCategory, Veterinarian, ClinicStaff, User, Role, Specialty, VeterinarianSpecialty
 from app.service_catalog import service_option
 from app import pricing
 
 from app.main import main_bp
+
+
+@main_bp.app_context_processor
+def public_clinic_details():
+    """Contact details shared by public pages/footer; no database access."""
+    from app.booking.appointment_request_policy import WORK_SESSIONS
+    sessions = current_app.config.get("CLINIC_WORK_SESSIONS", WORK_SESSIONS)
+    hours = [dict(label="Buổi sáng" if time.fromisoformat(str(begin)).hour < 12 else "Buổi chiều",
+        start=time.fromisoformat(str(begin)).strftime("%H:%M"),
+        end=time.fromisoformat(str(end)).strftime("%H:%M")) for begin, end in sessions]
+    place = "Trường Đại học Công nghệ Kỹ thuật Thành phố Hồ Chí Minh, 01 Võ Văn Ngân, Thủ Đức, Hồ Chí Minh"
+    return dict(public_clinic=dict(name="VetMate Veterinary Clinic", email="contact.vetmate@gmail.com",
+        address="01 Võ Văn Ngân, phường Thủ Đức, TP. Hồ Chí Minh",
+        landmark="Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh", hours=hours,
+        maps_url="https://www.google.com/maps/search/?api=1&query=" + quote(place, safe=""),
+        maps_embed="https://maps.google.com/maps?q=" + quote(place, safe="") + "&output=embed"))
 
 
 @main_bp.get("/")

@@ -9,6 +9,8 @@ class Pet(db.Model):
     __tablename__ = "pets"
 
     __table_args__ = (
+        db.CheckConstraint('"isTemporary" OR ("ownerID" IS NOT NULL AND "speciesID" IS NOT NULL)', name="ckPetsCompleteIdentity"),
+        db.CheckConstraint('"breedID" IS NULL OR "speciesID" IS NOT NULL', name="ckPetsBreedNeedsSpecies"),
         db.ForeignKeyConstraint(
             ["breedID", "speciesID"],
             [
@@ -34,7 +36,7 @@ class Pet(db.Model):
             "medical.ownerProfiles.ownerID",
             ondelete="RESTRICT",
         ),
-        nullable=False,
+        nullable=True,
     )
 
     speciesID = db.Column(
@@ -44,7 +46,7 @@ class Pet(db.Model):
             "medical.species.speciesID",
             ondelete="RESTRICT",
         ),
-        nullable=False,
+        nullable=True,
     )
 
     breedID = db.Column(
@@ -52,6 +54,10 @@ class Pet(db.Model):
         db.BigInteger,
         nullable=True,
     )
+
+    isTemporary = db.Column(db.Boolean, nullable=False, server_default=db.false())
+    temporaryContactName = db.Column(db.String(150))
+    temporaryContactPhone = db.Column(db.String(30))
 
     name = db.Column(
         "name",

@@ -18,9 +18,11 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/manager.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
 
     <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/manager.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/notifications.js') }}" defer></script>
 
     {% block head %}{% endblock %}
 </head>
@@ -687,6 +689,9 @@
 
             </div>
 
+            <div class="manager-topbar-actions">
+            {% set notification_view = "manager" %}
+            {% include "notifications/bell.html" %}
             <button type="button"
                     class="topbar-button manager-theme-toggle"
                     id="themeToggle"
@@ -694,6 +699,21 @@
                     aria-label="Đổi giao diện">
                 ☾
             </button>
+            {% set header_avatar_path = current_user.avatarUrl or 'images/avatars/avatar-default.webp' %}
+            <div class="topbar-profile">
+                <button type="button" class="profile-trigger" id="profileTrigger"
+                        aria-expanded="false" aria-controls="profileDropdown" aria-label="Mở menu tài khoản">
+                    <img src="{{ url_for('static', filename=header_avatar_path) }}"
+                         alt="Avatar của {{ current_user.fullName }}" class="profile-avatar">
+                    <span class="profile-info"><strong>{{ current_user.fullName }}</strong><small>Quản lý phòng khám</small></span>
+                    <span class="profile-chevron" aria-hidden="true">▾</span>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown" hidden>
+                    <a class="profile-dropdown-item" href="{{ url_for('account.profile') }}">Hồ sơ của tôi</a>
+                    <a class="profile-dropdown-item" href="{{ url_for('main.home') }}">Trang chủ VetMate</a>
+                </div>
+            </div>
+            </div>
 
         </header>
 

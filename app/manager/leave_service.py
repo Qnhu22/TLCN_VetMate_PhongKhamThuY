@@ -32,9 +32,9 @@ def require_schema(write=False):
     for model in (StaffLeave, LeaveImpact, WorkingSchedule, Appointment, QueueEntry,
                   MedicalVisit, VisitVeterinarian, DiagnosticOrder, Veterinarian):
         if not table_ready(model.__table__, model.__table__.columns.keys()):
-            abort(503, description="Thiếu cấu trúc nghỉ/tác động/ca khám. Kiểm tra SQL nền 07/10/11 và QLPK_leave_impacts.sql.")
+            abort(503, description="Thiếu cấu trúc nghỉ/tác động/ca khám. Kiểm tra SQL nền 07/10/11 và database/migrations/QLPK_10_leave_impacts.sql.")
     if write and not audit_ready():
-        abort(503, description="Thiếu audit dùng chung. Chạy QLPK_shared_audit.sql.")
+        abort(503, description="Thiếu audit dùng chung. Chạy database/migrations/QLPK_02_shared_audit.sql.")
 
 
 def token(row):
@@ -102,6 +102,7 @@ def record_impact(leave, item):
     item_id = getattr(item, key)
     row = db.session.scalar(db.select(LeaveImpact).where(LeaveImpact.leaveID == leave.leaveID,
                                                       getattr(LeaveImpact,key) == item_id))
+    opened = row is None or row.status == "RESOLVED"
     if row is None:
         row = LeaveImpact(leaveID=leave.leaveID, impactType="APPOINTMENT" if is_appointment else "EMERGENCY_LEAD", **{key:item_id}, status="OPEN")
         db.session.add(row)
@@ -112,6 +113,9 @@ def record_impact(leave, item):
         row.status, row.resolvedAt, row.resolutionNote = "OPEN", None, None
         record_event("UPDATE", "LEAVE_IMPACT", row.impactID, actor_role="CLINIC_MANAGER",
                      before={"status":"RESOLVED"},after={"status":"OPEN"})
+    if opened:
+        from app.notifications.services import leave_impact_opened
+        leave_impact_opened(row)
     return row
 
 
@@ -181,6 +185,8 @@ def review_leave(leave_id, form):
     record_event("APPROVE" if action=="APPROVED" else "REJECT", "STAFF_LEAVE", leave.leaveID,
         actor_role="CLINIC_MANAGER", before=before, after={"status":action,"reviewedByStaffID":leave.reviewedByStaffID,
                                                           "reviewedAt":leave.reviewedAt},reason=note or None)
+    from app.notifications.services import leave_reviewed
+    leave_reviewed(leave)
     db.session.commit()
 
 
@@ -239,6 +245,8 @@ def emergency_leave(form,save=False):
         record_event('APPROVE','STAFF_LEAVE',row.leaveID,actor_role='CLINIC_MANAGER',after={
             'status':'APPROVED','leaveType':'EMERGENCY','recordedByStaffID':row.recordedByStaffID,
             'reviewedByStaffID':row.reviewedByStaffID,'reviewedAt':row.reviewedAt,'startAt':row.startAt,'endAt':row.endAt})
+        from app.notifications.services import leave_reviewed
+        leave_reviewed(row)
         db.session.commit()
         return row
     return row,proposed,requirements(row,appointments,schedules,[SimpleNamespace(**p) for p in proposed])
@@ -408,5 +416,7 @@ def coordinate(appointment_id, form, action):
         actor_role="CLINIC_MANAGER",before=before,after=appointment_snapshot(row),reason=reason)
     db.session.flush()
     refresh_appointment_impacts(row,"CLINIC_MANAGER",g.manager_staff.staffID)
+    from app.notifications.services import appointment_coordinated
+    appointment_coordinated(row, before["veterinarianID"])
     db.session.commit()
     return row

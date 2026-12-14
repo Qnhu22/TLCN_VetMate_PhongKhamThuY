@@ -168,6 +168,9 @@ def create_app() -> Flask:
     app.register_blueprint(notifications_bp)
     app.register_blueprint(manager_bp)
 
+    from app.notifications.reminders import vaccination_reminders
+    app.cli.add_command(vaccination_reminders)
+
     from app.inventory.stock import prescription_mutation_allowed
     app.config['VET_PRESCRIPTION_MUTATION_CHECK']=prescription_mutation_allowed
 

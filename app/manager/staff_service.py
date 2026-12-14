@@ -37,9 +37,9 @@ def lock_management():
 def require_schema(write=False):
     for model in (Veterinarian, Specialty, VeterinarianSpecialty):
         if not table_ready(model.__table__, model.__table__.columns.keys()):
-            abort(503, description="Thiếu cấu trúc nhân sự/chuyên môn. Kiểm tra 07_clinic.sql.")
+            abort(503, description="Thiếu cấu trúc nhân sự/chuyên môn. Kiểm tra database/schema/07_clinic.sql.")
     if write and not audit_ready():
-        abort(503, description="Chưa có nhật ký dùng chung. Chạy QLPK_shared_audit.sql trước khi ghi hồ sơ.")
+        abort(503, description="Chưa có nhật ký dùng chung. Chạy database/migrations/QLPK_02_shared_audit.sql trước khi ghi hồ sơ.")
 
 
 def profile(staff_id, lock=False):
@@ -188,8 +188,8 @@ def impact(vet_ids):
         return {"appointments": [], "visits": [], "schedules": []}
     for model in (Appointment, MedicalVisit, VisitVeterinarian, WorkingSchedule):
         if not table_ready(model.__table__, model.__table__.columns.keys()):
-            script = "06_booking.sql / 09_booking_workflow.sql" if model is Appointment else (
-                "07_clinic.sql" if model is WorkingSchedule else "10_medical_visits.sql")
+            script = "database/schema/06_booking.sql / database/migrations/09_booking_workflow.sql" if model is Appointment else (
+                "database/schema/07_clinic.sql" if model is WorkingSchedule else "database/schema/10_medical_visits.sql")
             abort(503, description=f"Thiếu nguồn kiểm tra tác động lịch/ca khám. Kiểm tra {script}; chưa thể thay đổi năng lực an toàn.")
     appointments = db.session.execute(db.select(Appointment.appointmentCode, Appointment.scheduledDate, Appointment.status)
         .where(Appointment.veterinarianID.in_(vet_ids), Appointment.status.in_(LIVE_STATUSES),
