@@ -1,4 +1,4 @@
-"""Mappings for database/11_medical_diagnostics.sql."""
+"""Mappings for database/schema/11_medical_diagnostics.sql."""
 from app.extensions import db
 
 

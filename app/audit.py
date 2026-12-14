@@ -17,6 +17,7 @@ from app.models.clinic import ClinicStaff
 
 # Entity determines the module and safe fields. Extend deliberately per workflow.
 ENTITY_RULES = {
+    "PET": ("MEDICAL", {"ownerID", "speciesID", "isTemporary", "linkedPetID"}),
     "PRODUCT_BATCH": ("INVENTORY", {"status"}),
     "PRODUCT_CATEGORY": ("INVENTORY", {"name", "isActive", "descriptionChanged"}),
     "MEDICINE_PROFILE": ("INVENTORY", {"activeIngredient", "strength", "dosageForm", "requiresPrescription"}),
@@ -40,7 +41,7 @@ ENTITY_RULES = {
     "STAFF_LEAVE": ("SCHEDULE", {"status", "leaveType", "startAt", "endAt", "reviewedByStaffID", "reviewedAt", "recordedByStaffID"}),
     "WORKING_SCHEDULE": ("SCHEDULE", {"workDate", "veterinarianID", "status", "isEmergencyLead",
                                     "morningStartTime", "morningEndTime", "afternoonStartTime", "afternoonEndTime", "noteChanged"}),
-    "APPOINTMENT": ("BOOKING", {"status", "scheduledDate", "startTime", "endTime", "veterinarianID"}),
+    "APPOINTMENT": ("BOOKING", {"status", "scheduledDate", "startTime", "endTime", "veterinarianID", "serviceID", "appointmentType", "priority"}),
     "MEDICAL_VISIT": ("MEDICAL", {"status", "startedAt", "completedAt"}),
     "PRESCRIPTION": ("MEDICAL", {"status"}),
     "PRODUCT": ("INVENTORY", {"productCode", "name", "categoryID", "status", "salePrice", "minimumStock", "unit", "isSellable", "descriptionChanged"}),

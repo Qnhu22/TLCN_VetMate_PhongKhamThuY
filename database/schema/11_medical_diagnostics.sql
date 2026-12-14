@@ -1,4 +1,4 @@
--- đã chạy 
+-- đã chạy
 --Điều kiện: 01..10, đặc biệt clinic.services và medical.medicalVisits.
 -- Xét nghiệm/chẩn đoán nhập thủ công, không tích hợp thiết bị.
 BEGIN;

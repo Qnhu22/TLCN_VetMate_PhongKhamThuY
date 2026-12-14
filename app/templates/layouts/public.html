@@ -2,11 +2,14 @@
 
 
 {% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
+
 <link
     rel="stylesheet"
     href="{{ url_for('static', filename='css/public.css') }}"
 >
 
+<link rel="stylesheet" href="{{ url_for('static', filename='css/public-pages.css') }}">
 {% block page_styles %}{% endblock %}
 {% endblock %}
 
@@ -31,48 +34,6 @@
 
 
         <div class="utility-actions">
-
-            <!-- Search -->
-            <div class="utility-search">
-                <button
-                    id="searchToggle"
-                    class="utility-icon-button"
-                    type="button"
-                    aria-label="Tìm kiếm"
-                    aria-expanded="false"
-                    aria-controls="siteSearch"
-                >
-                    <i class="bi bi-search"></i>
-                </button>
-
-                <form
-                    id="siteSearch"
-                    class="site-search"
-                    role="search"
-                >
-                    <label
-                        for="siteSearchInput"
-                        class="visually-hidden"
-                    >
-                        Tìm kiếm trên VetMate
-                    </label>
-
-                    <input
-                        id="siteSearchInput"
-                        type="search"
-                        placeholder="Tìm kiếm..."
-                        autocomplete="off"
-                    >
-
-                    <button
-                        type="submit"
-                        aria-label="Thực hiện tìm kiếm"
-                    >
-                        <i class="bi bi-arrow-right"></i>
-                    </button>
-                </form>
-            </div>
-
 
             <!-- Theme -->
             <div class="theme-picker">
@@ -143,24 +104,11 @@
             </div>
 
 
-            <!-- Language -->
-            <button
-                class="utility-language"
-                type="button"
-                aria-label="Chọn ngôn ngữ"
-            >
-                <i class="bi bi-globe2"></i>
-
-                <span>
-                    Tiếng Việt
-                </span>
-            </button>
-
-
             <!-- Account -->
             
             {% if current_user.is_authenticated %}
 
+{% if current_user.status == "ACTIVE" and current_user.has_role("PET_OWNER") %}{% set notification_view = "owner" %}{% include "notifications/bell.html" %}{% endif %}
                 <div class="utility-account utility-account-authenticated">
 
                     <div class="account-dropdown">
@@ -398,40 +346,13 @@
             aria-label="Điều hướng chính"
         >
 
-            <a
-                href="{{ url_for('main.home') }}"
-                class="nav-link"
-            >
-                Trang chủ
-            </a>
-
-            <a
-                href="#services"
-                class="nav-link"
-            >
-                Dịch vụ
-            </a>
-
-            <a
-                href="#"
-                class="nav-link"
-            >
-                Bác sĩ
-            </a>
-
-            <a
-                href="#"
-                class="nav-link"
-            >
-                Giới thiệu
-            </a>
-
-            <a
-                href="#"
-                class="nav-link"
-            >
-                Liên hệ
-            </a>
+            {% set links = [('main.home','Trang chủ'),('main.services','Dịch vụ'),('main.doctors','Bác sĩ'),('main.about','Giới thiệu'),('main.contact','Liên hệ')] %}
+            {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('PET_OWNER') %}
+                {% set links = links[:3] + [('pets.index','Thú cưng'),('booking.my_appointments','Lịch hẹn')] + links[3:] %}
+            {% endif %}
+            {% for endpoint, label in links %}
+            <a href="{{ url_for(endpoint) }}" class="nav-link{% if request.endpoint == endpoint or (endpoint == 'pets.index' and request.blueprint == 'pets') or (endpoint == 'booking.my_appointments' and request.blueprint == 'booking') %} vm-current{% endif %}">{{ label }}</a>
+            {% endfor %}
 
             <a
                 href="{{ url_for('booking.create_appointment') }}"
@@ -498,15 +419,15 @@
                     Trang chủ
                 </a>
 
-                <a href="#services">
+                <a href="{{ url_for('main.services') }}">
                     Dịch vụ
                 </a>
 
-                <a href="#">
+                <a href="{{ url_for('main.doctors') }}">
                     Bác sĩ
                 </a>
 
-                <a href="#">
+                <a href="{{ url_for('main.about') }}">
                     Giới thiệu
                 </a>
             </nav>
@@ -527,15 +448,7 @@
                     Đặt lịch
                 </a>
 
-                <a href="#">
-                    Câu hỏi thường gặp
-                </a>
-
-                <a href="#">
-                    Chính sách sử dụng
-                </a>
-
-                <a href="#">
+                <a href="{{ url_for('main.contact') }}">
                     Liên hệ
                 </a>
             </nav>
@@ -554,74 +467,25 @@
                     <i class="bi bi-geo-alt"></i>
 
                     <span>
-                        Địa chỉ phòng khám sẽ được cập nhật
+                        {{ public_clinic.address }}
                     </span>
                 </li>
 
                 <li>
                     <i class="bi bi-envelope"></i>
 
-                    <a href="mailto:contact@vetmate.vn">
-                        contact@vetmate.vn
-                    </a>
+                    <a href="mailto:{{ public_clinic.email }}">{{ public_clinic.email }}</a>
                 </li>
 
                 <li>
-                    <i class="bi bi-telephone"></i>
+                    <i class="bi bi-clock"></i>
 
-                    <a href="tel:+84000000000">
-                        0000 000 000
-                    </a>
+                    <span>{% for session in public_clinic.hours %}{{ session.start }}–{{ session.end }}{{ ' · ' if not loop.last else '' }}{% endfor %}</span>
                 </li>
 
             </ul>
 
         </div>
-
-    </div>
-
-
-    <div class="page-container footer-newsletter">
-
-        <div>
-            <span class="footer-eyebrow">
-                Theo dõi VetMate
-            </span>
-
-            <h3>
-                Nhận thông tin chăm sóc thú cưng
-            </h3>
-
-            <p>
-                Cập nhật tin tức, dịch vụ và các nội dung
-                hữu ích từ VetMate.
-            </p>
-        </div>
-
-
-        <form
-            class="footer-subscribe"
-            action="#"
-            method="post"
-        >
-            <label
-                for="footerEmail"
-                class="visually-hidden"
-            >
-                Email nhận thông tin
-            </label>
-
-            <input
-                id="footerEmail"
-                type="email"
-                name="email"
-                placeholder="Email của bạn"
-            >
-
-            <button type="submit">
-                Đăng ký
-            </button>
-        </form>
 
     </div>
 
@@ -633,53 +497,21 @@
         </p>
 
 
-        <div class="footer-social">
-
-            <span>
-                Follow us
-            </span>
-
-            <a
-                href="#"
-                aria-label="Facebook"
-            >
-                <i class="bi bi-facebook"></i>
-            </a>
-
-            <a
-                href="#"
-                aria-label="Instagram"
-            >
-                <i class="bi bi-instagram"></i>
-            </a>
-
-            <a
-                href="#"
-                aria-label="TikTok"
-            >
-                <i class="bi bi-tiktok"></i>
-            </a>
-
-            <a
-                href="#"
-                aria-label="YouTube"
-            >
-                <i class="bi bi-youtube"></i>
-            </a>
-
-        </div>
-
     </div>
 
 </footer>
+<button type="button" id="vmBackTop" class="vm-back-top" hidden aria-label="Về đầu trang"><i class="bi bi-arrow-up"></i></button>
 
 {% endblock %}
 
 
 {% block scripts %}
+<script defer src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+
 <script
     src="{{ url_for('static', filename='js/public.js') }}"
 ></script>
 
+<script defer src="{{ url_for('static', filename='js/public-scroll.js') }}"></script>
 {% block page_scripts %}{% endblock %}
 {% endblock %}

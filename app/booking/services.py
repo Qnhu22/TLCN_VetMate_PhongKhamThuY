@@ -4,7 +4,7 @@ import secrets
 
 from app.extensions import db
 from app.models import Appointment, Pet, Service
-from app.booking.scheduling import LOCAL_TZ, available_doctors, available_slots, lock_booking_day
+from app.booking.scheduling import LOCAL_TZ, available_doctors, available_slots, lock_booking_day, ONLINE_BOOKING_MIN_LEAD_MINUTES, find_duplicate_service_appointment
 from app.service_catalog import duration_minutes
 from app import pricing
 
@@ -15,7 +15,7 @@ def online_choices(service_id, day, pet_id, vet_id=None, exclude_id=None):
     for vet, _, name in available_doctors(service_id, day):
         slots = available_slots(service_id, day, pet_id, vet.veterinarianID, exclude_id)
         slots = [slot for slot in slots if datetime.combine(day, datetime.strptime(slot, "%H:%M").time(), LOCAL_TZ)
-                 >= now + timedelta(minutes=30)]
+                 >= now + timedelta(minutes=ONLINE_BOOKING_MIN_LEAD_MINUTES)]
         rows.append({"id": vet.veterinarianID, "name": name, "slots": slots})
     filtered = [row for row in rows if vet_id is None or row["id"] == vet_id]
     return rows, sorted({slot for row in filtered for slot in row["slots"]})
@@ -49,6 +49,8 @@ def create_online(owner, user_id, form):
     if (service is None or service.status != "ACTIVE" or not service.isBookable
             or service.isEmergency or not service.requiresVeterinarian):
         raise ValueError("Dịch vụ không còn cho phép đặt khám.")
+    if find_duplicate_service_appointment(pet_id, service_id, day):
+        raise ValueError("Thú cưng đã có lịch hoặc giữ chỗ cùng dịch vụ trong ngày.")
     rows, _ = online_choices(service_id, day, pet_id, vet_id)
     chosen = next((row for row in rows if (vet_id is None or row["id"] == vet_id)
                    and start.strftime("%H:%M") in row["slots"]), None)
@@ -58,11 +60,14 @@ def create_online(owner, user_id, form):
         pricing.price_at(service_id, datetime.combine(day, start, LOCAL_TZ))
     end = datetime.combine(day, start, LOCAL_TZ) + timedelta(minutes=duration_minutes(service_id, chosen["id"]))
     row = Appointment(appointmentCode="OL" + secrets.token_hex(10).upper(), petID=pet_id,
-        serviceID=service_id, veterinarianID=chosen["id"], appointmentType="SCHEDULED",
+        serviceID=service_id, veterinarianID=chosen["id"], preferredVeterinarianID=vet_id, appointmentType="SCHEDULED",
         bookingSource="ONLINE", priority="NORMAL", scheduledDate=day, startTime=start,
         endTime=end.time(), reason=reason, ownerNote=note or None, status="PENDING", createdByUserID=user_id)
     db.session.add(row)
     db.session.flush()
+    if form.get("followUpID"):
+        from app.booking.follow_ups import attach
+        attach(form.get("followUpID"), row, owner_id=owner.ownerID)
     saved = row.appointmentID
     db.session.commit()
     return saved

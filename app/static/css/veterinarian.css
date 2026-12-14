@@ -40,10 +40,17 @@
     cursor: not-allowed; opacity: .48; transform: none; box-shadow: none; filter: none;
 }
 .dashboard-content .vet-button-danger { color: var(--dashboard-danger, #b42338); }
+.vet-schedule-status[data-state="ON_LEAVE"],
+.vet-schedule-status[data-state="PARTIAL_LEAVE"] { color: var(--dashboard-danger, #b42338); }
 .vet-actions { align-items: center; }
 .vet-actions > form { margin: 0; display: inline-flex; }
 .vet-form > :is(.dashboard-primary-button, .dashboard-secondary-button) { align-self: flex-start; }
 .vet-pagination { align-items: center; }
+.vet-overdue-status { display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: var(--dashboard-primary-soft); color: var(--dashboard-text); }
+.vet-overdue-status::before { content: ""; width: 7px; height: 7px; flex-shrink: 0;
+    border-radius: 50%; background: var(--dashboard-primary); }
 .vet-emergency-panel { border-inline-start: 4px solid var(--dashboard-primary); }
 .vet-record-entry { margin: 20px 0; }
 .vet-care-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -66,3 +73,78 @@
     .vet-actions > form > button, .vet-filter > :is(button, a),
     .vet-form > :is(.dashboard-primary-button, .dashboard-secondary-button) { width: 100%; }
 }
+
+/* Clearer VetMate workspace hierarchy, scoped to the veterinarian role. */
+.veterinarian-body {
+    --dashboard-bg: #f1e7ec;
+    --dashboard-surface: #fffafc;
+    --dashboard-surface-solid: #fffafc;
+    --dashboard-sidebar: #e1b1c1;
+    --dashboard-sidebar-soft: #e8c5d3;
+    --dashboard-text: #30232b;
+    --dashboard-muted: #665561;
+    --dashboard-border: #cda9b8;
+    --dashboard-primary: var(--magenta);
+    --dashboard-primary-hover: var(--magenta-dark);
+    --dashboard-primary-soft: #f4e3eb;
+    --dashboard-sidebar-text: #30232b;
+    --dashboard-sidebar-muted: #665561;
+    --background: var(--dashboard-bg);
+    --surface: var(--dashboard-surface-solid);
+    --text-primary: var(--dashboard-text);
+    --text-secondary: var(--dashboard-muted);
+    --border: var(--dashboard-border);
+}
+html[data-theme="light"] .veterinarian-body {
+    --dashboard-bg: #fffafd;
+    --dashboard-surface: #ffffff;
+    --dashboard-surface-solid: #ffffff;
+    --dashboard-sidebar: #fceff4;
+    --dashboard-sidebar-soft: #f7e8ed;
+    --dashboard-text: #30232b;
+    --dashboard-muted: #665561;
+    --dashboard-border: #e8dce2;
+    --dashboard-primary-soft: #fceff4;
+}
+html[data-theme="dark"] .veterinarian-body {
+    --dashboard-bg: #131a29;
+    --dashboard-surface: #1d2638;
+    --dashboard-surface-solid: #1d2638;
+    --dashboard-sidebar: #201c2b;
+    --dashboard-sidebar-soft: #352736;
+    --dashboard-text: #f7f2f4;
+    --dashboard-muted: #c8bdc5;
+    --dashboard-border: #51404f;
+    --dashboard-primary: #a64f70;
+    --dashboard-primary-hover: #b65b7d;
+    --dashboard-primary-soft: #3c2838;
+    --dashboard-sidebar-text: #f7f2f4;
+    --dashboard-sidebar-muted: #c8bdc5;
+}
+html[data-theme] .veterinarian-body .sidebar-item {
+    color: var(--dashboard-sidebar-text);
+}
+html[data-theme] .veterinarian-body .sidebar-item.is-active {
+    background: var(--dashboard-primary); color: #fff;
+    box-shadow: none; font-weight: 750;
+}
+html[data-theme] .veterinarian-body .sidebar-item > span { color: inherit; }
+.veterinarian-body .dashboard-content .dashboard-primary-button {
+    background: var(--dashboard-primary); color: #fff; box-shadow: none;
+    border: 1px solid var(--dashboard-primary);
+}
+.veterinarian-body .dashboard-content .dashboard-primary-button:hover {
+    background: var(--dashboard-primary-hover); border-color: var(--dashboard-primary-hover);
+}
+.veterinarian-body .dashboard-content .dashboard-secondary-button {
+    background: var(--dashboard-surface-solid); color: var(--dashboard-text);
+    border-color: var(--dashboard-border); box-shadow: none;
+}
+.veterinarian-body .dashboard-content .dashboard-secondary-button:hover {
+    background: var(--dashboard-primary-soft); border-color: var(--dashboard-primary);
+}
+.veterinarian-body .receptionist-panel { background: var(--dashboard-surface-solid); border-color: var(--dashboard-border); border-radius: 14px; }
+.veterinarian-body .receptionist-customer-table th { background: var(--dashboard-primary-soft); color: var(--dashboard-text); font-weight: 700; }
+.veterinarian-body .receptionist-customer-table tbody tr:hover { background: var(--dashboard-primary-soft); }
+.veterinarian-body .receptionist-page-header h1 { font-size: clamp(25px, 2.3vw, 32px); }
+.veterinarian-body .vet-overdue-status { border: 1px solid var(--dashboard-border); }

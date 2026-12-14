@@ -3,7 +3,13 @@
 {% block title %}Hàng đợi khám | VetMate{% endblock %}
 
 {% block content %}
-{% set status_labels = queue_status_labels %}
+{% set status_labels = {
+    'WAITING': 'Đang chờ',
+    'CALLED': 'Đã gọi',
+    'IN_SERVICE': 'Đang khám',
+    'DONE': 'Hoàn thành',
+    'CANCELLED': 'Đã hủy'
+} %}
 
 <div class="receptionist-customers receptionist-appointments-page vm-queue-page">
 
@@ -42,7 +48,7 @@
         <div class="receptionist-panel-header">
             <div>
                 <h2>Danh sách hàng đợi</h2>
-                <p>Danh sách được sắp xếp theo số thứ tự tiếp nhận.</p>
+                <p>Cấp cứu được ưu tiên hiển thị; số tiếp nhận dùng để nhận diện lượt, bác sĩ quyết định ưu tiên chuyên môn.</p>
             </div>
         </div>
 
@@ -111,12 +117,13 @@
                         <td>
                             <div class="vm-queue-pet">
                                 <strong>{{ appt.pet.name }}</strong>
+                                {% if appt.appointmentType=='EMERGENCY' %}<span class="receptionist-appointment-tag is-emergency">Cấp cứu</span>{% endif %}
                                 <small>{{ appt.appointmentCode }}</small>
                             </div>
                         </td>
 
                         <td>
-                            {{ appt.pet.owner.user.fullName }}
+                            {{ appt.pet.owner.user.fullName if appt.pet.owner and appt.pet.owner.user else appt.pet.temporaryContactName or 'Hồ sơ tạm' }}
                         </td>
 
                         <td>
@@ -132,7 +139,12 @@
                         </td>
 
                         <td>
-                            <span class="vm-queue-status vm-queue-status-{{ entry.status|lower|replace('_', '-') }}">
+                            {% set status_css = {
+                                'IN_SERVICE': 'in-progress',
+                                'DONE': 'completed'
+                            } %}
+
+                            <span class="vm-queue-status vm-queue-status-{{ status_css.get(entry.status, entry.status|lower|replace('_', '-')) }}">
                                 {{ status_labels.get(entry.status, entry.status) }}
                             </span>
                         </td>

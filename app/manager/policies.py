@@ -20,13 +20,13 @@ def manager_required(permission):
                     or not current_user.has_permission(permission)):
                 abort(403, description="Bạn không có quyền thực hiện thao tác quản lý này.")
             if not table_ready(ClinicStaff.__table__, ClinicStaff.__table__.columns.keys()):
-                abort(503, description="Chưa có cấu trúc hồ sơ nhân viên phù hợp. Kiểm tra SQL 07_clinic.sql.")
+                abort(503, description="Chưa có cấu trúc hồ sơ nhân viên phù hợp. Kiểm tra SQL database/schema/07_clinic.sql.")
             staff = db.session.scalar(db.select(ClinicStaff).where(
                 ClinicStaff.userID == current_user.userID,
                 ClinicStaff.staffType == "CLINIC_MANAGER", ClinicStaff.status == "ACTIVE"))
             if staff is None:
                 abort(403, description="Hồ sơ quản lý chưa được thiết lập hoặc không hoạt động. "
-                      "Nhờ người phụ trách kiểm tra QLPK_03_bootstrap_manager_staff.sql; "
+                      "Nhờ người phụ trách kiểm tra database/seeds/QLPK_03_bootstrap_manager_staff.sql; "
                       "tài khoản cũ có thể bổ sung bằng QLPK_repair_missing_staff_profiles.sql.")
             g.manager_staff = staff
             if request.method not in ("GET", "HEAD", "OPTIONS"):

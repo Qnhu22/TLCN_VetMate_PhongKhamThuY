@@ -26,6 +26,8 @@ def create_leave(staff_id, data):
     rules.add_days(row,proposed)
     record_event('CREATE','STAFF_LEAVE',row.leaveID,actor_role='VETERINARIAN',
                  after={'status':'PENDING','leaveType':'NORMAL','startAt':row.startAt,'endAt':row.endAt})
+    from app.notifications.services import leave_submitted
+    leave_submitted(row)
     db.session.commit()
 
 

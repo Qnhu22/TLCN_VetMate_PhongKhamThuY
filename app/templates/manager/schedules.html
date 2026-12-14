@@ -35,13 +35,14 @@
                 {% for d in days %}{% set row=mapping.get((vet.veterinarianID,d)) %}
                     <td>
                     {% if row %}
-                        <strong>{{ row.status }}</strong>
+                        {% set state = schedule_states[(vet.veterinarianID,d)] %}
+                        <strong class="manager-schedule-status" data-state="{{ state.code }}">{{ state.label }}</strong>
                         <div>{{ row.morningStartTime.strftime('%H:%M') }}–{{ row.morningEndTime.strftime('%H:%M') }}</div>
                         <div>{{ row.afternoonStartTime.strftime('%H:%M') }}–{{ row.afternoonEndTime.strftime('%H:%M') }}</div>
-                        {% if row.isEmergencyLead %}<span class="manager-schedule-note">✚ Phụ trách cấp cứu</span>{% endif %}
+                        {% if row.isEmergencyLead %}<span class="manager-schedule-note">✚ Phụ trách cấp cứu{{ ' (lịch gốc)' if state.on_leave else '' }}</span>{% endif %}
                         {% if row.note %}<small>{{ row.note }}</small>{% endif %}
                     {% else %}<span>Chưa xếp lịch</span>{% endif %}
-                    {% if (vet.veterinarianID,d) in leave_badges %}<strong class="manager-schedule-note">Có nghỉ đã duyệt</strong>{% endif %}
+                    {% if not row and (vet.veterinarianID,d) in leave_badges %}<strong class="manager-schedule-note">Có nghỉ đã duyệt</strong>{% endif %}
                     {% if operational and d>=today and current_user.has_permission('QLPK_SCHEDULE_MANAGE') %}<a class="manager-button manager-button-secondary" href="{{ url_for('manager.schedule_edit',veterinarianID=vet.veterinarianID,workDate=d) }}">{{ 'Sửa' if row else 'Phân công' }}</a>{% endif %}
                     </td>
                 {% endfor %}</tr>

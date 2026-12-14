@@ -16,6 +16,8 @@
   </div>
 
   <section class="receptionist-panel receptionist-detail-panel vm-booking-panel">
+    {% if follow_up_choices %}<form method="get" class="vm-booking-grid"><div class="vm-booking-field vm-booking-wide"><label for="follow-up-choice">Đề nghị tái khám</label><select id="follow-up-choice" name="followUpID"><option value="">Lịch khám thông thường</option>{% for item in follow_up_choices %}<option value="{{ item.followUpID }}" {{ 'selected' if follow_up and follow_up.followUpID == item.followUpID else '' }}>#{{ item.followUpID }} · {{ item.scheduledDate.strftime('%d/%m/%Y') }} · {{ item.reason[:80] }}</option>{% endfor %}</select></div><div class="vm-booking-wide"><button class="receptionist-pet-filter-btn" type="submit">Chọn đề nghị</button></div></form>{% endif %}
+    {% if follow_up %}<p>Đặt lịch tái khám #{{ follow_up.followUpID }} · Ngày bác sĩ đề nghị {{ follow_up.scheduledDate.strftime('%d/%m/%Y') }}. Ngày hẹn thực tế được lưu riêng, tự liên kết khi đặt thành công.</p>{% endif %}
     <div id="booking-message" class="vm-booking-alert"
          role="status" aria-live="polite"
          {% if not error %}hidden{% endif %}>
@@ -51,8 +53,8 @@
           Ngày khám <span aria-hidden="true">*</span>
         </label>
         <input id="day" type="date" required
-               value="{{ selected_date or '' }}">
-        <small>Cho phép đặt lịch hôm nay nếu còn giờ trống.</small>
+               value="{{ selected_date or '' }}" min="{{ today.isoformat() }}" max="{{ max_date.isoformat() }}">
+        <small>Cho phép đặt lịch hôm nay nếu còn giờ trống, tối đa {{ max_booking_days }} ngày tới.</small>
       </div>
 
       <div class="vm-booking-field vm-booking-wide">
@@ -80,6 +82,7 @@
           class="vm-booking-grid vm-booking-post">
 
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if follow_up %}<input type="hidden" name="followUpID" value="{{ follow_up.followUpID }}">{% endif %}
       <input type="hidden" name="serviceID" id="post-service">
       <input type="hidden" name="scheduledDate" id="post-day">
       <input type="hidden" name="veterinarianID" id="post-vet">
@@ -159,6 +162,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const initialVet = {{ (selected_vet|string if selected_vet else '') | tojson }};
   const initialSlot = {{ (selected_time or '') | tojson }};
 
+  const maxBookingDays = {{ max_booking_days | tojson }};
+  const initialError = {{ (error or "") | tojson }};
   let requestNumber = 0;
   let controller = null;
   let loading = false;
@@ -181,6 +186,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${values.year}-${values.month}-${values.day}`;
   }
 
+  function maxVietnam() {
+    const date = new Date(`${todayVietnam()}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + maxBookingDays);
+    return date.toISOString().slice(0, 10);
+  }
+
   function validDay() {
     const value = day.value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -189,7 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (Number.isNaN(parsed.getTime())) return false;
 
     return parsed.toISOString().slice(0, 10) === value
-      && value >= todayVietnam();
+      && value >= todayVietnam() && value <= maxVietnam();
   }
 
   function showMessage(text) {
@@ -223,9 +234,9 @@ document.addEventListener("DOMContentLoaded", () => {
     updateSubmit();
   }
 
-  async function loadAvailability(keepVet = "", keepSlot = "") {
+  async function loadAvailability(keepVet = "", keepSlot = "", preserveError = false) {
     invalidateRequests();
-    showMessage("");
+    showMessage(preserveError ? initialError : "");
     vetHelp.textContent = "";
     slotHelp.textContent = "";
 
@@ -239,7 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (!validDay()) {
-      vetHelp.textContent = "Ngày khám phải từ hôm nay trở đi.";
+      vetHelp.textContent = `Ngày khám phải từ hôm nay đến tối đa ${maxBookingDays} ngày tới.`;
       return;
     }
 
@@ -261,6 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch(`${apiUrl}?${params}`, {
         method: "GET",
         credentials: "same-origin",
+        cache: "no-store",
         headers: { "Accept": "application/json" },
         signal: controller.signal
       });
@@ -277,6 +289,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (currentRequest !== requestNumber) return;
 
+      if (data.duplicateBooking) {
+        showMessage(data.message || "Thú cưng đã có lịch cùng dịch vụ trong ngày.");
+        return;
+      }
       const vets = data.vets || [];
       vets.forEach(item => {
         vet.add(new Option(item.name, String(item.id)));
@@ -324,6 +340,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   day.min = todayVietnam();
+  day.max = maxVietnam();
 
   service.addEventListener("change", () => {
     loadAvailability();
@@ -344,7 +361,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAvailability();
     } else {
       showMessage(day.value
-        ? "Vui lòng chọn ngày khám hợp lệ từ hôm nay trở đi."
+        ? `Vui lòng chọn ngày khám trong vòng ${maxBookingDays} ngày kể từ hôm nay.`
         : "");
     }
   });
@@ -374,7 +391,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Khôi phục lựa chọn nếu Flask trả về lỗi khi lưu.
   if (service.value && validDay()) {
-    loadAvailability(initialVet, initialSlot);
+    loadAvailability(initialVet, initialSlot, true);
   } else {
     syncHidden();
     updateSubmit();

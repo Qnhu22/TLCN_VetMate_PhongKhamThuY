@@ -118,7 +118,8 @@ def follow_ups(visit_id):
         abort(400)
     query = FollowUp.query.filter_by(visitID=visit_id, petID=visit.petID)
     if status:
-        query = query.filter_by(status=status)
+        from app.booking.follow_ups import status_filter
+        query = query.filter(status_filter(status))
     pagination = paginate(query.order_by(FollowUp.scheduledDate.desc(), FollowUp.followUpID.desc()))
     return render_template("veterinarian/follow_ups.html", visit=visit, primary=primary(visit),
         doctor_names=care_doctors({row.veterinarianID for row in pagination.items if row.veterinarianID}),
@@ -147,6 +148,9 @@ def follow_editor(visit, row=None):
         values, revision = request.form, request.form.get("revision", "")
     else:
         values = follow_values(row) if row else {}
+        if row:
+            from app.booking.follow_ups import display_status
+            values["status"] = display_status(row)
         revision = follow_token(row) if row else revision_token(visit)
     candidates = []
     if row:

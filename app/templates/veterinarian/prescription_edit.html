@@ -8,7 +8,7 @@
 <form method="post" class="vet-form" id="prescription-form"><input type="hidden" name="csrf_token" value="{{ vet_csrf_token() }}"><input type="hidden" name="revision" value="{{ revision }}">
 <div id="prescription-rows">{% for row in rows %}<fieldset class="receptionist-panel rx-row"><legend>Thuốc {{ loop.index }}</legend>
 <label>Thuốc<select name="rx_productID" required><option value="">Chọn thuốc</option>{% for medicine in medicines %}<option value="{{ medicine.productID }}" {{ 'selected' if row.productID == medicine.productID|string else '' }}>{{ medicine.productCode }} · {{ medicine.name }} ({{ medicine.unit }})</option>{% endfor %}</select></label>
-<label>Số lượng theo đơn vị thuốc<input name="rx_quantity" value="{{ row.quantity }}" type="number" min="0.001" max="999999999.999" step="0.001" required></label>
+<label>Số lượng theo đơn vị thuốc<input name="rx_quantity" value="{{ (row.quantity)|quantity_input }}" type="number" min="0.001" max="999999999.999" step="0.001" required></label>
 <label>Liều dùng<input name="rx_dose" value="{{ row.dose }}" maxlength="150" required></label>
 <label>Tần suất<input name="rx_frequency" value="{{ row.frequency }}" maxlength="150" required></label>
 <label>Số ngày<input name="rx_durationDays" value="{{ row.durationDays }}" type="number" min="1" max="2147483647" step="1" required></label>

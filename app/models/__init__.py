@@ -11,6 +11,8 @@ from app.models.breed import Breed
 from app.models.pet import Pet
 from app.models.appointment import Appointment
 from app.models.queue_entry import QueueEntry
+from app.models.appointment_request import AppointmentRequest
+from app.models.notification import Notification
 from app.models.medical_visit import MedicalVisit, VisitVeterinarian, PetWeightHistory
 from app.models.diagnostic import DiagnosticOrder, DiagnosticResultItem
 from app.models.prescription import Prescription, PrescriptionItem
@@ -31,7 +33,7 @@ from app.models.clinic import (
 
 __all__ = [
     "User", "Role", "Permission", "UserRole", "RolePermission",
-    "VerificationToken", #"CustomerActivationLink",
+    "VerificationToken", "CustomerActivationLink",
     "OwnerProfile",
     "Species", "Breed", "Pet", "Appointment", "QueueEntry",
     "ClinicStaff", "Veterinarian", "Specialty", "VeterinarianSpecialty",
@@ -41,7 +43,7 @@ __all__ = [
     "DiagnosticOrder", "DiagnosticResultItem",
     "Prescription", "PrescriptionItem",
     "Vaccine", "VaccinationRecord", "FollowUp",
-    #"ManagerAuditEvent",
+    "ManagerAuditEvent",
     "AuditEvent",
     "ServicePrice", "PerformedService",
     "ScheduleTeam", "ScheduleTeamRule",
@@ -49,4 +51,5 @@ __all__ = [
     "StaffLeaveDay", "LeaveCoverage",
     "ProductCategory", "Product", "MedicineProfile", "Supplier", "ProductPriceChange",
     "ProductBatch", "InventoryTransaction",
+    "AppointmentRequest", "Notification",
 ]

@@ -1,3 +1,8 @@
+from app.service_catalog import duration_minutes, bookable_services, service_option
+from app import pricing
+from app.models.queue_entry import QUEUE_STATUSES
+from app.booking.reception_service import reception_options, check_in
+from app.booking.request_display import display_policy, pending_cancel_expression, pending_proposal_expression, pending_reschedule_expression, request_history
 import re
 import uuid
 import secrets
@@ -22,12 +27,29 @@ from flask_login import current_user
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import generate_password_hash
 
-from app.booking.scheduling import available_slots
-from app.service_catalog import bookable_services, doctor_options, duration_minutes, service_option
-from app import pricing
-from app.booking.scheduling import available_doctors, lock_booking_day
-from app.models.queue_entry import QUEUE_STATUSES
-from werkzeug.exceptions import HTTPException
+from app.booking.appointment_request_service import (
+    pending_request, resolve_cancel_request, RequestError, proposal_display,
+    proposal_eligible, proposal_options, create_change_proposal, require_actor, database_now, resolve_reschedule,
+)
+
+from app.booking.scheduling import (
+    SERVICES_SQL,
+    VETS_SQL,
+    LOCAL_TZ,
+    ONLINE_BOOKING_MAX_DAYS,
+    available_slots,
+    available_veterinarians,
+    lock_booking_day,
+    find_duplicate_service_appointment,
+)
+
+from app.booking.appointment_policy import (
+    local_now,
+    can_receptionist_confirm,
+    can_receptionist_mark_no_show,
+    has_appointment_started,
+    get_appointment_policy,
+)
 
 from app.auth.otp_service import (
     CUSTOMER_ACTIVATION,
@@ -67,32 +89,35 @@ from app.pets.csrf import (
 )
 
 
+from app.receptionist.overview import overview_data, vet_rows, service_rows, require_reception
+
+
 @receptionist_bp.get("/")
 @role_required("RECEPTIONIST")
 def dashboard():
+    require_reception()
+    return render_template("receptionist/dashboard.html", **overview_data())
 
-    if current_user.status != "ACTIVE":
-        abort(403)
 
-    total_customers = db.session.query(
-        db.func.count(OwnerProfile.ownerID)
-    ).scalar() or 0
+@receptionist_bp.get("/overview/fragment")
+@role_required("RECEPTIONIST")
+def overview_fragment():
+    require_reception()
+    return render_template("receptionist/_overview.html", **overview_data()), 200, {"Cache-Control": "no-store"}
 
-    total_pets = db.session.query(
-        db.func.count(Pet.petID)
-    ).filter(
-        Pet.status == "ACTIVE"
-    ).scalar() or 0
 
-    stats = {
-        "total_customers": total_customers,
-        "total_pets": total_pets,
-    }
+@receptionist_bp.get("/reference/veterinarians")
+@role_required("RECEPTIONIST")
+def reference_vets():
+    require_reception()
+    return render_template("receptionist/reference.html", kind="vets", rows=vet_rows(local_now().date()), today=local_now().date())
 
-    return render_template(
-        "receptionist/dashboard.html",
-        stats=stats,
-    )
+
+@receptionist_bp.get("/reference/services")
+@role_required("RECEPTIONIST")
+def reference_services():
+    require_reception()
+    return render_template("receptionist/reference.html", kind="services", rows=service_rows(), today=local_now().date())
 
 
 @receptionist_bp.get("/customers")
@@ -446,18 +471,18 @@ def pets():
 
     query = (
         db.session.query(Pet)
-        .join(
+        .outerjoin(
             OwnerProfile,
             Pet.ownerID == OwnerProfile.ownerID,
         )
-        .join(
+        .outerjoin(
             User,
             OwnerProfile.userID == User.userID,
         )
         .filter(
-            User.roles.any(
+            or_(db.and_(Pet.isTemporary.is_(True),Pet.status=="ACTIVE"),User.roles.any(
                 Role.roleCode == "PET_OWNER"
-            )
+            ))
         )
     )
 
@@ -508,6 +533,8 @@ def pet_detail(pet_id):
 
     if pet is None:
         abort(404)
+    if pet.isTemporary:
+        return redirect(url_for("receptionist.emergency_complete_pet",pet_id=pet_id))
 
     if (
         pet.owner is None
@@ -708,6 +735,8 @@ def pet_edit(pet_id):
         abort(403)
 
     pet = db.session.get(Pet, pet_id)
+    if pet and pet.isTemporary:
+        return redirect(url_for("receptionist.emergency_complete_pet",pet_id=pet_id))
 
     if (
         pet is None
@@ -868,9 +897,36 @@ def appointments():
     query = (
         db.session.query(Appointment)
         .join(Pet, Appointment.petID == Pet.petID)
-        .join(OwnerProfile, Pet.ownerID == OwnerProfile.ownerID)
-        .join(User, OwnerProfile.userID == User.userID)
+        .outerjoin(OwnerProfile, Pet.ownerID == OwnerProfile.ownerID)
+        .outerjoin(User, OwnerProfile.userID == User.userID)
     )
+
+    # Thống kê toàn bộ lịch, độc lập với bộ lọc.
+    now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+    started = or_(Appointment.scheduledDate < now.date(),
+        db.and_(Appointment.scheduledDate == now.date(),
+                Appointment.startTime <= now.time().replace(tzinfo=None)))
+    future = db.not_(started)
+    pending = db.and_(Appointment.status == "PENDING", future)
+    confirmed = db.and_(Appointment.status == "CONFIRMED", future)
+    onsite = Appointment.status.in_(["CHECKED_IN", "IN_PROGRESS"])
+    has_request = pending_cancel_expression(Appointment.appointmentID)
+    has_proposal = pending_proposal_expression(Appointment.appointmentID, now)
+    has_reschedule = pending_reschedule_expression(Appointment.appointmentID, now)
+    attention = or_(db.and_(Appointment.status == "CONFIRMED", has_reschedule), db.and_(Appointment.status.in_(["PENDING", "CONFIRMED"]), has_proposal), db.and_(Appointment.status.in_(["PENDING", "CONFIRMED"]), started), db.and_(Appointment.status == "CONFIRMED", has_request))
+    history = Appointment.status.in_(["COMPLETED", "CANCELLED", "NO_SHOW"])
+    scopes = {"pending": db.and_(pending, db.not_(attention)),
+              "confirmed": db.and_(confirmed, db.not_(attention)), "onsite": onsite,
+              "attention": attention, "upcoming": db.and_(or_(pending, confirmed, onsite), db.not_(attention)),
+              "history": history}
+    stats = {"all": query.count()}
+    for key in ("pending", "confirmed", "onsite", "attention"):
+        stats[key] = query.filter(scopes[key]).count()
+    scope = request.args.get("scope", "all")
+    if scope not in scopes:
+        scope = "all"
+    else:
+        query = query.filter(scopes[scope])
 
     if keyword:
         term = f"%{keyword}%"
@@ -889,11 +945,22 @@ def appointments():
         query = query.filter(Appointment.scheduledDate == selected_date)
 
     pagination = query.order_by(
+        db.case((attention, 0), (history, 2), else_=1),
         Appointment.scheduledDate.desc(),
         Appointment.startTime.desc(),
         Appointment.appointmentID.desc(),
     ).paginate(page=page, per_page=10, error_out=False)
 
+    if page > max(1, pagination.pages):
+        pagination = query.order_by(
+            db.case((attention, 0), (history, 2), else_=1),
+            Appointment.scheduledDate.desc(), Appointment.startTime.desc(),
+            Appointment.appointmentID.desc(),
+        ).paginate(page=max(1, pagination.pages), per_page=10, error_out=False)
+
+    pending_ids = {row[0] for row in db.session.query(Appointment.appointmentID).filter(Appointment.appointmentID.in_([a.appointmentID for a in pagination.items]), has_request).all()}
+    proposal_ids = {row[0] for row in db.session.query(Appointment.appointmentID).filter(Appointment.appointmentID.in_([a.appointmentID for a in pagination.items]), has_proposal).all()}
+    reschedule_ids = {row[0] for row in db.session.query(Appointment.appointmentID).filter(Appointment.appointmentID.in_([a.appointmentID for a in pagination.items]), has_reschedule).all()}
     return render_template(
         "receptionist/appointments/index.html",
         appointments=pagination.items,
@@ -901,6 +968,12 @@ def appointments():
         keyword=keyword,
         selected_status=selected_status,
         selected_type=selected_type,
+        stats=stats,
+        scope=scope,
+        appointment_policies={
+            a.appointmentID: display_policy(a, now, a.appointmentID in pending_ids, a.appointmentID in proposal_ids, a.appointmentID in reschedule_ids)
+            for a in pagination.items
+        },
         selected_date=date_text,
     )
     
@@ -964,186 +1037,174 @@ def appointment_create_form(pet_id):
     if current_user.status != "ACTIVE":
         abort(403)
 
-    pet = Pet.query.filter_by(
-        petID=pet_id,
-        status="ACTIVE"
-    ).first_or_404()
-
-    services = bookable_services()
-
-    data = request.form if request.method == "POST" else request.args
-
-    service_id = data.get("serviceID", type=int)
-    vet_id = data.get("veterinarianID", type=int)
-    day_str = data.get("scheduledDate", "").strip()
-
-    try:
-        day = date.fromisoformat(day_str) if day_str else None
-    except ValueError:
-        day = None
-
-    vets = (
-        doctor_options(service_id, day)
-        if day and service_id
-        else []
-    )
-
-    slots = (
-        available_slots(service_id, day, pet_id, vet_id)
-        if day and service_id and vet_id
-        else []
-    )
-
-    error = None
-
     if request.method == "POST":
         validate_customer_csrf()
 
-        start = request.form.get("startTime", "")
-        reason = request.form.get("reason", "").strip()
-        source = request.form.get("bookingSource", "")
+    pet = _booking_active_pet(pet_id)
+    if pet is None:
+        abort(404)
 
-        selected = next(
-            (
-                s for s in services
-                if s["serviceID"] == service_id
-            ),
-            None,
-        )
+    from app.booking.follow_ups import booking_context, can_book, pet_recommendations
+    raw_follow_id = (request.form if request.method == "POST" else request.args).get("followUpID")
+    follow_up = booking_context(raw_follow_id, pet_id=pet_id)
+    if follow_up and request.method == "GET" and not can_book(follow_up):
+        if follow_up.appointment and follow_up.appointment.status not in ("CANCELLED", "NO_SHOW"):
+            return redirect(url_for("receptionist.appointment_detail", appointment_id=follow_up.appointmentID))
+        abort(409, description="Đề nghị tái khám đã kết thúc.")
 
+    services = bookable_services()
+    data = request.form if request.method == "POST" else request.args
+    if follow_up and request.method == "GET":
+        from werkzeug.datastructures import MultiDict
+        from app.models import MedicalVisit
+        source_visit = db.session.get(MedicalVisit, follow_up.visitID)
+        data = MultiDict(request.args)
+        data.setdefault("serviceID", str(source_visit.appointment.serviceID) if source_visit.appointment else "")
+        data.setdefault("scheduledDate", max(follow_up.scheduledDate, datetime.now(LOCAL_TZ).date()).isoformat())
+        data.setdefault("veterinarianID", str(follow_up.veterinarianID or ""))
+        data.setdefault("reason", ("Tái khám: " + follow_up.reason)[:2000])
+    service_id = data.get("serviceID", type=int)
+    vet_id = data.get("veterinarianID", type=int)
+    day_str = data.get("scheduledDate", "").strip()
+    try:
+        day = date.fromisoformat(day_str)
+    except ValueError:
+        day = None
+
+    error = None
+    if request.method == "POST":
+        start = data.get("startTime", "")
+        reason = data.get("reason", "").strip()
+        source = data.get("bookingSource", "")
         if source not in ("RECEPTION", "PHONE"):
             error = "Nguồn đặt lịch không hợp lệ."
-
-        elif selected is None:
-            error = (
-                "Dịch vụ không tồn tại hoặc "
-                "không còn cho phép đặt lịch."
-            )
-
-        elif (
-            not day
-            or day < datetime.now(
-                ZoneInfo("Asia/Ho_Chi_Minh")
-            ).date()
-            or not vet_id
-            or not reason
-            or len(reason) > 2000
-        ):
-            error = "Vui lòng nhập đầy đủ thông tin lịch khám hợp lệ."
-
-        elif start not in slots:
-            error = "Khung giờ không còn trống. Vui lòng chọn lại."
-
+        elif not _reception_booking_day_valid(day):
+            error = f"Ngày khám phải từ hôm nay đến {ONLINE_BOOKING_MAX_DAYS} ngày tới."
+        elif not all(x is not None and 0 < x <= 9223372036854775807 for x in (service_id, vet_id)):
+            error = "Vui lòng chọn dịch vụ và bác sĩ hợp lệ."
+        elif not reason or len(reason) > 2000:
+            error = "Vui lòng nhập lý do khám (tối đa 2000 ký tự)."
         else:
             try:
-                # Khóa giao dịch theo ngày để tránh đặt trùng.
+                start_at = datetime.combine(day, datetime.strptime(start, "%H:%M").time(), LOCAL_TZ)
+                if start_at.strftime("%H:%M") != start:
+                    raise ValueError()
+            except ValueError:
+                error = "Giờ khám không hợp lệ."
+
+        if not error:
+            try:
                 lock_booking_day(day)
+                pet = _booking_active_pet(pet_id, lock=True)
+                if pet is None:
+                    db.session.rollback()
+                    flash("Thú cưng không còn khả dụng.", "warning")
+                    return redirect(url_for("receptionist.appointment_create_select_owner"))
 
-                # Kiểm tra lại giờ trống sau khi lấy khóa.
-                slots = available_slots(
-                    service_id, day, pet_id, vet_id
-                )
-
-                if start not in slots:
-                    error = (
-                        "Khung giờ vừa được đặt. "
-                        "Vui lòng chọn giờ khác."
-                    )
-
+                # Khóa dòng dịch vụ để thời lượng không đổi giữa kiểm tra và lưu.
+                selected = db.session.execute(text("""
+                    SELECT "serviceID", "defaultDurationMinutes"
+                    FROM clinic."services"
+                    WHERE "serviceID" = :id AND "status" = 'ACTIVE'
+                      AND "isBookable" = true AND "isEmergency" = false
+                      AND "requiresVeterinarian" = true
+                    FOR SHARE
+                """), {"id": service_id}).mappings().first()
+                if not selected or not selected["defaultDurationMinutes"] or selected["defaultDurationMinutes"] <= 0:
+                    error = "Dịch vụ không còn khả dụng hoặc thời lượng không hợp lệ."
+                elif not _reception_booking_day_valid(day):
+                    error = "Ngày khám không còn hợp lệ."
                 else:
-                    start_time = datetime.strptime(
-                        start, "%H:%M"
-                    )
-
-                    if pricing.enabled():
-                        pricing.price_at(service_id, datetime.combine(day, start_time.time(), ZoneInfo("Asia/Ho_Chi_Minh")))
-                    end_time = start_time + timedelta(minutes=duration_minutes(service_id, vet_id))
-
-                    staff_id = db.session.execute(
-                        text("""
-                            SELECT "staffID"
-                            FROM clinic."clinicStaff"
-                            WHERE "userID" = :uid
-                              AND "status" = 'ACTIVE'
+                    duplicate = find_duplicate_service_appointment(pet_id, service_id, day)
+                    if duplicate is not None:
+                        error = _reception_duplicate_message(duplicate)
+                    elif start not in available_slots(service_id, day, pet_id, vet_id):
+                        error = "Khung giờ vừa được đặt hoặc giữ chỗ. Vui lòng chọn lại."
+                    else:
+                        end_at = start_at + timedelta(minutes=duration_minutes(service_id, vet_id))
+                        pricing.quoted_price(db.session.get(Service, service_id), start_at)
+                        staff_id = db.session.execute(text("""
+                            SELECT "staffID" FROM clinic."clinicStaff"
+                            WHERE "userID" = :uid AND "status" = 'ACTIVE'
                               AND "staffType" = 'RECEPTIONIST'
-                        """),
-                        {"uid": current_user.userID}
-                    ).scalar()
-
-                    if not staff_id:
-                        abort(403)
-
-                    code = (
-                        "VM"
-                        + uuid.uuid4().hex[:16].upper()
-                    )
-
-                    appointment = Appointment(
-                        appointmentCode=code,
-                        petID=pet.petID,
-                        serviceID=service_id,
-                        veterinarianID=vet_id,
-                        appointmentType="SCHEDULED",
-                        bookingSource=source,
-                        priority="NORMAL",
-                        scheduledDate=day,
-                        startTime=start_time.time(),
-                        endTime=end_time.time(),
-                        reason=reason,
-                        status="CONFIRMED",
-                        confirmedByStaffID=staff_id,
-                        confirmedAt=datetime.now(timezone.utc),
-                        createdByUserID=current_user.userID,
-                    )
-
-                    db.session.add(appointment)
-                    db.session.commit()
-
-                    flash(
-                        "Đã tạo và xác nhận lịch hẹn thành công.",
-                        "success"
-                    )
-
-                    return redirect(
-                        url_for("receptionist.appointments")
-                    )
-
-                # Không lưu lịch: kết thúc transaction,
-                # giải phóng advisory lock.
+                        """), {"uid": current_user.userID}).scalar()
+                        if not staff_id:
+                            db.session.rollback()
+                            abort(403)
+                        if end_at.date() != day or start_at <= datetime.now(LOCAL_TZ):
+                            error = "Giờ khám đã qua hoặc thời lượng không hợp lệ."
+                        else:
+                            appointment = Appointment(
+                                appointmentCode="VM" + uuid.uuid4().hex[:16].upper(),
+                                petID=pet_id, serviceID=service_id, veterinarianID=vet_id,
+                                appointmentType="SCHEDULED", bookingSource=source,
+                                priority="NORMAL", scheduledDate=day,
+                                startTime=start_at.time(), endTime=end_at.time(),
+                                reason=reason, status="CONFIRMED",
+                                confirmedByStaffID=staff_id,
+                                confirmedAt=datetime.now(timezone.utc),
+                                createdByUserID=current_user.userID,
+                            )
+                            db.session.add(appointment)
+                            if follow_up:
+                                from app.booking.follow_ups import attach
+                                db.session.flush()
+                                attach(str(follow_up.followUpID), appointment)
+                            db.session.commit()
+                            flash("Đã tạo và xác nhận lịch hẹn thành công.", "success")
+                            return redirect(url_for("receptionist.appointments"))
                 db.session.rollback()
-
             except ValueError as exc:
                 db.session.rollback()
                 error = str(exc)
             except SQLAlchemyError:
                 db.session.rollback()
+                current_app.logger.exception("Failed to create appointment")
+                error = "Không thể lưu lịch hẹn. Vui lòng thử lại."
 
-                current_app.logger.exception(
-                    "Failed to create appointment"
-                )
-
-                error = (
-                    "Không thể lưu lịch hẹn. "
-                    "Vui lòng thử lại."
-                )
-
+    # Đọc lại dữ liệu hiển thị sau lỗi; JavaScript tải bác sĩ và giờ qua API.
+    pet = _booking_active_pet(pet_id)
+    if pet is None:
+        flash("Thú cưng không còn khả dụng.", "warning")
+        return redirect(url_for("receptionist.appointment_create_select_owner"))
+    services = bookable_services()
+    today = datetime.now(LOCAL_TZ).date()
     return render_template(
         "receptionist/appointments/create.html",
-        pet=pet,
-        services=services,
-        vets=vets,
-        slots=slots,
-        selected_service=service_id,
-        selected_vet=vet_id,
-        selected_date=day_str,
-        selected_time=data.get("startTime", ""),
-        selected_source=data.get(
-            "bookingSource", "RECEPTION"
-        ),
-        reason=data.get("reason", ""),
-        error=error,
+        pet=pet, services=services, vets=[], slots=[],
+        selected_service=service_id, selected_vet=vet_id,
+        selected_date=day_str, selected_time=data.get("startTime", ""),
+        selected_source=data.get("bookingSource", "RECEPTION"),
+        reason=data.get("reason", ""), error=error,
+        follow_up=follow_up, follow_up_choices=pet_recommendations(pet_id),
+        today=today, max_date=today + timedelta(days=ONLINE_BOOKING_MAX_DAYS),
+        max_booking_days=ONLINE_BOOKING_MAX_DAYS,
         csrf_token=get_customer_csrf_token(),
     )
+
+
+def _booking_active_pet(pet_id, lock=False):
+    if not 0 < pet_id <= 9223372036854775807:
+        return None
+    query = (Pet.query.join(OwnerProfile, Pet.ownerID == OwnerProfile.ownerID)
+             .join(User, OwnerProfile.userID == User.userID)
+             .filter(Pet.petID == pet_id, Pet.status == "ACTIVE",
+                     User.roles.any(Role.roleCode == "PET_OWNER")))
+    if lock:
+        query = query.populate_existing().with_for_update(of=Pet)
+    return query.first()
+
+
+def _reception_booking_day_valid(day):
+    today = datetime.now(LOCAL_TZ).date()
+    return day is not None and today <= day <= today + timedelta(days=ONLINE_BOOKING_MAX_DAYS)
+
+
+def _reception_duplicate_message(duplicate):
+    if duplicate["status"] == "TEMPORARY_HOLD":
+        return ("Thú cưng đang có yêu cầu đổi lịch giữ chỗ cho cùng dịch vụ "
+                "trong ngày. Vui lòng xử lý yêu cầu hiện tại.")
+    return "Thú cưng đã có lịch cho cùng dịch vụ trong ngày. Vui lòng chọn ngày khác."
 
 
 @receptionist_bp.get("/appointments/create/pets/<int:pet_id>/availability")
@@ -1151,75 +1212,163 @@ def appointment_create_form(pet_id):
 def appointment_create_availability(pet_id):
     from flask import jsonify
 
-    if current_user.status != "ACTIVE":
-        abort(403)
+    def reply(payload, status=200):
+        response = jsonify(payload)
+        response.status_code = status
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
-    Pet.query.filter_by(
-        petID=pet_id,
-        status="ACTIVE"
-    ).first_or_404()
+    if current_user.status != "ACTIVE":
+        return reply({"error": "Phiên đăng nhập không hợp lệ."}, 403)
+    if _booking_active_pet(pet_id) is None:
+        return reply({"error": "Thú cưng không còn khả dụng."}, 404)
 
     service_id = request.args.get("serviceID", type=int)
     vet_id = request.args.get("veterinarianID", type=int)
     day_str = request.args.get("scheduledDate", "").strip()
-
     if not service_id or not day_str:
-        return jsonify({
-            "vets": [],
-            "slots": [],
-            "message": "Vui lòng chọn dịch vụ và ngày khám."
-        })
-
+        return reply({"vets": [], "slots": [], "message": "Vui lòng chọn dịch vụ và ngày khám."})
     try:
         day = date.fromisoformat(day_str)
     except ValueError:
-        return jsonify({
-            "error": "Ngày khám không hợp lệ."
-        }), 400
+        return reply({"error": "Ngày khám không hợp lệ."}, 400)
+    if not _reception_booking_day_valid(day):
+        return reply({"error": f"Ngày khám phải từ hôm nay đến {ONLINE_BOOKING_MAX_DAYS} ngày tới."}, 400)
+    if not 0 < service_id <= 9223372036854775807:
+        return reply({"error": "Dịch vụ không hợp lệ."}, 400)
+    try:
+        service = next((s for s in db.session.execute(SERVICES_SQL).mappings()
+                        if s["serviceID"] == service_id), None)
+        if not service or not service["defaultDurationMinutes"] or service["defaultDurationMinutes"] <= 0:
+            return reply({"error": "Dịch vụ không còn khả dụng."}, 400)
+        duplicate = find_duplicate_service_appointment(pet_id, service_id, day)
+        if duplicate is not None:
+            return reply({"vets": [], "slots": [], "selectedVet": None,
+                          "duplicateBooking": True, "message": _reception_duplicate_message(duplicate)})
+        vets = available_veterinarians(service_id, day, pet_id)
+        selected = next((v for v in vets if v["id"] == vet_id), None)
+        return reply({"vets": [{"id": str(v["id"]), "name": v["name"]} for v in vets],
+                      "slots": selected["slots"] if selected else [],
+                      "selectedVet": str(selected["id"]) if selected else None})
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Failed to load receptionist availability")
+        return reply({"error": "Không thể tải lịch khám. Vui lòng thử lại."}, 500)
 
-    today = datetime.now(
-        ZoneInfo("Asia/Ho_Chi_Minh")
-    ).date()
 
-    if day < today:
-        return jsonify({
-            "error": "Không thể đặt lịch vào ngày đã qua."
-        }), 400
+def _appointment_confirmation_options(appointment):
+    """
+    Kiểm tra điều kiện xác nhận và danh sách
+    bác sĩ có thể tiếp nhận lịch hiện tại.
+    """
+
+    result = {
+        "allowed": False,
+        "message": "",
+        "candidates": [],
+        "selected_id": None,
+    }
+
+    if pending_request(appointment.appointmentID) is not None:
+        result["message"] = "Lịch đang có yêu cầu chờ xử lý."
+        return result
+
+    if not can_receptionist_confirm(appointment):
+        result["message"] = (
+            "Lịch hẹn không còn đủ điều kiện xác nhận."
+        )
+        return result
+
+    if not appointment.pet or appointment.pet.status != "ACTIVE":
+        result["message"] = (
+            "Thú cưng không còn ở trạng thái hoạt động."
+        )
+        return result
+
+    duplicate = find_duplicate_service_appointment(
+        pet_id=appointment.petID,
+        service_id=appointment.serviceID,
+        day=appointment.scheduledDate,
+        exclude_appointment_id=appointment.appointmentID,
+    )
+
+    if duplicate:
+        result["message"] = (
+            "Thú cưng đã có lịch cùng dịch vụ trong ngày."
+        )
+        return result
+
+    services = db.session.execute(
+        SERVICES_SQL
+    ).mappings().all()
 
     service = next(
         (
-            s for s in bookable_services()
-            if s["serviceID"] == service_id
+            item for item in services
+            if item["serviceID"] == appointment.serviceID
         ),
-        None
+        None,
     )
 
-    if service is None:
-        return jsonify({
-            "error": "Dịch vụ không còn cho phép đặt lịch."
-        }), 400
-
-    vets = doctor_options(service_id, day)
-
-    vet_options = [
-        {"id": v["id"], "name": v["name"]}
-        for v in vets
-    ]
-
-    valid_vet_ids = {v["id"] for v in vets}
-
-    slots = []
-    if vet_id in valid_vet_ids:
-        slots = available_slots(
-            service_id, day, pet_id, vet_id
+    if not service or not service["defaultDurationMinutes"]:
+        result["message"] = (
+            "Dịch vụ không còn khả dụng."
         )
+        return result
 
-    return jsonify({
-        "vets": vet_options,
-        "slots": slots,
-        "selectedVet": vet_id if vet_id in valid_vet_ids else None
+    start_at = datetime.combine(appointment.scheduledDate, appointment.startTime, LOCAL_TZ)
+    if not appointment.endTime or appointment.endTime <= appointment.startTime:
+        result["message"] = "Lịch chưa có thời lượng hợp lệ; cần điều phối lại."
+        return result
+    duration = int((datetime.combine(appointment.scheduledDate, appointment.endTime, LOCAL_TZ)-start_at).total_seconds()//60)
+    from app.booking.scheduling import available_doctors
+    candidates = []
+    for doctor, _, name in available_doctors(appointment.serviceID, appointment.scheduledDate):
+        vid = doctor.veterinarianID
+        if vid != appointment.veterinarianID and duration_minutes(appointment.serviceID, vid) != duration:
+            continue
+        if appointment.startTime.strftime("%H:%M") in available_slots(appointment.serviceID, appointment.scheduledDate, appointment.petID, vid, appointment.appointmentID, reserved_minutes=duration):
+            if not any(v["id"] == vid for v in candidates):
+                candidates.append({"id": vid, "name": name})
+
+    preferred_id = appointment.preferredVeterinarianID
+
+    if preferred_id is not None:
+        candidates = [
+            vet for vet in candidates
+            if vet["id"] == preferred_id
+        ]
+
+        if not candidates:
+            result["message"] = (
+                "Bác sĩ chủ nuôi mong muốn không còn khả dụng. "
+                "Cần liên hệ chủ nuôi để thống nhất thay đổi."
+            )
+            return result
+
+    if not candidates:
+        result["message"] = (
+            "Không còn bác sĩ phù hợp tại khung giờ đã chọn."
+        )
+        return result
+
+    candidate_ids = {
+        vet["id"] for vet in candidates
+    }
+
+    if appointment.veterinarianID in candidate_ids:
+        selected_id = appointment.veterinarianID
+    else:
+        selected_id = candidates[0]["id"]
+
+    result.update({
+        "allowed": True,
+        "message": "Lịch hẹn đủ điều kiện xác nhận.",
+        "candidates": candidates,
+        "selected_id": selected_id,
     })
 
+    return result
 
 @receptionist_bp.get("/appointments/<int:appointment_id>")
 @role_required("RECEPTIONIST")
@@ -1251,160 +1400,91 @@ def appointment_detail(appointment_id):
         {"vet_id": appointment.veterinarianID}
     ).mappings().first() if appointment.veterinarianID else None
 
+    preferred_veterinarian = None
+
+    if appointment.preferredVeterinarianID is not None:
+        preferred_veterinarian = db.session.execute(
+            text("""
+                SELECT u."fullName"
+                FROM clinic."veterinarians" v
+                JOIN clinic."clinicStaff" st
+                  ON st."staffID" = v."staffID"
+                JOIN auth."users" u
+                  ON u."userID" = st."userID"
+                WHERE v."veterinarianID" = :vet_id
+            """),
+            {
+                "vet_id": appointment.preferredVeterinarianID
+            }
+        ).mappings().first()
+
+    now = local_now()
+
+    policy = get_appointment_policy(
+        appointment,
+        now
+    )
+
+    confirmation_options = (
+        _appointment_confirmation_options(appointment)
+    )
     
-    doctors = []
-    if appointment.status == "PENDING" and appointment.bookingSource == "ONLINE":
-        for doctor, _, name in available_doctors(appointment.serviceID, appointment.scheduledDate):
-            if appointment.startTime.strftime("%H:%M") in available_slots(appointment.serviceID,
-                    appointment.scheduledDate, appointment.petID, doctor.veterinarianID, appointment.appointmentID):
-                doctors.append({"id": doctor.veterinarianID, "name": name})
+    try:
+        if expire_for_appointment(appointment):
+            db.session.commit()
+    except (RequestError, SQLAlchemyError):
+        db.session.rollback()
+        current_app.logger.exception('Request expiry reconciliation failed')
+    active_request = pending_request(appointment.appointmentID)
+    from app.receptionist.emergency import services_query as emergency_services_query
     return render_template(
         "receptionist/appointments/detail.html",
+        proposal_info=proposal_display(active_request),
+        can_propose=proposal_eligible(appointment, now),
+        proposal_max_date=now.date() + timedelta(days=90),
+        open_request=active_request,
+        request_history=request_history(appointment.appointmentID),
+
         appointment=appointment,
         service=service,
         veterinarian=veterinarian,
+        preferred_veterinarian=preferred_veterinarian,
+
         queue_entry=appointment.queueEntry,
-        eligible_doctors=doctors,
-        queue_status_labels=QUEUE_STATUSES,
-        today=datetime.now(
-            ZoneInfo("Asia/Ho_Chi_Minh")
-        ).date(),
+        emergency_services=emergency_services_query().all()
+            if appointment.status=="CHECKED_IN" and appointment.appointmentType!="EMERGENCY" else [],
+        reception_options=reception_options(appointment),
+
+        policy=policy,
+        confirmation_options=confirmation_options,
+
+        appointment_version=appointment.updatedAt.isoformat(),
+
+        today=now.date(),
         csrf_token=get_customer_csrf_token(),
     )
 
 @receptionist_bp.post("/appointments/<int:appointment_id>/check-in")
 @role_required("RECEPTIONIST")
 def appointment_check_in(appointment_id):
+    validate_customer_csrf()
     if current_user.status != "ACTIVE":
         abort(403)
-
-    # Kiểm tra CSRF giống các form lễ tân hiện tại.
-    validate_customer_csrf()
-
-    today = datetime.now(
-        ZoneInfo("Asia/Ho_Chi_Minh")
-    ).date()
-
+    if not 0 < appointment_id <= 9223372036854775807:
+        abort(404)
     try:
-        # Khóa giao dịch theo ngày.
-        # Mọi lễ tân cấp số trong cùng ngày phải chờ nhau.
-        lock_booking_day(today)
-
-        # Khóa lịch hẹn để tránh check-in trùng.
-        appointment = (
-            db.session.query(Appointment)
-            .filter(Appointment.appointmentID == appointment_id)
-            .with_for_update(of=Appointment)
-            .populate_existing()
-            .first()
-        )
-
-        if appointment is None:
-            db.session.rollback()
-            abort(404)
-
-        if appointment.status != "CONFIRMED":
-            db.session.rollback()
-            flash(
-                "Chỉ lịch hẹn đã xác nhận mới được check-in.",
-                "warning"
-            )
-            return redirect(url_for(
-                "receptionist.appointment_detail",
-                appointment_id=appointment_id
-            ))
-
-        if appointment.scheduledDate != today:
-            db.session.rollback()
-            flash(
-                "Chỉ có thể check-in vào đúng ngày khám.",
-                "warning"
-            )
-            return redirect(url_for(
-                "receptionist.appointment_detail",
-                appointment_id=appointment_id
-            ))
-
-        if appointment.veterinarianID is None:
-            db.session.rollback()
-            flash("Lịch chưa có bác sĩ phụ trách. Cần phân công trước khi check-in.", "warning")
-            return redirect(url_for("receptionist.appointment_detail", appointment_id=appointment_id))
-
-        from app.booking.leave_policy import appointment_leave_issue
-        from app.service_catalog import can_perform
-        from app import pricing
-        issue = appointment_leave_issue(appointment,datetime.now(timezone.utc))
-        if issue or (pricing.enabled() and not can_perform(appointment.serviceID,appointment.veterinarianID)):
-            db.session.rollback()
-            flash(issue or "Bác sĩ không còn đủ năng lực thực hiện; cần điều phối trước.", "warning")
-            return redirect(url_for("receptionist.appointment_detail",appointment_id=appointment_id))
-
-        existing = (
-            db.session.query(QueueEntry)
-            .filter(QueueEntry.appointmentID == appointment_id)
-            .first()
-        )
-
-        if existing is not None:
-            db.session.rollback()
-            flash(
-                "Lịch hẹn này đã có số thứ tự tiếp nhận.",
-                "warning"
-            )
-            return redirect(url_for(
-                "receptionist.appointment_detail",
-                appointment_id=appointment_id
-            ))
-
-        # Lấy số thứ tự lớn nhất trong ngày.
-        # Không tái sử dụng số đã cấp, kể cả khi bị hủy.
-        last_number = (
-            db.session.query(
-                func.max(QueueEntry.queueNumber)
-            )
-            .filter(QueueEntry.queueDate == today)
-            .scalar()
-        )
-
-        next_number = (last_number or 0) + 1
-
-        now = datetime.now(timezone.utc)
-
-        queue_entry = QueueEntry(
-            appointmentID=appointment.appointmentID,
-            queueDate=today,
-            queueNumber=next_number,
-            checkedInAt=now,
-            status="WAITING"
-        )
-
-        appointment.status = "CHECKED_IN"
-        appointment.checkedInAt = now
-
-        db.session.add(queue_entry)
+        number = check_in(appointment_id, request.form.get('appointment_version',''), current_user,
+                          request.form.get('choice',''), request.form.get('present')=='1', request.form.get('consent')=='1')
         db.session.commit()
-
-        flash(
-            f"Check-in thành công! Số thứ tự: {next_number:03d}.",
-            "success"
-        )
-
+        flash(f"Đã tiếp nhận. Số thứ tự: {number:03d}.", "success")
+    except RequestError as exc:
+        db.session.rollback()
+        flash(str(exc), "warning")
     except SQLAlchemyError:
         db.session.rollback()
-        current_app.logger.exception(
-            "Failed to check in appointment %s",
-            appointment_id
-        )
-        flash(
-            "Không thể check-in. Vui lòng thử lại.",
-            "danger"
-        )
-
-    return redirect(url_for(
-        "receptionist.appointment_detail",
-        appointment_id=appointment_id
-    ))
-
+        current_app.logger.exception("Check-in failed")
+        flash("Không thể tiếp nhận. Vui lòng thử lại.", "danger")
+    return redirect(url_for('receptionist.appointment_detail', appointment_id=appointment_id))
 
 
 @receptionist_bp.get("/appointments/queue")
@@ -1437,6 +1517,7 @@ def appointment_queue():
     # Lấy danh sách hàng đợi theo ngày
     query = (
         db.session.query(QueueEntry)
+        .join(Appointment,Appointment.appointmentID==QueueEntry.appointmentID)
         .filter(QueueEntry.queueDate == selected_day)
     )
 
@@ -1447,6 +1528,7 @@ def appointment_queue():
 
     entries = (
         query.order_by(
+            (Appointment.appointmentType=="EMERGENCY").desc(),
             QueueEntry.queueNumber.asc(),
             QueueEntry.queueEntryID.asc()
         ).all()
@@ -1504,37 +1586,247 @@ def appointment_queue():
         total_count=sum(counts.values()),
         waiting_count=counts.get("WAITING", 0),
         in_progress_count=counts.get("IN_SERVICE", 0),
-        queue_status_labels=QUEUE_STATUSES,
         vet_names=vet_names,
         vietnam_tz=vietnam_tz,
     )
 
-
-
 @receptionist_bp.post("/appointments/<int:appointment_id>/confirm")
 @role_required("RECEPTIONIST")
 def appointment_confirm(appointment_id):
+
     if current_user.status != "ACTIVE":
         abort(403)
 
     validate_customer_csrf()
 
+    detail_url = url_for(
+        "receptionist.appointment_detail",
+        appointment_id=appointment_id,
+    )
+
+    submitted_version = request.form.get(
+        "appointment_version", ""
+    )
+
+    selected_vet_id = request.form.get(
+        "veterinarianID",
+        type=int,
+    )
+
     try:
-        # Khóa theo ngày khám, dùng chung với route tạo lịch.
-        # Lấy ngày từ database, không tin dữ liệu gửi từ form.
+        # Lấy ngày khám hiện tại từ database.
         appointment_day = db.session.execute(
             db.select(Appointment.scheduledDate)
-            .where(Appointment.appointmentID == appointment_id)
+            .where(
+                Appointment.appointmentID == appointment_id
+            )
         ).scalar_one_or_none()
 
         if appointment_day is None:
             abort(404)
 
+        # Dùng chung khóa với chức năng đặt và sửa lịch.
         lock_booking_day(appointment_day)
+
+        # Đọc lại dữ liệu mới nhất sau khi khóa.
+        appointment = (
+            db.session.query(Appointment)
+            .filter(
+                Appointment.appointmentID == appointment_id
+            )
+            .populate_existing()
+            .with_for_update(of=Appointment)
+            .first()
+        )
+
+        if appointment is None:
+            db.session.rollback()
+            abort(404)
+
+        # Chủ nuôi có thể vừa đổi ngày khám.
+        if appointment.scheduledDate != appointment_day:
+            db.session.rollback()
+
+            flash(
+                "Ngày khám đã được thay đổi. "
+                "Vui lòng kiểm tra lại thông tin lịch hẹn.",
+                "warning",
+            )
+
+            return redirect(detail_url)
+
+        # Kiểm tra dữ liệu mà lễ tân đã xem.
+        if (
+            not submitted_version
+            or submitted_version
+            != appointment.updatedAt.isoformat()
+        ):
+            db.session.rollback()
+
+            flash(
+                "Thông tin lịch hẹn vừa được cập nhật. "
+                "Vui lòng kiểm tra lại trước khi xác nhận.",
+                "warning",
+            )
+
+            return redirect(detail_url)
+
+        # Kiểm tra lại toàn bộ điều kiện nghiệp vụ.
+        options = _appointment_confirmation_options(
+            appointment
+        )
+
+        if not options["allowed"]:
+            db.session.rollback()
+
+            flash(
+                options["message"],
+                "warning",
+            )
+
+            return redirect(detail_url)
+
+        candidate_ids = {
+            vet["id"]
+            for vet in options["candidates"]
+        }
+
+        # Không tin ID bác sĩ gửi từ trình duyệt.
+        if selected_vet_id not in candidate_ids:
+            db.session.rollback()
+
+            flash(
+                "Bác sĩ đã chọn không còn khả dụng. "
+                "Vui lòng kiểm tra và chọn lại bác sĩ.",
+                "warning",
+            )
+
+            return redirect(detail_url)
+
+        # Xác định nhân viên lễ tân đang xử lý.
+        staff_id = db.session.execute(
+            text("""
+                SELECT "staffID"
+                FROM clinic."clinicStaff"
+                WHERE "userID" = :user_id
+                  AND "status" = 'ACTIVE'
+                  AND "staffType" = 'RECEPTIONIST'
+            """),
+            {
+                "user_id": current_user.userID
+            }
+        ).scalar()
+
+        if staff_id is None:
+            db.session.rollback()
+            abort(403)
+
+        # Kiểm tra thời gian lần cuối trước khi cập nhật.
+        if not can_receptionist_confirm(appointment):
+            db.session.rollback()
+
+            flash(
+                "Lịch hẹn đã đến hoặc quá giờ khám.",
+                "warning",
+            )
+
+            return redirect(detail_url)
+
+        now = datetime.now(timezone.utc)
+
+        # Chính thức phân công bác sĩ.
+        previous_vet_id = appointment.veterinarianID
+        appointment.veterinarianID = selected_vet_id
+
+        appointment.status = "CONFIRMED"
+        appointment.confirmedByStaffID = staff_id
+        appointment.confirmedAt = now
+        appointment.updatedAt = now
+
+        from app.manager.leave_service import refresh_appointment_impacts
+        refresh_appointment_impacts(appointment, "RECEPTIONIST", staff_id)
+        from app.notifications.services import appointment_coordinated
+        appointment_coordinated(appointment, previous_vet_id, confirmed=True)
+        db.session.commit()
+
+        flash(
+            "Đã xác nhận lịch hẹn và phân công "
+            "bác sĩ thành công.",
+            "success",
+        )
+
+    except SQLAlchemyError:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Failed to confirm appointment %s",
+            appointment_id,
+        )
+
+        flash(
+            "Không thể xác nhận lịch hẹn. "
+            "Vui lòng thử lại.",
+            "danger",
+        )
+
+    return redirect(detail_url)
+
+
+@receptionist_bp.post("/appointments/<int:appointment_id>/reject")
+@role_required("RECEPTIONIST")
+def appointment_reject(appointment_id):
+
+    if current_user.status != "ACTIVE":
+        abort(403)
+
+    validate_customer_csrf()
+
+    if not 0 < appointment_id <= 9223372036854775807:
+        abort(404)
+
+    detail_url = url_for(
+        "receptionist.appointment_detail",
+        appointment_id=appointment_id,
+    )
+
+    submitted_version = request.form.get(
+        "appointment_version", ""
+    )
+
+    reason = request.form.get(
+        "cancelReason", ""
+    ).strip()
+
+    if not reason or len(reason) > 2000:
+        flash(
+            "Vui lòng nhập lý do từ chối hoặc hủy lịch "
+            "(tối đa 2000 ký tự).",
+            "warning",
+        )
+        return redirect(detail_url)
+
+    try:
+        old_day = (
+            db.session.query(Appointment.scheduledDate)
+            .filter(
+                Appointment.appointmentID == appointment_id
+            )
+            .scalar()
+        )
+
+        if old_day is None:
+            db.session.rollback()
+            abort(404)
+
+        lock_booking_day(old_day)
 
         appointment = (
             db.session.query(Appointment)
-            .filter(Appointment.appointmentID == appointment_id)
+            .filter(
+                Appointment.appointmentID == appointment_id
+            )
+            .populate_existing()
             .with_for_update(of=Appointment)
             .populate_existing()
             .first()
@@ -1549,79 +1841,33 @@ def appointment_confirm(appointment_id):
             abort(409, description="Ngày hẹn vừa thay đổi. Vui lòng mở lại lịch trước khi xác nhận.")
 
         if (
+            appointment.scheduledDate != old_day
+            or not submitted_version
+            or submitted_version
+            != appointment.updatedAt.isoformat()
+        ):
+            db.session.rollback()
+            flash(
+                "Thông tin lịch hẹn vừa thay đổi. "
+                "Vui lòng kiểm tra lại.",
+                "warning",
+            )
+            return redirect(detail_url)
+
+        if (
             appointment.status != "PENDING"
             or appointment.bookingSource != "ONLINE"
             or appointment.appointmentType != "SCHEDULED"
+            or appointment.checkedInAt is not None
+            or appointment.queueEntry is not None
         ):
             db.session.rollback()
-            flash("Lịch hẹn không hợp lệ để xác nhận.", "warning")
-            return redirect(url_for(
-                "receptionist.appointment_detail",
-                appointment_id=appointment_id
-            ))
-
-        today = datetime.now(
-            ZoneInfo("Asia/Ho_Chi_Minh")
-        ).date()
-
-        if appointment.scheduledDate < today:
-            db.session.rollback()
             flash(
-                "Không thể xác nhận lịch đã qua ngày khám.",
-                "warning"
+                "Lịch không còn đủ điều kiện "
+                "từ chối hoặc hủy.",
+                "warning",
             )
-            return redirect(url_for(
-                "receptionist.appointment_detail",
-                appointment_id=appointment_id
-            ))
-
-        raw_vet = request.form.get("veterinarianID", "").strip()
-        if raw_vet:
-            try:
-                chosen_vet = int(raw_vet)
-                if not 0 < chosen_vet <= 9223372036854775807:
-                    raise ValueError
-            except ValueError:
-                abort(400, description="Bác sĩ được chọn không hợp lệ.")
-        else:
-            chosen_vet = appointment.veterinarianID
-        if chosen_vet is None:
-            db.session.rollback()
-            flash("Chọn bác sĩ phù hợp trước khi xác nhận lịch chưa có phân công.", "warning")
-            return redirect(url_for("receptionist.appointment_detail", appointment_id=appointment_id))
-        if not Pet.query.filter_by(petID=appointment.petID, status="ACTIVE").first():
-            db.session.rollback()
-            abort(409, description="Thú cưng không còn hoạt động.")
-        proposed_end = datetime.combine(appointment_day, appointment.startTime) + timedelta(
-            minutes=duration_minutes(appointment.serviceID, chosen_vet))
-        if (chosen_vet != appointment.veterinarianID and appointment.endTime is not None
-                and proposed_end.time() != appointment.endTime):
-            db.session.rollback()
-            flash("Bác sĩ mới có thời lượng khác lịch đã giữ. Cần phối hợp đổi lịch trước; không tự thay giờ kết thúc khi xác nhận.", "warning")
-            return redirect(url_for("receptionist.appointment_detail", appointment_id=appointment_id))
-        # Cùng bác sĩ: giữ khoảng giờ đã lưu; chưa có endTime thì tính theo cấu hình.
-        # Kiểm tra lại giờ trống, bỏ qua chính lịch đang duyệt.
-        valid_slots = available_slots(
-            appointment.serviceID,
-            appointment.scheduledDate,
-            appointment.petID,
-            chosen_vet,
-            exclude_appointment_id=appointment.appointmentID
-        )
-
-        appointment_time = appointment.startTime.strftime("%H:%M")
-
-        if appointment_time not in valid_slots:
-            db.session.rollback()
-            flash(
-                "Khung giờ không còn hợp lệ hoặc bác sĩ không thể "
-                "tiếp nhận. Vui lòng kiểm tra lại lịch.",
-                "warning"
-            )
-            return redirect(url_for(
-                "receptionist.appointment_detail",
-                appointment_id=appointment_id
-            ))
+            return redirect(detail_url)
 
         staff_id = db.session.execute(
             text("""
@@ -1638,12 +1884,23 @@ def appointment_confirm(appointment_id):
             db.session.rollback()
             abort(403)
 
-        appointment.status = "CONFIRMED"
-        appointment.veterinarianID = chosen_vet
-        if appointment.endTime is None:
-            appointment.endTime = proposed_end.time()
-        appointment.confirmedByStaffID = staff_id
-        appointment.confirmedAt = datetime.now(timezone.utc)
+        now = local_now()
+
+        if pending_request(appointment_id) is not None:
+            db.session.rollback()
+            flash("Cần giải quyết yêu cầu hiện tại trước khi hủy lịch.", "warning")
+            return redirect(detail_url)
+
+        is_overdue = has_appointment_started(
+            appointment, now
+        )
+
+        appointment.status = "CANCELLED"
+        appointment.cancelReason = reason
+        appointment.cancelledAt = now.astimezone(
+            timezone.utc
+        )
+        appointment.updatedAt = appointment.cancelledAt
 
         from app.manager.leave_service import refresh_appointment_impacts
         db.session.flush()
@@ -1651,53 +1908,91 @@ def appointment_confirm(appointment_id):
 
         db.session.commit()
 
-        flash("Đã xác nhận lịch hẹn thành công.", "success")
+        flash(
+            "Đã hủy lịch hẹn quá giờ."
+            if is_overdue
+            else "Đã từ chối yêu cầu đặt lịch.",
+            "success",
+        )
 
     except HTTPException:
         db.session.rollback()
         raise
     except SQLAlchemyError:
         db.session.rollback()
+
         current_app.logger.exception(
-            "Failed to confirm appointment %s",
-            appointment_id
+            "Failed to reject/cancel appointment %s",
+            appointment_id,
         )
+
         flash(
-            "Không thể xác nhận lịch hẹn. Vui lòng thử lại.",
-            "danger"
+            "Không thể xử lý lịch hẹn. "
+            "Vui lòng thử lại.",
+            "danger",
         )
 
-    return redirect(url_for(
-        "receptionist.appointment_detail",
-        appointment_id=appointment_id
-    ))
+    return redirect(detail_url)
 
 
+# ==========================================================
+# RECEPTIONIST - MARK APPOINTMENT NO_SHOW
+# ==========================================================
 
-@receptionist_bp.post("/appointments/<int:appointment_id>/reject")
+@receptionist_bp.post(
+    "/appointments/<int:appointment_id>/no-show"
+)
 @role_required("RECEPTIONIST")
-def appointment_reject(appointment_id):
+def appointment_no_show(appointment_id):
+
     if current_user.status != "ACTIVE":
         abort(403)
 
     validate_customer_csrf()
 
-    reason = request.form.get("cancelReason", "").strip()
+    if not 0 < appointment_id <= 9223372036854775807:
+        abort(404)
 
-    if not reason or len(reason) > 2000:
+    detail_url = url_for(
+        "receptionist.appointment_detail",
+        appointment_id=appointment_id,
+    )
+
+    submitted_version = request.form.get(
+        "appointment_version", ""
+    )
+
+    if request.form.get("confirm_no_show") != "1":
         flash(
-            "Vui lòng nhập lý do từ chối (tối đa 2000 ký tự).",
-            "warning"
+            "Vui lòng xác nhận khách và thú cưng "
+            "không đến phòng khám.",
+            "warning",
         )
-        return redirect(url_for(
-            "receptionist.appointment_detail",
-            appointment_id=appointment_id
-        ))
+        return redirect(detail_url)
 
     try:
+        # 1. Lấy ngày khám trước khi khóa giao dịch.
+        old_day = (
+            db.session.query(Appointment.scheduledDate)
+            .filter(
+                Appointment.appointmentID == appointment_id
+            )
+            .scalar()
+        )
+
+        if old_day is None:
+            db.session.rollback()
+            abort(404)
+
+        # 2. Khóa theo ngày, sau đó khóa lịch hẹn.
+        lock_booking_day(old_day)
+
         appointment = (
             db.session.query(Appointment)
-            .filter(Appointment.appointmentID == appointment_id)
+            .filter(
+                Appointment.appointmentID == appointment_id
+            )
+            .populate_existing()
             .with_for_update(of=Appointment)
             .first()
         )
@@ -1706,35 +2001,241 @@ def appointment_reject(appointment_id):
             db.session.rollback()
             abort(404)
 
+        # 3. Kiểm tra dữ liệu cũ.
         if (
-            appointment.status != "PENDING"
-            or appointment.bookingSource != "ONLINE"
-            or appointment.appointmentType != "SCHEDULED"
+            appointment.scheduledDate != old_day
+            or not submitted_version
+            or submitted_version
+            != appointment.updatedAt.isoformat()
         ):
             db.session.rollback()
-            flash("Lịch hẹn không hợp lệ để từ chối.", "warning")
-            return redirect(url_for(
-                "receptionist.appointment_detail",
-                appointment_id=appointment_id
-            ))
+            flash(
+                "Lịch hẹn vừa thay đổi. "
+                "Vui lòng kiểm tra lại.",
+                "warning",
+            )
+            return redirect(detail_url)
 
-        appointment.status = "CANCELLED"
-        appointment.cancelReason = reason
-        appointment.cancelledAt = datetime.now(timezone.utc)
+        # 4. Kiểm tra nhân viên lễ tân.
+        staff_id = db.session.execute(
+            text("""
+                SELECT "staffID"
+                FROM clinic."clinicStaff"
+                WHERE "userID" = :user_id
+                  AND "status" = 'ACTIVE'
+                  AND "staffType" = 'RECEPTIONIST'
+            """),
+            {"user_id": current_user.userID}
+        ).scalar()
+
+        if staff_id is None:
+            db.session.rollback()
+            abort(403)
+
+        if pending_request(appointment_id) is not None:
+            db.session.rollback()
+            flash("Cần giải quyết yêu cầu lịch hẹn đang chờ trước khi tiếp nhận hoặc ghi nhận không đến.", "warning")
+            return redirect(url_for("receptionist.appointment_detail", appointment_id=appointment_id))
+
+        # 5. Kiểm tra bản ghi hàng đợi thực tế.
+        existing_queue = (
+            db.session.query(QueueEntry.queueEntryID)
+            .filter(
+                QueueEntry.appointmentID == appointment_id
+            )
+            .first()
+        )
+
+        if existing_queue is not None:
+            db.session.rollback()
+            flash(
+                "Lịch hẹn đã có thông tin tiếp nhận. "
+                "Không thể ghi nhận khách không đến.",
+                "warning",
+            )
+            return redirect(detail_url)
+
+        # 6. Kiểm tra lại nghiệp vụ tại thời điểm lưu.
+        now = local_now()
+
+        if not can_receptionist_mark_no_show(
+            appointment, now
+        ):
+            db.session.rollback()
+            flash(
+                "Lịch hẹn không đủ điều kiện "
+                "ghi nhận khách không đến.",
+                "warning",
+            )
+            return redirect(detail_url)
+
+        # 7. Chỉ cập nhật trạng thái và thời gian cập nhật.
+        appointment.status = "NO_SHOW"
+        appointment.updatedAt = now.astimezone(
+            timezone.utc
+        )
 
         db.session.commit()
 
-        flash("Đã từ chối yêu cầu đặt lịch.", "success")
+        flash(
+            "Đã ghi nhận khách không đến. "
+            "Lịch hẹn được chuyển vào lịch sử.",
+            "success",
+        )
 
     except SQLAlchemyError:
         db.session.rollback()
-        current_app.logger.exception(
-            "Failed to reject appointment %s",
-            appointment_id
-        )
-        flash("Không thể từ chối lịch hẹn.", "danger")
 
-    return redirect(url_for(
-        "receptionist.appointment_detail",
-        appointment_id=appointment_id
-    ))
+        current_app.logger.exception(
+            "Failed to mark appointment NO_SHOW %s",
+            appointment_id,
+        )
+
+        flash(
+            "Không thể ghi nhận khách không đến. "
+            "Vui lòng thử lại.",
+            "danger",
+        )
+
+    return redirect(detail_url)
+
+
+
+@receptionist_bp.post("/appointments/<int:appointment_id>/cancel-request/<int:request_id>/resolve")
+@role_required("RECEPTIONIST")
+def appointment_resolve_cancel_request(appointment_id, request_id):
+    if current_user.status != "ACTIVE":
+        abort(403)
+    validate_customer_csrf()
+    if not all(0 < value <= 9223372036854775807 for value in (appointment_id, request_id)):
+        abort(404)
+    action = request.form.get("action", "")
+    if action not in ("ACCEPTED", "REJECTED", "INVALIDATED"):
+        abort(400)
+    try:
+        resolve_cancel_request(
+            appointment_id, request_id,
+            request.form.get("appointment_version", ""), current_user,
+            action, request.form.get("response_note", ""),
+            consent=request.form.get("consent") == "1",
+        )
+        db.session.commit()
+        flash({"ACCEPTED": "Đã chấp thuận hủy lịch.",
+               "REJECTED": "Đã từ chối yêu cầu hủy.",
+               "INVALIDATED": "Đã đóng yêu cầu hủy. Kiểm tra điều kiện tiếp nhận trước khi check-in."}[action], "success")
+    except RequestError as exc:
+        db.session.rollback()
+        flash(str(exc), "warning")
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Resolve cancellation request failed")
+        flash("Không thể xử lý yêu cầu. Vui lòng thử lại.", "danger")
+    return redirect(url_for("receptionist.appointment_detail", appointment_id=appointment_id))
+
+
+@receptionist_bp.get('/appointments/<int:appointment_id>/proposal-options')
+@role_required('RECEPTIONIST')
+def appointment_proposal_options(appointment_id):
+    from flask import jsonify
+    if not 0 < appointment_id <= 9223372036854775807:
+        abort(404)
+    a = db.session.get(Appointment, appointment_id)
+    if a is None:
+        abort(404)
+    try:
+        require_actor(a, current_user, 'RECEPTIONIST')
+        active = pending_request(appointment_id)
+        parent = request.args.get('parent_id', '')
+        if active and not (active.requestType == 'RESCHEDULE' and parent == str(active.requestID)):
+            raise RequestError('Lịch đang có yêu cầu chờ xử lý.')
+        if parent and not active:
+            raise RequestError('Yêu cầu không còn hiệu lực.')
+        if request.args.get('version') != a.updatedAt.isoformat():
+            raise RequestError('Lịch vừa thay đổi. Vui lòng tải lại trang.')
+        day = date.fromisoformat(request.args.get('day', ''))
+        from app.booking.appointment_request_policy import calculate_request_timing, current_work_session, LOCAL_TZ, local
+        now = database_now()
+        vets, duration = proposal_options(a, day, now, browse=True)
+        original = datetime.combine(a.scheduledDate, a.startTime, LOCAL_TZ)
+        for vet in vets:
+            vet['sendable'] = [slot for slot in vet['slots'] if calculate_request_timing(
+                'CHANGE_PROPOSAL', now, original,
+                datetime.combine(day, datetime.strptime(slot, '%H:%M').time(), LOCAL_TZ), a.status)]
+        return jsonify(vets=vets, duration=duration, in_session=current_work_session(now) is not None), 200, {'Cache-Control': 'no-store'}
+    except RequestError as exc:
+        return jsonify(error=str(exc)), 400
+    except ValueError:
+        return jsonify(error='Ngày khám không hợp lệ.'), 400
+
+
+@receptionist_bp.post('/appointments/<int:appointment_id>/change-proposal')
+@role_required('RECEPTIONIST')
+def appointment_change_proposal(appointment_id):
+    validate_customer_csrf()
+    if not 0 < appointment_id <= 9223372036854775807:
+        abort(404)
+    try:
+        day = date.fromisoformat(request.form.get('day', ''))
+        vet_id = int(request.form.get('vet_id', ''))
+        if not 0 < vet_id <= 9223372036854775807:
+            raise ValueError()
+        parent = request.form.get('parent_id', '')
+        parent_id = int(parent) if parent else None
+        if parent_id is not None and not 0 < parent_id <= 9223372036854775807:
+            raise ValueError()
+        create_change_proposal(appointment_id, request.form.get('appointment_version', ''), current_user, day, vet_id, request.form.get('slot', ''), request.form.get('reason', ''), parent_id=parent_id)
+        db.session.commit()
+        flash('Đã gửi đề xuất thay đổi lịch cho chủ nuôi.', 'success')
+    except RequestError as exc:
+        db.session.rollback()
+        flash(str(exc), 'warning')
+    except ValueError:
+        db.session.rollback()
+        flash('Thông tin đề xuất không hợp lệ.', 'warning')
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception('Create change proposal failed')
+        flash('Không thể gửi đề xuất. Vui lòng thử lại.', 'danger')
+    return redirect(url_for('receptionist.appointment_detail', appointment_id=appointment_id))
+
+
+@receptionist_bp.post('/appointments/<int:appointment_id>/reschedule/<int:request_id>/resolve')
+@role_required('RECEPTIONIST')
+def appointment_resolve_reschedule(appointment_id, request_id):
+    validate_customer_csrf()
+    if not all(0 < v <= 9223372036854775807 for v in (appointment_id, request_id)):
+        abort(404)
+    try:
+        action = resolve_reschedule(appointment_id, request_id, request.form.get('appointment_version', ''), current_user, request.form.get('action', ''), request.form.get('response_note', ''))
+        db.session.commit()
+        flash('Đã chấp thuận đổi lịch.' if action == 'ACCEPTED' else 'Đã từ chối yêu cầu đổi lịch.', 'success')
+    except RequestError as exc:
+        db.session.rollback()
+        flash(str(exc), 'warning')
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception('Resolve reschedule failed')
+        flash('Không thể xử lý yêu cầu. Vui lòng thử lại.', 'danger')
+    return redirect(url_for('receptionist.appointment_detail', appointment_id=appointment_id))
+
+
+from app.booking.appointment_request_service import withdraw_change_request, expire_for_appointment
+
+@receptionist_bp.post('/appointments/<int:appointment_id>/requests/<int:request_id>/withdraw')
+@role_required('RECEPTIONIST')
+def withdraw_proposal(appointment_id, request_id):
+    if not all(0 < v <= 9223372036854775807 for v in (appointment_id, request_id)):
+        abort(404)
+    validate_customer_csrf()
+    try:
+        result = withdraw_change_request(appointment_id, request_id, request.form.get('appointment_version', ''), current_user, 'CHANGE_PROPOSAL')
+        db.session.commit()
+        flash('Đã rút yêu cầu. Lịch hiện tại giữ nguyên.' if result == 'WITHDRAWN' else 'Yêu cầu đã hết hạn.', 'success' if result == 'WITHDRAWN' else 'warning')
+    except RequestError as exc:
+        db.session.rollback()
+        flash(str(exc), 'warning')
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception('Withdraw change request failed')
+        flash('Không thể rút yêu cầu. Vui lòng thử lại.', 'danger')
+    return redirect(url_for('receptionist.appointment_detail', appointment_id=appointment_id))

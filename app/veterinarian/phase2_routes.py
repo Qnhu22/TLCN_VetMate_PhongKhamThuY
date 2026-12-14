@@ -167,16 +167,19 @@ def appointment_start(appointment_id):
 @phase2_ready
 def visits():
     day = selected_day()
-    status = request.args.get("status", "")
+    status = request.args.get("status", "DRAFT")
     if status and status not in ("DRAFT", "COMPLETED"):
         abort(400)
     query = MedicalVisit.query.filter(visit_scope(g.veterinarian.veterinarianID))
+    current_day = today()
+    overdue_count = query.filter(MedicalVisit.status == "DRAFT", MedicalVisit.visitDate < current_day).count()
     if day:
         query = query.filter(MedicalVisit.visitDate == day)
     if status:
         query = query.filter(MedicalVisit.status == status)
     return render_template("veterinarian/visits.html", pagination=paginate(
-        query.order_by(MedicalVisit.startedAt.desc(), MedicalVisit.visitID.desc())), day=day, selected_status=status)
+        query.order_by(MedicalVisit.startedAt.desc(), MedicalVisit.visitID.desc())), day=day,
+        selected_status=status, current_day=current_day, overdue_count=overdue_count)
 
 
 @veterinarian_bp.get("/visits/<int:visit_id>")
@@ -190,5 +193,9 @@ def visit_detail(visit_id):
     if (visit.appointment and visit.appointment.appointmentType == "EMERGENCY" and visit.status == "DRAFT"
             and own.participationRole == "PRIMARY" and current_user.has_permission("APPOINTMENT_VIEW_ASSIGNED")):
         coordination = coordination_candidates(visit.appointment, g.veterinarian.veterinarianID)
+    from app.booking.follow_ups import published_query, ready
+    from app.models import FollowUp
+    source_followups = published_query().filter(FollowUp.appointmentID == visit.appointmentID,
+        FollowUp.petID == visit.petID).all() if ready() and visit.appointmentID else []
     return render_template("veterinarian/visit_detail.html", visit=visit, participation=own.participationRole,
-        coordination=coordination)
+        coordination=coordination, source_followups=source_followups)
