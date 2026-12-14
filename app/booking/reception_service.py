@@ -102,10 +102,16 @@ def check_in(appointment_id, version, actor, choice, present, consent):
         if not consent:
             raise RequestError('Cần xác nhận khách đồng ý đổi bác sĩ mong muốn.')
         a.preferredVeterinarianID = vid
+    previous_vet_id = a.veterinarianID
     a.veterinarianID, a.startTime, a.endTime = vid, start.time(), end.time()
     number = (db.session.query(db.func.max(QueueEntry.queueNumber)).filter_by(queueDate=a.scheduledDate).scalar() or 0)+1
     a.status, a.checkedInAt, a.updatedAt = 'CHECKED_IN', now, now
     db.session.add(QueueEntry(appointmentID=a.appointmentID,queueDate=a.scheduledDate,queueNumber=number,checkedInAt=now,status='WAITING'))
     notify(owner_user_id(a), a, 'APPOINTMENT_CHECKED_IN', 'Đã tiếp nhận thú cưng', f'Lịch {a.appointmentCode}: {start:%H:%M} – {end:%H:%M}, số tiếp nhận {number:03d}.')
+    if selected['changed']:
+        from app.manager.leave_service import refresh_appointment_impacts
+        refresh_appointment_impacts(a, "RECEPTIONIST", staff.staffID)
+        from app.notifications.services import appointment_coordinated
+        appointment_coordinated(a, previous_vet_id)
     db.session.flush()
     return number

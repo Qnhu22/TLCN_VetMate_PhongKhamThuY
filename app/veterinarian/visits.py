@@ -78,11 +78,12 @@ def start_visit(appointment_id, vet_id):
         return visit
     if queue.status not in ("WAITING", "CALLED") or queue.startedAt is not None or queue.completedAt is not None:
         abort(409, description="Hàng đợi không còn ở trạng thái chờ khám.")
-    issue=appointment_leave_issue(appointment,datetime.now(timezone.utc))
+    issue=(appointment_leave_issue(appointment,datetime.now(timezone.utc))
+        if appointment.appointmentType != "EMERGENCY" else None)
     if issue:
         abort(409,description=issue)
     if lock_start_capacity(appointment, vet_id):
-        abort(409, description="Bác sĩ hoặc thú cưng còn ca cấp cứu đang khám. Cần phối hợp trước khi nhận ca mới.")
+        abort(409, description="Bác sĩ hoặc thú cưng còn ca cấp cứu đang khám hoặc cần tiếp nhận. Cần phối hợp trước khi nhận ca mới.")
     if appointment.appointmentType == "EMERGENCY":
         if queue.queueDate != appointment.scheduledDate:
             abort(409, description="Ngày hàng đợi cấp cứu không khớp lượt tiếp nhận.")

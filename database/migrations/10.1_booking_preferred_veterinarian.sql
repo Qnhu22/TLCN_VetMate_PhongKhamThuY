@@ -1,4 +1,4 @@
--- VetMate | 11_booking_preferred_veterinarian.sql
+-- da chay VetMate | 11_booking_preferred_veterinarian.sql
 -- Bo sung bac si mong muon cua chu nuoi.
 -- Chay sau cac file SQL tu 01 den 10.
 -- Co the chay lai ma khong tao trung cot va constraint.

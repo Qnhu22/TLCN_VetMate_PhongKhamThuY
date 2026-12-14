@@ -302,3 +302,73 @@
     }
 }
 }
+/* Shared VetMate pink hierarchy; keep all three existing theme modes. */
+.manager-body {
+    --background: #f1e7ec;
+    --surface: #fffafc;
+    --text-primary: #30232b;
+    --text-secondary: #665561;
+    --border: #cda9b8;
+    --orchid-soft: #e1b1c1;
+    --columbia-soft: #f4edf1;
+    --manager-table-head: #f4e3eb;
+}
+html[data-theme="light"] .manager-body {
+    --background: #fffafd;
+    --surface: #ffffff;
+    --text-primary: #30232b;
+    --text-secondary: #665561;
+    --border: #e8dce2;
+    --orchid-soft: #fceff4;
+    --columbia-soft: #f1f9fd;
+    --manager-table-head: #fceff4;
+}
+html[data-theme="dark"] .manager-body {
+    --background: #131a29;
+    --surface: #1d2638;
+    --text-primary: #f7f2f4;
+    --text-secondary: #c8bdc5;
+    --border: #51404f;
+    --orchid-soft: #201c2b;
+    --columbia-soft: #2c2638;
+    --magenta: #a64f70;
+    --magenta-dark: #b65b7d;
+    --manager-table-head: #3c2838;
+}
+.manager-body :focus-visible { outline-color: var(--magenta); outline-offset: 3px; }
+html[data-theme] .manager-body .manager-nav a { color: var(--text-primary); }
+html[data-theme] .manager-body .manager-nav a[aria-current="page"] {
+    background: var(--magenta); color: #fff; box-shadow: none; font-weight: 750;
+}
+html[data-theme] .manager-body .manager-nav a > span { color: inherit; }
+.manager-body .manager-button { border-radius: 12px; gap: 8px; font-size: 14px; font-weight: 650; box-shadow: none; }
+.manager-body .manager-button-primary:hover { background: var(--magenta-dark); filter: none; }
+.manager-body .manager-button-secondary:hover { background: var(--manager-table-head); border-color: var(--magenta); filter: none; }
+.manager-body .manager-button:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+.manager-body .manager-panel { border-radius: 14px; }
+.manager-body .manager-table th { background: var(--manager-table-head); color: var(--text-primary); font-size: 12px; font-weight: 700; }
+.manager-body .manager-table tbody tr:hover { background: var(--manager-table-head); }
+.manager-body .manager-welcome { background: var(--surface); padding: 26px; border-radius: 14px; }
+.manager-body .manager-welcome h1 { font-size: clamp(25px, 2.3vw, 32px); letter-spacing: -.6px; margin: 8px 0 12px; }
+.manager-body .manager-section-heading h1 { font-size: clamp(25px, 2.3vw, 32px); line-height: 1.25; }
+.manager-body .manager-metric-value { color: var(--magenta); }
+.manager-body .manager-topbar { min-height: 76px; }
+.manager-topbar .topbar-profile { position: relative; min-width: 0; }
+.manager-topbar .profile-trigger {
+    display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 9px 4px 5px;
+    border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--text-primary);
+}
+.manager-topbar .profile-trigger:hover,
+.manager-topbar .profile-trigger[aria-expanded="true"] { background: var(--surface); border-color: var(--border); }
+.manager-topbar .profile-avatar { width: 39px; height: 39px; flex: 0 0 39px; border-radius: 13px; object-fit: cover; border: 1px solid var(--border); background: var(--orchid-soft); }
+.manager-topbar .profile-info { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.manager-topbar .profile-info strong { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-primary); }
+.manager-topbar .profile-info small { font-size: 11px; color: var(--text-secondary); }
+.manager-topbar .profile-chevron { font-size: 11px; color: var(--text-secondary); }
+.manager-topbar .profile-dropdown { position: absolute; top: calc(100% + 8px); right: 0; width: 200px; padding: 8px; z-index: 1000; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-primary); box-shadow: 0 8px 24px #0002; }
+.manager-topbar .profile-dropdown-item { display: block; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+.manager-topbar .profile-dropdown-item:hover { background: var(--manager-table-head); }
+@media (max-width: 760px) {
+    .manager-topbar .profile-info, .manager-topbar .profile-chevron { display: none; }
+    .manager-topbar-actions { gap: 6px; }
+}

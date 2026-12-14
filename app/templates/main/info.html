@@ -1,1 +1,52 @@
-{% extends "layouts/public.html" %}{% block content %}<section class="page-container vm-page"><span class="vm-kicker">VetMate Veterinary Clinic</span>{% if kind == 'about' %}<h1>Giới thiệu VetMate</h1><div class="vm-panel"><h2>Đồng hành cùng người bạn nhỏ</h2><p>VetMate hướng đến việc kết nối chủ nuôi với đội ngũ thú y, hỗ trợ đặt lịch và theo dõi sức khỏe thú cưng tại một nơi.</p><h2>Quy trình chăm sóc</h2><ol><li>Chọn dịch vụ và đặt lịch.</li><li>Lễ tân xác nhận và tiếp nhận.</li><li>Bác sĩ khám và ghi nhận kết quả.</li><li>Chủ nuôi theo dõi hồ sơ và đề nghị tái khám.</li></ol><a class="vm-link" href="{{ url_for('main.doctors') }}">Tìm hiểu đội ngũ bác sĩ →</a></div>{% else %}<h1>Liên hệ</h1><div class="vm-panel"><h2>Thông tin phòng khám</h2><p>Địa chỉ minh họa: khu vực Thủ Đức, TP. Hồ Chí Minh. Chưa phải địa chỉ chính thức.</p><p>Hotline và email: đang cập nhật.</p><p>Giờ tiếp nhận: vui lòng kiểm tra khung giờ thực tế khi đặt lịch.</p><a class="vm-button" href="{{ url_for('booking.create_appointment') }}">Đặt lịch</a></div><div class="vm-panel"><h2>Bản đồ khu vực minh họa</h2><p>Không phải vị trí xác nhận của VetMate.</p><iframe title="Bản đồ minh họa Thủ Đức" loading="lazy" referrerpolicy="no-referrer" src="https://maps.google.com/maps?q=Thu%20Duc%20Ho%20Chi%20Minh%20Vietnam&amp;output=embed" class="vm-map"></iframe><a class="vm-link" href="https://www.google.com/maps/search/?api=1&amp;query=Thu+Duc+Ho+Chi+Minh+Vietnam" target="_blank" rel="noopener noreferrer">Mở bản đồ khu vực</a></div>{% endif %}</section>{% endblock %}
+{% extends "layouts/public.html" %}
+{% block title %}{{ 'Giới thiệu' if kind == 'about' else 'Liên hệ' }} | VetMate Veterinary Clinic{% endblock %}
+{% block meta_description %}{{ 'Về VetMate Veterinary Clinic: sự tận tâm, thông tin rõ ràng và tinh thần đồng hành cùng chủ nuôi trong chăm sóc thú cưng.' if kind == 'about' else 'Liên hệ VetMate qua contact.vetmate@gmail.com, xem giờ tiếp nhận và chỉ đường đến 01 Võ Văn Ngân, Thủ Đức, TP. Hồ Chí Minh.' }}{% endblock %}
+{% block content %}
+<div class="page-container vm-page vm-info">
+    <nav class="vm-info-breadcrumb" aria-label="Đường dẫn"><a href="{{ url_for('main.home') }}">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">{{ 'Giới thiệu' if kind == 'about' else 'Liên hệ' }}</span></nav>
+    {% if kind == 'about' %}
+    <section class="vm-info-hero vm-info-about-hero" aria-labelledby="aboutTitle">
+        <div class="vm-info-hero-copy">
+            <span class="vm-kicker">GIỚI THIỆU</span>
+            <h1 id="aboutTitle">Chăm sóc tận tâm,<br>đồng hành lâu dài.</h1>
+            <p><strong>VetMate Veterinary Clinic</strong> là phòng khám thú y đồng hành cùng chủ nuôi trong việc chăm sóc sức khỏe cho thú cưng, từ những buổi khám đầu tiên đến quá trình theo dõi về sau.</p>
+            <p>Chúng tôi tin rằng mỗi người bạn nhỏ đều cần được quan tâm, và mỗi chủ nuôi đều cần được lắng nghe.</p>
+        </div>
+        <div class="vm-info-photo"><img src="{{ url_for('static', filename='images/home/hero-01.jpg') }}" alt="Chó và mèo nằm bên nhau" width="447" height="447"><span><i class="bi bi-heart-pulse" aria-hidden="true"></i> Vì sức khỏe người bạn nhỏ</span></div>
+    </section>
+    <section class="vm-info-section vm-about-story" aria-labelledby="storyTitle">
+        <div class="vm-info-heading"><span class="vm-kicker">ĐIỀU CHÚNG TÔI HƯỚNG ĐẾN</span><h2 id="storyTitle">Sự an tâm bắt đầu<br>từ việc thấu hiểu.</h2></div>
+        <div class="vm-about-prose"><p>Với chủ nuôi, thú cưng là một phần của gia đình. Những thay đổi nhỏ trong cách ăn uống, sinh hoạt hay vận động cũng có thể mang đến nhiều băn khoăn. VetMate trân trọng những chia sẻ ấy và xem đó là một phần quan trọng trong việc chăm sóc.</p><p>Chúng tôi hướng đến sự trao đổi gần gũi, dễ hiểu giữa bác sĩ và chủ nuôi. Tình trạng sức khỏe, nội dung thăm khám và hướng chăm sóc cần được giải thích rõ ràng để bạn có thể tiếp tục chăm sóc thú cưng khi trở về nhà.</p></div>
+    </section>
+    <section class="vm-info-section" aria-labelledby="approachTitle">
+        <div class="vm-info-heading"><span class="vm-kicker">GIÁ TRỊ CHĂM SÓC</span><h2 id="approachTitle">Những điều VetMate coi trọng</h2></div>
+        <div class="vm-info-values">
+            <article class="vm-info-card"><i class="bi bi-heart" aria-hidden="true"></i><h3>Tận tâm với thú cưng</h3><p>Quan tâm đến tình trạng và sự thoải mái của từng thú cưng, từ lúc đón tiếp đến khi kết thúc buổi khám.</p></article>
+            <article class="vm-info-card"><i class="bi bi-chat-square-text" aria-hidden="true"></i><h3>Rõ ràng với chủ nuôi</h3><p>Lắng nghe, giải thích và trao đổi về các bước chăm sóc để chủ nuôi hiểu và cùng phối hợp với bác sĩ.</p></article>
+            <article class="vm-info-card"><i class="bi bi-journal-medical" aria-hidden="true"></i><h3>Đồng hành về lâu dài</h3><p>Trân trọng thông tin của từng lần khám, giúp việc theo dõi sức khỏe qua các giai đoạn được liền mạch hơn.</p></article>
+        </div>
+    </section>
+    <section class="vm-info-section vm-about-team" aria-labelledby="teamTitle">
+        <div class="vm-info-heading"><span class="vm-kicker">CON NGƯỜI VETMATE</span><h2 id="teamTitle">Cùng phối hợp vì một sự chăm sóc tốt hơn.</h2><p>Phía sau mỗi buổi khám là sự phối hợp giữa bác sĩ và các nhân viên phòng khám, cùng hướng đến việc đón tiếp chu đáo và trao đổi thông tin đầy đủ.</p></div>
+        <div class="vm-about-team-grid"><div><h3>Bác sĩ thú y</h3><p>Thăm khám, ghi nhận tình trạng sức khỏe và trao đổi cùng chủ nuôi về hướng chăm sóc phù hợp.</p></div><div><h3>Đội ngũ đón tiếp và hỗ trợ</h3><p>Lắng nghe nhu cầu, hỗ trợ thông tin lịch hẹn và kết nối chủ nuôi với bác sĩ trong quá trình đến khám.</p></div></div>
+    </section>
+    <div class="vm-about-signature"><i class="bi bi-heart-pulse" aria-hidden="true"></i><p>Vì mỗi người bạn nhỏ<br>đều xứng đáng được quan tâm.</p><span>VETMATE VETERINARY CLINIC</span></div>
+    {% else %}
+    <header class="vm-info-contact-heading"><span class="vm-kicker">VETMATE VETERINARY CLINIC</span><h1>Liên hệ với VetMate</h1><p>Một lời hỏi thăm, một lịch hẹn mới — chúng tôi sẵn sàng đồng hành cùng bạn và thú cưng.</p></header>
+    <div class="vm-info-contact-grid">
+        <section class="vm-info-contact-details" aria-label="Thông tin liên hệ và giờ tiếp nhận">
+            <div class="vm-info-card vm-info-contact-card"><span class="vm-info-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><div><h2>Ghé thăm phòng khám</h2><p>{{ public_clinic.address }}</p><p class="vm-info-muted">{{ public_clinic.landmark }}</p><a class="vm-link" href="{{ public_clinic.maps_url }}" target="_blank" rel="noopener noreferrer">Chỉ đường trên Google Maps <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div></div>
+            <div class="vm-info-card vm-info-contact-card"><span class="vm-info-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span><div><h2>Gửi email cho chúng tôi</h2><a class="vm-info-email" href="mailto:{{ public_clinic.email }}">{{ public_clinic.email }}</a><p class="vm-info-muted">Trao đổi thông tin dịch vụ, lịch hẹn và các nội dung cần hỗ trợ.</p></div></div>
+            <div class="vm-info-card vm-info-hours"><div class="vm-info-contact-card"><span class="vm-info-icon"><i class="bi bi-clock" aria-hidden="true"></i></span><div><h2>Giờ tiếp nhận</h2><p class="vm-info-muted">Thứ Hai – Chủ nhật</p></div></div><dl>{% for session in public_clinic.hours %}<div><dt>{{ session.label }}</dt><dd>{{ session.start }} – {{ session.end }}</dd></div>{% endfor %}</dl><p class="vm-info-hours-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Lịch khám cụ thể được xác nhận theo giờ trống của phòng khám.</p></div>
+        </section>
+        <section class="vm-info-map-card" aria-labelledby="mapTitle"><div class="vm-info-map-heading"><span class="vm-kicker">TÌM ĐƯỜNG ĐẾN VETMATE</span><h2 id="mapTitle">Vị trí trên bản đồ</h2><p>{{ public_clinic.address }}</p></div><iframe class="vm-info-map" title="Bản đồ đến Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh, 01 Võ Văn Ngân" src="{{ public_clinic.maps_embed }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="vm-info-map-footer"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>{{ public_clinic.landmark }}</span></div></section>
+    </div>
+    <section class="vm-info-emergency"><i class="bi bi-heart-pulse" aria-hidden="true"></i><div><h2>Thú cưng cần được tiếp nhận khẩn cấp?</h2><p>Trong giờ hoạt động, bạn có thể đưa thú cưng đến trực tiếp để lễ tân tiếp nhận và phối hợp bác sĩ phù hợp, không cần đặt lịch trước. Email không phải kênh tiếp nhận cấp cứu.</p></div></section>
+    <section class="vm-info-section" aria-labelledby="prepareTitle"><div class="vm-info-heading"><span class="vm-kicker">CHUẨN BỊ TRƯỚC KHI ĐẾN</span><h2 id="prepareTitle">Để buổi khám thuận tiện hơn</h2></div><div class="vm-info-values">
+        <article class="vm-info-card"><span class="vm-info-step">01</span><h3>Kiểm tra lịch hẹn</h3><p>Đăng nhập để xem trạng thái xác nhận và thời gian khám trước khi đến phòng khám.</p></article>
+        <article class="vm-info-card"><span class="vm-info-step">02</span><h3>Mang theo hồ sơ</h3><p>Chuẩn bị sổ tiêm, kết quả khám trước đây và thông tin thuốc thú cưng đang sử dụng, nếu có.</p></article>
+        <article class="vm-info-card"><span class="vm-info-step">03</span><h3>Ghi lại điều cần trao đổi</h3><p>Những thay đổi về ăn uống, sinh hoạt hoặc triệu chứng gần đây giúp bác sĩ hiểu rõ hơn về thú cưng.</p></article>
+    </div></section>
+    {% endif %}
+</div>
+{% endblock %}

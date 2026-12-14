@@ -1,4 +1,4 @@
--- VetMate 6.7.1
+--da chay  VetMate 6.7.1
 -- Run after 11.1_booking_appointment_requests.sql
 
 BEGIN;

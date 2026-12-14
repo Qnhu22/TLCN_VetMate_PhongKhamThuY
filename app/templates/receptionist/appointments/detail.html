@@ -27,6 +27,7 @@
             </span>
             <h1>Chi tiết lịch hẹn</h1>
             <p>Mã lịch: {{ appointment.appointmentCode }}</p>
+            {% if appointment.appointmentType=='EMERGENCY' %}<a class="receptionist-pet-filter-btn" href="{{ url_for('receptionist.emergency_detail',appointment_id=appointment.appointmentID) }}">Tiếp nhận / phân công cấp cứu</a>{% endif %}
         </div>
 
         <a href="{{ url_for('receptionist.appointments') }}"
@@ -34,6 +35,8 @@
             ← Quay lại danh sách
         </a>
     </div>
+
+    {% if emergency_services %}<details class="receptionist-panel" style="padding:20px;margin-bottom:20px"><summary>Chuyển lượt đã đến sang cấp cứu</summary><form method="post" action="{{ url_for('receptionist.emergency_escalate',appointment_id=appointment.appointmentID) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ appointment.updatedAt.isoformat() }}"><label>Dịch vụ cấp cứu<select name="serviceID" required>{% for s in emergency_services %}<option value="{{ s.serviceID }}">{{ s.name }}</option>{% endfor %}</select></label><p><label><input type="checkbox" name="confirmEmergency" value="1" required> Xác nhận khách đã đến và cần chuyển tiếp nhận cấp cứu. Giữ mã lượt; bác sĩ hiện tại không tự bị ngắt ca đang khám.</label></p><button class="receptionist-pet-filter-btn">Chuyển cấp cứu và điều phối bác sĩ</button></form></details>{% endif %}
 
     <section class="receptionist-panel receptionist-detail-panel"
              style="padding:28px;">
@@ -168,12 +171,12 @@
 
             <div>
                 <span>Chủ nuôi</span>
-                <strong>{{ appointment.pet.owner.user.fullName }}</strong>
+                <strong>{{ appointment.pet.owner.user.fullName if appointment.pet.owner and appointment.pet.owner.user else appointment.pet.temporaryContactName or 'Chưa xác định — hồ sơ tạm' }}</strong>
             </div>
 
             <div>
                 <span>Số điện thoại</span>
-                <strong>{{ appointment.pet.owner.user.phone or '—' }}</strong>
+                <strong>{{ appointment.pet.owner.user.phone or '—' if appointment.pet.owner and appointment.pet.owner.user else appointment.pet.temporaryContactPhone or '—' }}</strong>
             </div>
 
             <div>

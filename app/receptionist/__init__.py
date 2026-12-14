@@ -8,3 +8,4 @@ receptionist_bp = Blueprint(
 )
 
 from app.receptionist import routes
+from app.receptionist import emergency

@@ -70,5 +70,9 @@ def overview_data():
     peak=max([1]+[b['n'] for b in bars]); offset=0; segments=[]
     for key,label in LABELS.items():
         n=counts.get(key,0); portion=100*n/max(1,stats['today']); segments.append(dict(label=label,n=n,color=COLORS[key],start=offset,end=offset+portion)); offset+=portion
-    rows=db.session.query(Appointment,Pet.name,User.fullName,Service.name).join(Pet,Pet.petID==Appointment.petID).join(OwnerProfile,OwnerProfile.ownerID==Pet.ownerID).join(User,User.userID==OwnerProfile.userID).join(Service,Service.serviceID==Appointment.serviceID).filter(Appointment.scheduledDate==today).order_by(Appointment.startTime,Appointment.appointmentID).limit(8).all()
+    rows=db.session.query(Appointment,Pet.name,db.func.coalesce(User.fullName,Pet.temporaryContactName,"Hồ sơ tạm"),Service.name).join(
+        Pet,Pet.petID==Appointment.petID).outerjoin(OwnerProfile,OwnerProfile.ownerID==Pet.ownerID).outerjoin(
+        User,User.userID==OwnerProfile.userID).join(Service,Service.serviceID==Appointment.serviceID).filter(
+        Appointment.scheduledDate==today).order_by(db.and_(Appointment.appointmentType=="EMERGENCY",
+        Appointment.status.in_(("CHECKED_IN","IN_PROGRESS"))).desc(),Appointment.startTime,Appointment.appointmentID).limit(8).all()
     return dict(today=today,now=now,days=days,stats=stats,reasons=reasons,attention=len(attention),bars=bars,peak=peak,segments=segments,rows=rows,labels=LABELS,vets=vet_rows(today),qcounts=qcounts)

@@ -30,9 +30,9 @@ def require_schema(write=False, teams=False):
         models += [ScheduleTeam, ScheduleTeamRule]
     for model in models:
         if not table_ready(model.__table__, model.__table__.columns.keys()):
-            abort(503, description="Thiếu cấu trúc lịch/chuyên môn/ca khám. Kiểm tra SQL 07, 10, 11 và QLPK_schedule_teams.sql (nhóm).")
+            abort(503, description="Thiếu cấu trúc lịch/chuyên môn/ca khám. Kiểm tra SQL 07, 10, 11 và database/migrations/QLPK_07_schedule_teams.sql (nhóm).")
     if write and not audit_ready():
-        abort(503, description="Chưa có audit dùng chung. Chạy QLPK_shared_audit.sql.")
+        abort(503, description="Chưa có audit dùng chung. Chạy database/migrations/QLPK_02_shared_audit.sql.")
 
 
 def parse_day(raw):
@@ -216,6 +216,9 @@ def write_schedule(values, row):
     after["noteChanged"] = note_changed
     record_event("CREATE" if before is None else "UPDATE", "WORKING_SCHEDULE", row.scheduleID,
         actor_role="CLINIC_MANAGER", before=before, after=after)
+    if before is None or note_changed or any(before[key] != after[key] for key in before):
+        from app.notifications.services import schedule_changed
+        schedule_changed(row, created=before is None)
     return row
 
 

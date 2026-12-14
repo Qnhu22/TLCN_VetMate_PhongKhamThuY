@@ -1,4 +1,4 @@
-"""Mappings for database/12_medical_vaccinations_followups.sql."""
+"""Mappings for database/schema/12_medical_vaccinations_followups.sql."""
 from app.extensions import db
 
 

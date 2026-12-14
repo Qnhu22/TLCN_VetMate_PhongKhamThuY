@@ -528,10 +528,15 @@ def resolve_change_proposal(appointment_id, request_id, version, actor, action, 
             return 'EXPIRED'
         if not is_active_hold(r, now) or start <= local(now) or not proposal_eligible(a, now):
             return invalidate('Khung giờ đề xuất không còn hợp lệ.')
+        previous_vet_id = a.veterinarianID
         a.scheduledDate, a.startTime, a.endTime = day, r.proposedStartTime, r.proposedEndTime
         a.veterinarianID, a.preferredVeterinarianID = r.proposedVeterinarianID, r.proposedPreferredVeterinarianID
         a.status = 'CONFIRMED'
         a.confirmedByStaffID, a.confirmedAt, a.updatedAt = staff.staffID, now, now
+        from app.manager.leave_service import refresh_appointment_impacts
+        refresh_appointment_impacts(a, "PET_OWNER", None)
+        from app.notifications.services import appointment_coordinated
+        appointment_coordinated(a, previous_vet_id)
     close_request(r, action, actor.userID, note, now)
     message = 'Chủ nuôi đã chấp thuận đề xuất.' if action == 'ACCEPTED' else 'Chủ nuôi đã từ chối đề xuất.'
     notify_reception(a, 'APPOINTMENT_CHANGE_'+action, message, f'Lịch {a.appointmentCode}. '+(note or ''))
@@ -625,9 +630,14 @@ def resolve_reschedule(appointment_id, request_id, version, actor, action, note=
         now = database_now()
         if not is_effectively_pending(r, now) or not reschedule_eligible(a, now) or start <= local(now):
             raise RequestError('Yêu cầu hoặc khung giờ đã hết hiệu lực.')
+        previous_vet_id = a.veterinarianID
         a.scheduledDate, a.startTime, a.endTime = day, r.proposedStartTime, r.proposedEndTime
         a.veterinarianID, a.preferredVeterinarianID = r.proposedVeterinarianID, r.proposedPreferredVeterinarianID
         a.confirmedByStaffID, a.confirmedAt, a.updatedAt = staff.staffID, now, now
+        from app.manager.leave_service import refresh_appointment_impacts
+        refresh_appointment_impacts(a, "RECEPTIONIST", staff.staffID)
+        from app.notifications.services import appointment_coordinated
+        appointment_coordinated(a, previous_vet_id)
     close_request(r, action, actor.userID, note, now)
     title = 'Đã chấp thuận yêu cầu đổi lịch' if action == 'ACCEPTED' else 'Đã từ chối yêu cầu đổi lịch'
     notify(owner_user_id(a), a, 'APPOINTMENT_RESCHEDULE_'+action, title, f'Lịch {a.appointmentCode}. '+(note or ''))
