@@ -229,8 +229,8 @@
 
 
             <a
-                href="#"
-                class="sidebar-item"
+                href="{{ url_for('admin.system_audit') }}"
+                class="sidebar-item {% if request.endpoint == 'admin.system_audit' %}is-active{% endif %}"
             >
                 <span class="sidebar-icon">◫</span>
                 <span>Nhật ký hệ thống</span>
@@ -479,5 +479,6 @@
 
 {% block scripts %}{% endblock %}
 
+{% if current_user.is_authenticated and current_user.assigned_role_codes()|length > 1 %}<a href="{{ url_for('auth.choose_working_role') }}" style="position:fixed;bottom:18px;right:20px;z-index:100;background:#854b59;color:white;padding:10px 16px;border-radius:10px;text-decoration:none">Chuyển vai trò</a>{% endif %}
 </body>
 </html>

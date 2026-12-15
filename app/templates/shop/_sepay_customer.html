@@ -1,0 +1,70 @@
+{% if payment_review %}<section class="vm-order-panel"><h2>Thanh toán cần kiểm tra</h2><p>Phòng khám đang đối soát giao dịch. Vui lòng không chuyển thêm tiền và liên hệ phòng khám nếu cần hỗ trợ.</p></section>
+{% elif order.paymentMethod == 'SEPAY' and order.paidAt %}<section class="vm-order-panel vm-sepay-result"><h2><i class="bi bi-check-circle"></i> Thanh toán thành công</h2><p>Đã nhận {{ shop_money(order.paidAmount) }}. Bạn có thể theo dõi quá trình xử lý đơn hàng.</p><a class="shop-outline" href="{{ url_for('shop.orders') }}">Đơn hàng của tôi</a></section>
+{% elif order.paymentMethod == 'SEPAY' and order.status == 'PENDING' and not order.paidAt %}
+<section class="vm-order-panel vm-sepay-panel"
+         id="vmCustomerSepayRoot"
+         data-status-url="{{ url_for('shop.customer_order_payment_status', order_id=order.orderID) }}"
+         data-sync-url="{{ url_for('shop.customer_order_sepay_sync', order_id=order.orderID) }}"
+         data-switch-cod-url="{{ url_for('shop.customer_switch_cod', order_id=order.orderID) }}"
+         data-csrf="{{ shop_cart_csrf() }}"
+         data-expires-at="{{ order.paymentExpiresAt.isoformat() if order.paymentExpiresAt else '' }}">
+    <div class="vm-sepay-head">
+        <div>
+            <h2>Thanh toán chuyển khoản QR (SePay)</h2>
+            <p class="shop-muted">Quét mã VietQR bằng ứng dụng ngân hàng để thanh toán đơn hàng.</p>
+        </div>
+        <div class="vm-sepay-timer" aria-live="polite">
+            <span>Thời gian còn lại</span>
+            <strong id="vmSepayCountdown">15:00</strong>
+        </div>
+    </div>
+
+    {% if sepay_payment and sepay_payment.qrUrl %}
+    <div class="vm-sepay-grid">
+        <div class="vm-sepay-qr-frame">
+            <img src="{{ sepay_payment.qrUrl }}" alt="Mã VietQR thanh toán đơn {{ order.orderCode }}">
+        </div>
+        <div class="vm-sepay-meta">
+            <div class="vm-sepay-row">
+                <span>Ngân hàng</span>
+                <strong>{{ sepay_payment.bankCode }}</strong>
+            </div>
+            <div class="vm-sepay-row">
+                <span>Số tài khoản</span>
+                <strong>{{ sepay_payment.accountNumber }}</strong>
+            </div>
+            {% if sepay_payment.accountName %}
+            <div class="vm-sepay-row">
+                <span>Chủ tài khoản</span>
+                <strong>{{ sepay_payment.accountName }}</strong>
+            </div>
+            {% endif %}
+            <div class="vm-sepay-row">
+                <span>Số tiền</span>
+                <strong>{{ shop_money(total) }}</strong>
+            </div>
+            <div class="vm-sepay-row">
+                <span>Nội dung CK</span>
+                <span class="vm-sepay-ref">
+                    <strong id="vmCustomerSepayRef">{{ sepay_payment.paymentRef }}</strong>
+                    <button type="button" class="shop-outline vm-copy-small" id="vmCopySepayRef">Sao chép</button>
+                </span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <p class="vm-sepay-status" id="vmCustomerSepayMsg" role="status">
+        Đang chờ thanh toán. Hệ thống sẽ tự động xác nhận giao dịch hợp lệ. Đơn chưa nhận tiền sẽ tự hủy khi hết hạn.
+    </p>
+
+    <div class="vm-sepay-secondary-actions" aria-label="Thao tác thanh toán khác">
+        <button type="button" class="shop-outline vm-sepay-option" id="vmSwitchCodBtn">Đổi sang thanh toán COD</button>
+        <button type="button" class="shop-outline vm-sepay-option vm-sepay-option-danger" data-cancel-open>Hủy đơn hàng</button>
+    </div>
+    <div class="vm-order-actions vm-sepay-actions">
+        <a class="vm-sepay-text-action" href="{{ url_for('shop.orders') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Đơn hàng của tôi</a>
+        <button type="button" class="vm-sepay-text-action" id="vmCustomerSyncBtn">Kiểm tra giao dịch</button>
+    </div>
+</section>
+{% endif %}

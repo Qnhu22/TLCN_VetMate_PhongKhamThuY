@@ -1,0 +1,4 @@
+{% extends 'layouts/public.html' %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/shop.css') }}">{% endblock %}
+{% block content %}{% from "shared/shop_pager.html" import pagination %}<section class="page-container shop-page"><a href="{{ url_for('shop.index') }}">← Tiếp tục mua sắm</a><h1 class="shop-wishlist-title">Sản phẩm yêu thích của tôi</h1><div class="shop-grid">{% set source='wishlist' %}{% for item in items %}{% include 'shop/_product_card.html' %}{% else %}<div class="shop-empty"><i class="bi bi-heart"></i><h3>Chưa có sản phẩm yêu thích</h3><a class="shop-button" href="{{ url_for('shop.index') }}">Khám phá cửa hàng</a></div>{% endfor %}</div>{{ pagination(pager,"shop.wishlist",{}) }}</section>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static',filename='js/shop.js') }}" defer></script>{% endblock %}

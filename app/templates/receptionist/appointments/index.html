@@ -177,7 +177,7 @@
                         </td>
                         <td>
                             {% if a.bookingSource == 'ONLINE' %}Trực tuyến
-                            {% elif a.bookingSource == 'RECEPTION' %}Tại quầy
+                            {% elif a.bookingSource == 'RECEPTION' %}Tại quầy{% if a.intakeMode == 'WALK_IN' %} · Walk-in{% endif %}
                             {% elif a.bookingSource == 'PHONE' %}Điện thoại
                             {% else %}—{% endif %}
                         </td>

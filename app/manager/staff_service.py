@@ -163,7 +163,7 @@ def save_profile(form, staff_id=None):
     after = _staff_snapshot(staff)
     after["noteChanged"] = note_changed
     _audit("CREATE" if before is None else "UPDATE", "CLINIC_STAFF", staff.staffID, before, after)
-    if staff.staffType == "VETERINARIAN":
+    if vet is not None or staff.staffType == "VETERINARIAN":
         if vet is None:
             user = db.session.get(User, staff.userID)
             active_role(user, "VETERINARIAN")
@@ -243,7 +243,7 @@ def set_status(staff_id, status, token, reason, veterinarian_only=False):
     else:
         user = db.session.scalar(db.select(User).where(User.userID == staff.userID)
                                  .with_for_update(of=User).execution_options(populate_existing=True))
-        active_role(user, staff.staffType)
+        active_role(user, "VETERINARIAN" if veterinarian_only else staff.staffType)
         if veterinarian_only and staff.status != "ACTIVE":
             raise ValueError("Cần kích hoạt hồ sơ nhân viên trước hồ sơ bác sĩ.")
     before = {"status": target.status}

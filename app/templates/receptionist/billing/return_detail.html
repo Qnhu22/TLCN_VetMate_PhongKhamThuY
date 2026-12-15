@@ -1,0 +1,161 @@
+{% extends 'layouts/receptionist.html' %}
+{% block title %}Phiếu trả hàng DC-{{ '%06d'|format(adj.adjustmentID) }} | VetMate{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reception-billing.css') }}">{% endblock %}
+{% macro money(n) %}{{ '{:,.0f}'.format(n or 0).replace(',','.') }} đ{% endmacro %}
+{% block content %}<div class="bill">
+<header class="receptionist-page-header">
+    <div>
+        <a href="{{ url_for('receptionist.billing_index', mode='returns') }}">← Danh sách trả hàng &amp; hoàn tiền</a>
+        <h1>DC-{{ '%06d'|format(adj.adjustmentID) }}</h1>
+        <p>Hóa đơn gốc: <a href="{{ url_for('receptionist.billing_visit', visit_id=adj.visitID) if adj.visitID else url_for('receptionist.billing_pos_detail', invoice_id=adj.invoiceID) }}">HD-{{ '%06d'|format(adj.invoiceID) }}</a> · {{ adj.createdAt.strftime('%d/%m/%Y %H:%M') }}</p>
+    </div>
+    <div>
+        <span class="bill-tag {{ 'bill-paid' if adj.returnStatus=='COMPLETED' else 'bill-draft' }}">{{ status_labels.get(adj.returnStatus, adj.returnStatus) }}</span>
+        <span class="bill-tag {{ 'bill-paid' if adj.refundStatus=='REFUNDED' else 'bill-draft' }}">{{ refund_labels.get(adj.refundStatus, adj.refundStatus) }}</span>
+    </div>
+</header>
+
+<div class="bill-columns">
+    <section class="bill-panel">
+        <h2>Chi tiết trả hàng &amp; kiểm tra kho</h2>
+        <div class="bill-customer" style="margin-bottom:14px">
+            <div>
+                <small>Khách hàng</small>
+                <strong>{{ adj.customer }}</strong>
+                <small>{{ adj.customerPhone or '' }}</small>
+                <small>{{ adj.customerEmail or '' }}</small>
+            </div>
+            <div>
+                <small>Lý do trả hàng</small>
+                <strong>{{ adj.reason }}</strong>
+                {% if adj.note %}<small>{{ adj.note }}</small>{% endif %}
+                {% if adj.rejectedReason %}<small style="color:#dc2626">Lý do từ chối: {{ adj.rejectedReason }}</small>{% endif %}
+            </div>
+        </div>
+
+        {% if adj.sourceKind == 'POS_RETURN' and adj.returnStatus == 'REQUESTED' %}
+        <form method="post" action="{{ url_for('receptionist.billing_return_receive', adjustment_id=adj.adjustmentID) }}" onsubmit="return confirm('Xác nhận đã nhận đủ hàng trả và cập nhật tồn kho?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            {% for it in items %}
+            <div class="bill-line" style="flex-wrap:wrap;align-items:center">
+                <div style="flex:1;min-width:220px">
+                    <strong>{{ it.itemName }}</strong>
+                    <small>{{ it.quantity|int }} × {{ money(it.unitPrice) }}{% if it.lotNumber %} · Lô gốc: {{ it.lotNumber }}{% endif %}</small>
+                </div>
+                <select name="cond_{{ it.adjustmentItemID }}" style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--background);color:var(--text-primary);font:inherit">
+                    {% for ck, clbl in [('ELIGIBLE','Đủ điều kiện bán lại (nhập lô gốc)'),('DAMAGED','Hư hỏng (không nhập kho)'),('EXPIRED','Hết hạn (không nhập kho)'),('UNSELLABLE','Không đủ điều kiện bán lại')] %}
+                    <option value="{{ ck }}" {% if it.condition==ck %}selected{% endif %}>{{ clbl }}</option>
+                    {% endfor %}
+                </select>
+                <strong>{{ money(it.amount) }}</strong>
+            </div>
+            {% endfor %}
+            <label class="pos-confirm"><input type="checkbox" name="confirm_received" value="yes" required> Đã kiểm tra tình trạng và tiếp nhận đủ hàng tại quầy</label>
+            <button type="submit" class="bill-primary">Xác nhận tiếp nhận hàng &amp; kiểm tra kho</button>
+        </form>
+
+        <form method="post" action="{{ url_for('receptionist.billing_return_reject', adjustment_id=adj.adjustmentID) }}" style="margin-top:14px" onsubmit="return confirm('Xác nhận từ chối phiếu trả hàng này?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <label class="pos-label">Lý do từ chối (nếu không đủ điều kiện trả)
+                <input name="rejected_reason" required minlength="3" placeholder="Nhập lý do từ chối">
+            </label>
+            <button type="submit" class="bill-tab pos-action">Từ chối trả hàng</button>
+        </form>
+        {% else %}
+            {% for it in items %}
+            <div class="bill-line">
+                <div>
+                    <strong>{{ it.itemName }}</strong>
+                    <small>{{ it.quantity|int }} × {{ money(it.unitPrice) }}{% if it.lotNumber %} · Lô: {{ it.lotNumber }}{% endif %}</small>
+                    <small>{{ cond_labels.get(it.condition, it.condition) }} · Nhập lại kho: {{ it.restockQty|int }}</small>
+                </div>
+                <strong>{{ money(it.amount) }}</strong>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <h3 style="margin-top:20px">Lịch sử xử lý</h3>
+        {% for ev in events %}
+        <div class="bill-line">
+            <div>
+                <strong>{{ ev.message }}</strong>
+                <small>{{ ev.createdAt.strftime('%d/%m/%Y %H:%M') }}{% if ev.actor_name %} · {{ ev.actor_name }}{% endif %}</small>
+            </div>
+        </div>
+        {% else %}
+        <p class="bill-muted">Chưa có lịch sử ghi nhận.</p>
+        {% endfor %}
+    </section>
+
+    <aside class="bill-panel bill-summary">
+        <h2>Tổng kết hoàn tiền</h2>
+        <div class="bill-line"><span>{{ "Giá trị điều chỉnh dự kiến" if adj.returnStatus=="REQUESTED" else "Giá trị điều chỉnh" }}</span><strong>{{ money(adj.adjustmentAmount) }}</strong></div>
+        <div class="bill-line"><span>{{ "Số tiền dự kiến hoàn" if adj.returnStatus=="REQUESTED" else "Số tiền hoàn" }}</span><strong>{{ money(adj.refundAmount) }}</strong></div>
+        <div class="bill-total">{{ money(adj.refundAmount) }}</div>
+
+        {% if refund %}
+            <p>Phương thức: <strong>{{ 'Tiền mặt' if refund.method=='CASH' else 'Chuyển khoản' }}</strong> · Trạng thái: <strong>{{ refund_labels.get(adj.refundStatus, adj.refundStatus) }}</strong></p>
+            {% if refund.method == 'BANK_TRANSFER' %}
+            <div class="bill-customer" style="grid-template-columns:1fr;margin-bottom:12px">
+                <div>
+                    <small>Tài khoản nhận hoàn tiền</small>
+                    <strong>{{ banks.get(refund.bank, refund.bank) }} · {{ refund.account }}</strong>
+                    <small>{{ refund.holder }}</small>
+                    {% if refund.bankReference %}<small>Mã giao dịch: <strong>{{ refund.bankReference }}</strong></small>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if qr %}
+            <div id="refund-qr" style="display:flex;flex-direction:column;align-items:center;text-align:center;margin:14px 0"><img src="{{ qr }}" alt="QR hoàn tiền" style="display:block;width:100%;max-width:260px;margin:0 auto 10px;border-radius:10px"><p style="margin:4px 0">Nội dung: <strong>{{ refund.ref }}</strong></p><p style="margin:4px 0">Chờ SePay ghi nhận tiền ra. Không chuyển lại nếu đã chuyển.</p></div>
+            <script>document.addEventListener('DOMContentLoaded',()=>{let stop=false;window.addEventListener('pagehide',()=>stop=true);async function poll(){if(stop)return;try{const r=await fetch({{ url_for('receptionist.billing_return_refund_status',adjustment_id=adj.adjustmentID)|tojson }},{cache:'no-store'});if(r.ok && (await r.json()).status!=='PENDING'){stop=true;document.getElementById('refund-qr').hidden=true;location.reload();return;}}catch(e){}if(!stop)setTimeout(poll,3000);}setTimeout(poll,3000);});</script>
+            {% endif %}
+            {% if refund.status == 'OBSERVED' %}<p class="bill-warning">SePay đã ghi nhận tiền ra. Không chuyển lại. Kiểm tra đúng tài khoản nhận rồi xác nhận hoàn tiền.</p>{% endif %}
+            {% if adj.refundStatus == 'NEED_REFUND' and refund.status in ('PENDING','OBSERVED') %}
+            <form method="post" action="{{ url_for('receptionist.billing_return_refund', adjustment_id=adj.adjustmentID) }}" style="margin-bottom:14px" onsubmit="return confirm('Xác nhận đã hoàn tiền cho khách hàng?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <input type="hidden" name="action" value="confirm">
+                {% if refund.method == 'BANK_TRANSFER' %}
+                <label class="pos-label">Mã giao dịch ngân hàng thực tế *
+                    <input name="bank_reference" value="{{ refund.bankReference or '' }}" {% if refund.outTxId and refund.bankReference %}readonly{% endif %} required minlength="3" maxlength="120" placeholder="Nhập mã tham chiếu giao dịch đã chuyển">
+                </label>
+                {% endif %}
+                <label class="pos-label">Ghi chú hoàn tiền
+                    <input name="refund_note" maxlength="200" placeholder="Tùy chọn">
+                </label>
+                <label class="pos-confirm"><input type="checkbox" name="confirm_refund" value="yes" required> Xác nhận đã thực tế hoàn đủ {{ money(refund.amount) }} cho khách</label>
+                <button type="submit" class="bill-primary">Xác nhận đã hoàn tiền</button>
+            </form>
+
+            {% if refund.status == "PENDING" %}<details style="margin-bottom:12px">
+                <summary class="bill-tab pos-action">Đổi phương thức hoàn tiền</summary>
+                <form method="post" action="{{ url_for('receptionist.billing_return_refund', adjustment_id=adj.adjustmentID) }}" style="margin-top:10px">
+                    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                    <input type="hidden" name="action" value="switch_method">
+                    <label class="pos-label">Phương thức mới
+                        <select name="method">
+                            <option value="CASH" {% if refund.method=='CASH' %}selected{% endif %}>Tiền mặt</option>
+                            <option value="BANK_TRANSFER" {% if refund.method=='BANK_TRANSFER' %}selected{% endif %}>Chuyển khoản (QR)</option>
+                        </select>
+                    </label>
+                    <label class="pos-label">Ngân hàng (nếu chuyển khoản)
+                        <select name="bank">
+                            <option value="">-- Chọn ngân hàng --</option>
+                            {% for code, bname in banks.items() %}
+                            <option value="{{ code }}" {% if refund.bank==code %}selected{% endif %}>{{ bname }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="pos-label">Số tài khoản<input name="account" value="{{ refund.account or '' }}"></label>
+                    <label class="pos-label">Tên chủ tài khoản<input name="holder" value="{{ refund.holder or '' }}"></label>
+                    <button type="submit" class="bill-tab pos-action">Cập nhật phương thức</button>
+                </form>
+            </details>{% endif %}
+            {% endif %}
+        {% endif %}
+
+        <a class="bill-primary pos-action" target="_blank" rel="noopener" href="{{ url_for('receptionist.billing_return_pdf', adjustment_id=adj.adjustmentID, inline=1) }}"><i class="bi bi-printer"></i> In chứng từ</a>
+        <a class="bill-tab pos-action" href="{{ url_for('receptionist.billing_return_pdf', adjustment_id=adj.adjustmentID) }}"><i class="bi bi-file-earmark-pdf"></i> Xuất PDF chứng từ</a>
+    </aside>
+</div>
+</div>{% endblock %}

@@ -11,3 +11,6 @@ from app.manager import inventory_routes
 from app.manager import stock_routes
 
 from app.manager import report_routes
+from app.manager import voucher_routes
+
+from app.manager import shop_order_routes

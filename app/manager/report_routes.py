@@ -25,8 +25,8 @@ def read(kind,f):
 def filter_text(f,kind):
     parts=[f'Nhóm: {dict(day="ngày",month="tháng",year="năm")[f.group]}']
     fields={'appointments':('doctor','service','status'),'visits':('doctor','service','status'),
-        'services':('category','service','sort'),'stock':('category','product','product_kind','alert','warning'),'revenue':('method',)}[kind]
-    labels=dict(doctor='Bác sĩ ID',service='Dịch vụ ID',status='Trạng thái',category='Nhóm ID',product='Sản phẩm ID',
+        'services':('category','service','sort'),'stock':('category','product','product_kind','alert','warning'),'revenue':('method',),'reconciliation':()}.get(kind,('shop_method',))
+    labels=dict(shop_method='Phương thức thu Shop',doctor='Bác sĩ ID',service='Dịch vụ ID',status='Trạng thái',category='Nhóm ID',product='Sản phẩm ID',
         product_kind='Loại sản phẩm',alert='Cảnh báo',warning='Ngưỡng hạn dùng (ngày)',method='Phương thức',sort='Sắp xếp')
     for field in fields:
         value=getattr(f,field)
@@ -56,7 +56,7 @@ def report_detail(kind):
     export_url=url_for('manager.report_export',kind=kind,**args)
     return render_template('manager/report_detail.html',kind=kind,title=report.KINDS[kind],report=data,filters=f,kinds=report.KINDS,
         pagination=pager,page_links=links,export_url=export_url,report_statuses=report.STATUSES,
-        product_links={row[0]:url_for('manager.report_detail',kind=kind,**dict(args,product=data['product_ids'][row[0]])) for row in data['rows']} if kind=='stock' else {},
+        product_links={row[0]:url_for('manager.report_detail',kind=kind,**dict(args,product=data.get('product_ids',{})[row[0]])) for row in data['rows']} if kind=='stock' else {},
         service_links={row[0]:url_for('manager.report_detail',kind=kind,**dict(args,service=row[0])) for row in data['rows']} if kind=='services' else {},**report.choices(kind))
 
 

@@ -3,6 +3,7 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, request, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.extensions import (
     db,
@@ -18,6 +19,7 @@ def create_app() -> Flask:
     load_dotenv()
 
     app = Flask(__name__)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     app.config["SECRET_KEY"] = os.getenv(
         "SECRET_KEY",
@@ -119,6 +121,9 @@ def create_app() -> Flask:
     from app.booking import booking_bp
     from app.notifications import notifications_bp
     from app.manager import manager_bp
+    from app.shop import shop_bp
+    from app.shop.sepay import sepay_webhook_bp
+    from app.shop.ghn import ghn_webhook_bp
 
     from app.booking import routes as booking_routes
 
@@ -132,8 +137,70 @@ def create_app() -> Flask:
     app.register_blueprint(booking_bp)
     app.register_blueprint(notifications_bp)
     app.register_blueprint(manager_bp)
+    app.register_blueprint(shop_bp)
+    app.register_blueprint(sepay_webhook_bp)
+    app.register_blueprint(ghn_webhook_bp)
+
+    from app.auth.csrf import get_activation_csrf_token
+    app.jinja_env.globals["role_csrf_token"] = get_activation_csrf_token
+
+    @app.before_request
+    def enforce_working_role():
+        from flask_login import current_user, logout_user
+        from flask import session, abort
+        if not current_user.is_authenticated or request.endpoint in (None, "static", "auth.logout", "manager.logout"):
+            return
+        if current_user.status not in ("ACTIVE",):
+            logout_user()
+            session.pop("working_role", None)
+            return redirect(url_for("auth.login"))
+        if request.blueprint == "auth":
+            return
+        codes = current_user.assigned_role_codes()
+        if len(codes) > 1 and not current_user.working_role():
+            if request.method not in ("GET", "HEAD"):
+                abort(403)
+            return redirect(url_for("auth.choose_working_role"))
+        required = {"admin": "SYSTEM_ADMIN", "manager": "CLINIC_MANAGER", "veterinarian": "VETERINARIAN", "receptionist": "RECEPTIONIST"}.get(request.blueprint)
+        if required and not current_user.has_role(required):
+            abort(403)
+        if required == "RECEPTIONIST":
+            from app.models import ClinicStaff
+            if not ClinicStaff.query.filter_by(userID=current_user.userID, status="ACTIVE").first():
+                abort(403, description="Hồ sơ nhân viên chưa hoạt động.")
 
     from app.inventory.stock import prescription_mutation_allowed
     app.config['VET_PRESCRIPTION_MUTATION_CHECK']=prescription_mutation_allowed
+
+    @app.cli.command("expire-shop-payments")
+    def expire_shop_payments():
+        """Run in a separate terminal; expire unpaid orders every minute."""
+        import time
+        from app.shop.sepay import expire_unpaid_sepay_orders
+        while True:
+            try:
+                expire_unpaid_sepay_orders()
+                from app.shop.pickup import expire_pickups
+                expire_pickups()
+                from app.shop.return_processing import process_return_deadlines
+                process_return_deadlines()
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                app.logger.exception("Shop payment expiry failed")
+            finally:
+                db.session.remove()
+            time.sleep(60)
+
+    from app.shop.scheduler import start_shop_scheduler
+    start_shop_scheduler(app)
+
+    @app.cli.command("expire-returns")
+    def expire_returns_cli():
+        """One-shot check for 24h return reminders and expired CLINIC returns."""
+        from app.shop.return_processing import process_return_deadlines
+        res = process_return_deadlines()
+        db.session.commit()
+        print(f"reminded={res['reminded']} expired={res['expired']}")
 
     return app

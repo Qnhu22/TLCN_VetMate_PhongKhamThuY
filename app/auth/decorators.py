@@ -42,3 +42,14 @@ def permission_required(*permission_codes):
         return wrapped_view
 
     return decorator
+
+def permission_if_authenticated(*permission_codes):
+    """Preserve guest flow; enforce permissions for signed-in requests."""
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapped_view(*args, **kwargs):
+            if current_user.is_authenticated and not all(current_user.has_permission(code) for code in permission_codes):
+                abort(403)
+            return view_func(*args, **kwargs)
+        return wrapped_view
+    return decorator

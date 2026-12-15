@@ -25,7 +25,7 @@ def performers(visit_id):
         .join(User, User.userID == ClinicStaff.userID)
         .join(VisitVeterinarian, VisitVeterinarian.veterinarianID == Veterinarian.veterinarianID)
         .where(VisitVeterinarian.visitID == visit_id, ClinicStaff.status == "ACTIVE",
-               ClinicStaff.staffType == "VETERINARIAN", Veterinarian.status == "ACTIVE", User.status == "ACTIVE")
+               ClinicStaff.has_job_role("VETERINARIAN"), Veterinarian.status == "ACTIVE", User.status == "ACTIVE")
         .order_by(User.fullName)).all()
     return [(staff, user) for staff, user in rows
             if user.has_role("VETERINARIAN") and user.has_permission("DIAGNOSTIC_RESULT_UPDATE")]

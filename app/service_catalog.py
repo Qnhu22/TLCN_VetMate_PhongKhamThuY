@@ -16,7 +16,7 @@ def eligible_doctor_ids(service_id, ignore_override=False, ignore_service_status
     return (db.select(Veterinarian.veterinarianID).join(ClinicStaff, ClinicStaff.staffID == Veterinarian.staffID)
         .join(User, User.userID == ClinicStaff.userID).join(Service, Service.serviceID == service_id)
         .join(ServiceCategory, ServiceCategory.categoryID == Service.categoryID).where(
-            Veterinarian.status == "ACTIVE", ClinicStaff.status == "ACTIVE", ClinicStaff.staffType == "VETERINARIAN",
+            Veterinarian.status == "ACTIVE", ClinicStaff.status == "ACTIVE", ClinicStaff.has_job_role("VETERINARIAN"),
             User.status == "ACTIVE", User.roles.any(db.and_(Role.roleCode == "VETERINARIAN", Role.isActive.is_(True))),
             True if ignore_service_status else Service.status == "ACTIVE", ServiceCategory.isActive.is_(True),
             db.or_(Service.requiresVeterinarian.is_(False), specialty), True if ignore_override else ~disabled))

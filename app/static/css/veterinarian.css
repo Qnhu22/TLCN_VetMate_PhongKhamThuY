@@ -66,3 +66,23 @@
     .vet-actions > form > button, .vet-filter > :is(button, a),
     .vet-form > :is(.dashboard-primary-button, .dashboard-secondary-button) { width: 100%; }
 }
+
+.rx-stock-info { grid-column: 1 / -1; border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--surface); overflow-wrap: anywhere; }
+.rx-stock-info[hidden] { display: none; }
+.rx-stock-info p { margin: 6px 0; white-space: pre-wrap; }
+.rx-stock-info summary { cursor: pointer; font-weight: 600; margin-top: 8px; }
+.rx-editor {max-width:none;width:100%;box-sizing:border-box;}
+.rx-editor .rx-row {margin:0 0 18px;grid-template-columns:repeat(3,minmax(0,1fr));}
+.rx-product,.rx-editor .rx-stock-info {grid-column:1/-1;}
+.rx-editor [data-remove-rx] {justify-self:end;align-self:end;min-height:36px;}
+.rx-metrics,.rx-clinical {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0;}
+.rx-metrics>div,.rx-clinical>div {border:1px solid var(--dashboard-border);border-radius:10px;padding:12px;overflow-wrap:anywhere;}
+.rx-metrics strong {display:block;font-size:1.2rem;margin-top:6px;}
+.rx-clinical dt {font-weight:600;}.rx-clinical dd {margin:6px 0;white-space:pre-wrap;}
+.rx-error {color:var(--dashboard-danger,#b42338);font-size:13px;}.rx-editor [aria-invalid=true]{border-color:var(--dashboard-danger,#b42338);}
+@media(max-width:900px){.rx-editor .rx-row,.rx-clinical{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:640px){.rx-editor .rx-row,.rx-metrics,.rx-clinical{grid-template-columns:1fr;}}
+
+.vet-record-vitals,.vet-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0 22px}.vet-record-vitals{grid-template-columns:repeat(4,minmax(0,1fr))}.vet-record-vitals>div,.vet-record-grid>article{border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0;overflow-wrap:anywhere}.vet-record-vitals p{font-size:1.3rem;font-weight:700;margin:8px 0}.vet-record-grid h3{margin:0 0 8px}.vet-record-grid p{margin:0;white-space:pre-wrap}.vet-record-grid textarea{width:100%;box-sizing:border-box}.vet-med-detail{scroll-margin-top:100px}.vet-med-detail summary{cursor:pointer;font-weight:600}.vet-med-detail:not([open]){padding-block:14px}.vet-filter input{min-width:0}.vet-filter{flex-wrap:wrap}.receptionist-table-wrap{overflow-x:auto}@media(max-width:850px){.vet-record-vitals{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.vet-record-grid,.vet-record-vitals{grid-template-columns:1fr}}
+
+.vet-med-dialog{box-sizing:border-box;width:min(1000px,calc(100% - 32px));max-height:85dvh;overflow:auto;border:1px solid var(--border);border-radius:16px;padding:24px;background:var(--surface,Canvas);color:inherit;overscroll-behavior:contain}.vet-med-dialog::backdrop{background:rgba(0,0,0,.55)}.vet-med-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:-24px;background:var(--surface,Canvas);padding:12px 0;z-index:1}.vet-med-dialog-head h2{margin:0;overflow-wrap:anywhere}.vet-med-dialog-head form{flex-shrink:0}body:has(.vet-med-dialog[open]){overflow:hidden}@media(max-width:640px){.vet-med-dialog{padding:16px}.vet-med-dialog-head{top:-16px}.vet-med-dialog-head h2{font-size:1rem}}

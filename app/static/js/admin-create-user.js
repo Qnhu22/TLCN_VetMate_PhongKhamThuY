@@ -307,6 +307,7 @@ document.addEventListener(
                     phoneInput.value = "";
                 }
 
+                document.querySelectorAll('input[name="roleCodes"]').forEach(el => el.checked = false);
                 if (roleSelect) {
                     roleSelect.value = "";
                 }

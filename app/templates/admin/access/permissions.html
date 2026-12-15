@@ -15,6 +15,18 @@ Quyền hạn | VetMate
 {% endblock %}
 
 {% block content %}
+{% if current_user.has_permission("ROLE_VIEW") and current_user.has_permission("PERMISSION_VIEW") %}
+<div class="access-matrix-callout">
+    <div class="access-matrix-callout-info">
+        <span class="access-matrix-callout-icon" aria-hidden="true"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+        <span>Tra cứu quyền theo từng vai trò; cấp hoặc thu hồi vai trò tại chi tiết tài khoản.</span>
+    </div>
+    <a class="access-matrix-btn" href="{{ url_for('admin.access_overview') }}">
+        <span>Xem ma trận phân quyền</span>
+        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+    </a>
+</div>
+{% endif %}
 <section class="access-page">
 
     <header class="access-heading">

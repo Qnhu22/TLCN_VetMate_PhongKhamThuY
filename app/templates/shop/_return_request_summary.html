@@ -1,0 +1,184 @@
+<section class="vm-rr-panel vm-rr-summary">
+    <header class="vm-rr-summary-head">
+        <div>
+            <small>YÊU CẦU TRẢ HÀNG · ĐƠN #{{ order.orderID }}</small>
+            <h2>{{ status_labels.get(ret.status, ret.status) }}</h2>
+            <small>Gửi lúc {{ ret.createdAt.strftime('%H:%M · %d/%m/%Y') }}</small>
+        </div>
+        <span class="vm-rr-status {{ ret.status|lower }}">{{ status_labels.get(ret.status, ret.status) }}</span>
+    </header>
+
+    {% set progress = {'PENDING':['done','is-current','','',''], 'APPROVED':['done','done','is-current','',''], 'RECEIVED':['done','done','done','is-current',''], 'NEED_REFUND':['done','done','done','done','is-current'], 'REFUNDED':['done','done','done','done','done'], 'NO_REFUND':['done','done','done','done',''], 'REJECTED':['done','is-danger','','',''], 'EXPIRED':['done','done','is-danger','','']} %}
+    {% set labels = ['Gửi yêu cầu', 'Từ chối' if ret.status == 'REJECTED' else 'Xét duyệt', 'Quá hạn' if ret.status == 'EXPIRED' else 'Tiếp nhận', 'Kiểm tra', 'Không hoàn tiền' if ret.status == 'NO_REFUND' else 'Hoàn tiền'] %}
+    <ol class="vm-rr-progress" aria-label="Tiến trình xử lý trả hàng">
+        {% for label in labels %}
+        {% set state = progress.get(ret.status, ['', '', '', '', ''])[loop.index0] %}
+        {% if loop.index == 3 and ret.shortageVerified and not ret.receivedAt and ret.status in ('NEED_REFUND','REFUNDED','NO_REFUND') %}{% set state = 'done' %}{% set label = 'Xác minh giao thiếu' %}{% endif %}
+        <li class="{{ state }}"{% if state == 'is-current' %} aria-current="step"{% endif %}><span>{{ '✓' if state == 'done' else loop.index }}</span><small>{{ label }}</small></li>
+        {% endfor %}
+    </ol>
+
+    {% if ret.status == 'PENDING' %}
+    <p class="vm-rr-notice">
+        {{ "Kiểm tra lý do và ảnh minh chứng trước khi xét duyệt." if staff_view else "Vui lòng chờ kết quả xét duyệt trước khi gửi hoặc mang hàng đến." }}
+    </p>
+    {% elif ret.status == 'EXPIRED' %}
+    <p class="vm-rr-notice is-danger">
+        Yêu cầu trả hàng đã quá hạn 3 ngày mang hàng đến phòng khám
+        {% if ret.expiredAt %}({{ ret.expiredAt.strftime('%H:%M · %d/%m/%Y') }}){% endif %}.
+        Không phát sinh giao dịch kho hoặc hoàn tiền; đơn hàng gốc vẫn giữ nguyên trạng thái hoàn tất.
+    </p>
+    {% elif ret.status == 'RECEIVED' %}
+    <p class="vm-rr-notice">
+        {{ "Đã tiếp nhận hàng trả. Tiến hành kiểm tra từng sản phẩm ở khung bên dưới." if staff_view else "Phòng khám đã tiếp nhận hàng trả và đang kiểm tra thực tế sản phẩm." }}
+    </p>
+    {% elif ret.status == 'NO_REFUND' %}
+    <p class="vm-rr-notice is-danger">
+        Yêu cầu không đủ điều kiện hoàn tiền. Số tiền hoàn chính thức: <strong>0 đ</strong>.
+        {% if ret.ineligibleDisposition %} Phương án xử lý hàng: {{ dispositions.get(ret.ineligibleDisposition, ret.ineligibleDisposition) }}.{% endif %}
+    </p>
+    {% endif %}
+
+    <dl class="vm-rr-facts">
+        <div><dt>Lý do trả hàng</dt><dd>{{ reasons[ret.reason] }}</dd></div>
+        {% if ret.description %}<div><dt>Mô tả</dt><dd>{{ ret.description }}</dd></div>{% endif %}
+        {% if ret.method == 'CLINIC' and clinic_return_address %}<div><dt>Địa chỉ trả hàng</dt><dd>{{ clinic_return_address }}{% if clinic_return_phone %} · {{ clinic_return_phone }}{% endif %}</dd></div>{% endif %}
+        {% if ret.method == 'SHIP' and ret.returnTrackingCode %}<div><dt>Vận đơn trả hàng (kiểm thử)</dt><dd>{{ ret.returnTrackingCode }} · {{ {'WAIT_PICKUP':'Chờ lấy hàng','IN_TRANSIT':'Đang vận chuyển','DELIVERED':'Đã giao về phòng khám','PICKUP_FAILED':'Lấy hàng thất bại','CANCELLED':'Đã hủy vận đơn'}.get(ret.returnShippingStatus,'') }}</dd></div>{% endif %}
+        {% if ret.returnShippingHistory %}<div style="grid-column:1/-1"><dt>Lịch sử vận chuyển trả hàng</dt><dd>{% for event in ret.returnShippingHistory|reverse %}<p>{{ event.note }}{% if event.code %} · {{ event.code }}{% endif %}</p>{% endfor %}</dd></div>{% endif %}<div><dt>Hình thức trả hàng</dt><dd>{{ 'Tự mang đến phòng khám' if ret.method == 'CLINIC' else 'Shipper đến lấy' }}</dd></div>
+        <div>
+            <dt>Phương thức hoàn tiền</dt>
+            <dd>
+                {{ 'Tiền mặt' if (ret.actualRefundMethod or ret.refundMethod) == 'CASH' else 'Chuyển khoản' }}
+                {% if ret.actualRefundMethod and ret.actualRefundMethod != ret.refundMethod %}
+                <small>(Đăng ký ban đầu: {{ 'Tiền mặt' if ret.refundMethod == 'CASH' else 'Chuyển khoản' }})</small>
+                {% endif %}
+            </dd>
+        </div>
+        {% if ret.address %}<div><dt>Địa chỉ lấy hàng</dt><dd>{{ ret.address.recipientName }} · {{ ret.address.phone }} · {{ ret.address.addressLine }}, {{ ret.address.ward }}, {{ ret.address.province }}</dd></div>{% endif %}
+        {% if ret.bank and (ret.actualRefundMethod or ret.refundMethod) == 'BANK' %}
+        <div><dt>Tài khoản nhận tiền</dt><dd>{{ banks.get(ret.bank, ret.bank) }} · ••••{{ ret.account[-4:] }} · {{ ret.holder }}</dd></div>
+        {% endif %}
+        {% if ret.receivedAt %}
+        <div><dt>Thời gian tiếp nhận</dt><dd>{{ ret.receivedAt.strftime('%H:%M · %d/%m/%Y') }}{% if ret.received_by_name %} · {{ ret.received_by_name }}{% endif %}</dd></div>
+        {% endif %}
+        {% if ret.inspectedAt %}
+        <div><dt>Thời gian kiểm tra</dt><dd>{{ ret.inspectedAt.strftime('%H:%M · %d/%m/%Y') }}{% if ret.inspected_by_name and staff_view %} · {{ ret.inspected_by_name }}{% endif %}</dd></div>
+        {% endif %}
+        {% if ret.refundedAt %}
+        <div><dt>Thời gian hoàn tiền</dt><dd>{{ ret.refundedAt.strftime('%H:%M · %d/%m/%Y') }}{% if ret.refundReference and ret.refundReference != 'CASH' %} · Mã GD: {{ ret.refundReference }}{% endif %}</dd></div>
+        {% endif %}
+    </dl>
+
+    <div class="vm-rr-subsection">
+        <h2>Sản phẩm yêu cầu trả</h2>
+        <small>Số lượng và đơn giá thực trả tại thời điểm mua</small>
+    </div>
+    {% for i in selected %}
+    {% set received_qty = i.receivedQuantity if i.receivedQuantity is not none else ((i.restockRefundQty or 0) + (i.refundNoRestockQty or 0) + (i.ineligibleQty or 0) + (i.wrongTotalQty or 0)) %}
+    {% set refund_qty = ((i.approvedQuantity or 0) - (i.ineligibleQty or 0) - (i.missingQty or 0)) if ret.inspectedAt and i.approvedQuantity is not none else 0 %}
+    {% set non_refund_qty = ((i.ineligibleQty or 0) + (i.missingQty or 0)) if ret.inspectedAt else 0 %}
+    <div class="vm-rr-product">
+        <div>
+            <strong>{{ i.productName }} {{ i.variantLabel or '' }}</strong>
+            <small>
+                Yêu cầu: {{ i.quantity }}
+                {% if i.approvedQuantity is not none %} · Được duyệt: {{ i.approvedQuantity }}{% endif %}
+                {% if ret.receivedAt or ret.inspectedAt %}
+                · Thực nhận: {{ received_qty }}
+                {% endif %}
+                {% if ret.inspectedAt %}
+                · Khách chưa mang: {{ i.missingQty or 0 }}
+                {% if (i.clinicShortageQty or 0) > 0 %} · Phòng khám giao thiếu: {{ i.clinicShortageQty }}{% endif %}
+                · Được hoàn: {{ refund_qty }} · Không hoàn: {{ non_refund_qty }}
+                {% endif %}
+            </small>
+            {% if ret.inspectedAt and i.actualCause %}
+            <small>
+                Kết quả kiểm tra: {{ actual_causes.get(i.actualCause, i.actualCause) }}
+                {% if (i.wrongTotalQty or 0) > 0 %}
+                    (gồm {{ i.wrongTotalQty }} sản phẩm xác nhận giao sai{% if i.correctCause %}; phần giao đúng: {{ actual_causes.get(i.correctCause, i.correctCause) }}{% endif %})
+                {% endif %}
+                {% if i.itemNote %} — {{ i.itemNote }}{% endif %}
+            </small>
+            {% endif %}
+        </div>
+        <div class="vm-rr-product-price">
+            <small>Giá trị yêu cầu</small>
+            <strong>{{ '{:,.0f}'.format(net_value(i, i.quantity)).replace(',', '.') }} đ</strong>
+            {% if ret.inspectedAt %}
+            <small>Hoàn thực tế: <strong>{{ '{:,.0f}'.format(net_value(i, refund_qty)).replace(',', '.') }} đ</strong></small>
+            {% elif i.approvedQuantity is not none %}
+            <small>Giá trị duyệt: {{ '{:,.0f}'.format(net_value(i, i.approvedQuantity)).replace(',', '.') }} đ</small>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if ret.response %}
+    <div class="vm-rr-subsection"><h2>Kết quả xét duyệt</h2></div>
+    <dl class="vm-rr-facts">
+        <div><dt>Kết quả xác minh</dt><dd>{{ ret.response }}</dd></div>
+        <div><dt>Lễ tân xử lý</dt><dd>{{ ret.staff_name }} {% if ret.staff_phone %}<a href="tel:{{ ret.staff_phone }}">{{ ret.staff_phone }}</a>{% endif %}</dd></div>
+        {% if ret.resolvedAt %}<div><dt>Thời gian xử lý</dt><dd>{{ ret.resolvedAt.strftime('%H:%M · %d/%m/%Y') }}</dd></div>{% endif %}
+        {% if ret.cause %}<div><dt>Nguyên nhân xác minh</dt><dd>{{ causes[ret.cause] }}</dd></div>{% endif %}
+    </dl>
+    {% endif %}
+
+    {% if ret.inspectedAt %}
+    <div class="vm-rr-subsection"><h2>Kết quả kiểm tra thực tế</h2></div>
+    <dl class="vm-rr-facts">
+        {% if ret.actualCause %}<div><dt>Nguyên nhân thực tế</dt><dd>{{ actual_causes.get(ret.actualCause, ret.actualCause) }}</dd></div>{% endif %}
+        {% if ret.ineligibleDisposition %}<div><dt>Xử lý hàng không đạt</dt><dd>{{ dispositions.get(ret.ineligibleDisposition, ret.ineligibleDisposition) }}</dd></div>{% endif %}
+        {% if ret.inspectionNote %}<div><dt>Ghi chú kiểm tra</dt><dd>{{ ret.inspectionNote }}</dd></div>{% endif %}
+    </dl>
+    <div class="vm-rr-total">
+        {% if ret.estimatedRefund is not none %}
+        <div><span>Tiền hoàn dự kiến ban đầu</span><strong>{{ '{:,.0f}'.format(ret.estimatedRefund).replace(',', '.') }} đ</strong></div>
+        {% endif %}
+        <div><span>Tiền hàng được hoàn chính thức</span><strong>{{ '{:,.0f}'.format(ret.goodsRefundAmount or 0).replace(',', '.') }} đ</strong></div>
+        {% if order.deliveryMethod == 'DELIVERY' %}<div><span>Phí giao hàng ban đầu được hoàn</span><strong>{{ '{:,.0f}'.format(ret.originalShippingRefund or 0).replace(',', '.') }} đ</strong></div>{% endif %}
+        {% if ret.method == 'SHIP' %}<div><span>Phí vận chuyển trả hàng (đã duyệt)</span><strong>{{ '{:,.0f}'.format(ret.actualShippingFee or 0).replace(',', '.') }} đ</strong></div>
+        <div><span>Bên chịu phí</span><strong>{{ 'Chủ nuôi' if (ret.finalFeePayer or ret.feePayer) == 'OWNER' else 'Phòng khám' }}</strong></div>
+        <div><span>Khấu trừ vào tiền hoàn</span><strong>{{ '{:,.0f}'.format(ret.refundDeduction or 0).replace(',', '.') }} đ</strong></div>{% endif %}
+        <div><b>Tổng tiền hoàn chính thức</b><strong>{{ '{:,.0f}'.format(ret.finalRefundAmount or 0).replace(',', '.') }} đ</strong></div>
+        {% if not staff_view and ret.estimatedRefund is not none and (ret.finalRefundAmount or 0) != ret.estimatedRefund %}
+        <small>Số tiền hoàn chính thức chênh lệch so với dự kiến ban đầu do kết quả kiểm tra số lượng/tình trạng hàng thực tế.</small>
+        {% endif %}
+    </div>
+    {% elif ret.status == 'APPROVED' %}
+    <div class="vm-rr-total">
+        <div><span>Phí trả hàng dự kiến · {{ 'Chủ nuôi chịu' if ret.feePayer == 'OWNER' else 'Phòng khám chịu' }}</span><strong>{{ '{:,.0f}'.format(ret.shippingFee).replace(',', '.') }} đ</strong></div>
+        <div><span>Tiền hoàn dự kiến</span><strong>{{ '{:,.0f}'.format(ret.estimatedRefund).replace(',', '.') }} đ</strong></div>
+        <small>{{ "Chờ tiếp nhận và kiểm tra hàng thực tế; chưa hoàn tiền." if staff_view else "Yêu cầu đã được duyệt. Tiền hoàn chính thức được xác định sau khi kiểm tra hàng." }}</small>
+    </div>
+    <p class="vm-rr-notice">{% if ret.returnDeadline %}Hạn mang hàng đến: <strong>{{ ret.returnDeadline.strftime('%H:%M · %d/%m/%Y') }}</strong>{% else %}Chờ phòng khám sắp xếp lấy hàng.{% endif %}</p>
+    {% endif %}
+
+    {% if not staff_view and ret.status == 'REFUNDED' %}
+    <div class="vm-rr-total">
+        <div><span>Số tiền đã hoàn</span><strong>{{ '{:,.0f}'.format(ret.finalRefundAmount or 0).replace(',', '.') }} đ</strong></div>
+        <div><span>Phương thức hoàn tiền</span><strong>{{ 'Tiền mặt tại phòng khám' if (ret.actualRefundMethod or ret.refundMethod) == 'CASH' else 'Chuyển khoản ngân hàng' }}</strong></div>
+        {% if ret.refundedAt %}<div><span>Thời gian hoàn tiền</span><strong>{{ ret.refundedAt.strftime('%H:%M · %d/%m/%Y') }}</strong></div>{% endif %}
+        {% if ret.refundReference and ret.refundReference != 'CASH' %}<div><span>Mã giao dịch</span><strong>{{ ret.refundReference }}</strong></div>{% endif %}
+        <small>Yêu cầu trả hàng và hoàn tiền đã hoàn tất.</small>
+    </div>
+    {% endif %}
+
+    <div class="vm-rr-subsection">
+        <h2>Ảnh minh chứng <small>({{ evidence|length }})</small></h2>
+        {% if evidence %}
+        <small>Chọn ảnh để xem đầy đủ.</small>
+        <div class="vm-rr-gallery">
+            {% for id in evidence %}
+            {% set photo = url_for('receptionist.return_evidence_staff' if staff_view else 'shop.return_evidence', oid=order.orderID, eid=id) %}
+            <a href="{{ photo }}" target="_blank" rel="noopener" aria-label="Xem ảnh minh chứng {{ loop.index }}">
+                <img src="{{ photo }}" alt="Ảnh minh chứng {{ loop.index }}" loading="lazy">
+                <span>Ảnh {{ loop.index }} ↗</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <small>Không có ảnh minh chứng.</small>
+        {% endif %}
+    </div>
+</section>

@@ -1,3 +1,4 @@
+from app.auth.decorators import permission_required, permission_if_authenticated
 from app.pets.csrf import pet_csrf_token, validate_pet_csrf
 from datetime import date
 from sqlalchemy import or_
@@ -45,6 +46,7 @@ def get_owner():
 
 @pets_bp.get("/")
 @login_required
+@permission_required("OWNER_PET_MANAGE")
 def index():
     require_pet_owner()
 
@@ -123,6 +125,7 @@ def index():
 
 @pets_bp.route("/create", methods=["GET", "POST"])
 @login_required
+@permission_required("OWNER_PET_MANAGE")
 def create():
     require_pet_owner()
 
@@ -226,6 +229,7 @@ def create():
 
 @pets_bp.get("/<int:pet_id>")
 @login_required
+@permission_required("OWNER_PET_MANAGE")
 def detail(pet_id):
     require_pet_owner()
 
@@ -255,6 +259,7 @@ def detail(pet_id):
     methods=["GET", "POST"],
 )
 @login_required
+@permission_required("OWNER_PET_MANAGE")
 def edit(pet_id):
     require_pet_owner()
 
@@ -370,6 +375,7 @@ def edit(pet_id):
 
 @pets_bp.post("/<int:pet_id>/status")
 @login_required
+@permission_required("OWNER_PET_MANAGE")
 def change_status(pet_id):
     require_pet_owner()
     validate_pet_csrf()
@@ -445,6 +451,7 @@ def change_status(pet_id):
 
 @pets_bp.get('/<int:pet_id>/health')
 @login_required
+@permission_required("OWNER_PET_HEALTH_VIEW")
 def health(pet_id):
     from app.models import MedicalVisit, VisitVeterinarian, Veterinarian, ClinicStaff, User, FollowUp, VaccinationRecord, Vaccine
     require_pet_owner()
@@ -462,6 +469,7 @@ def health(pet_id):
 
 @pets_bp.get('/<int:pet_id>/health/<int:visit_id>')
 @login_required
+@permission_required("OWNER_PET_HEALTH_VIEW")
 def health_visit(pet_id, visit_id):
     from app.models import MedicalVisit, Veterinarian, ClinicStaff, User, FollowUp, VaccinationRecord, Vaccine
     from app.models.diagnostic import DiagnosticOrder
@@ -480,4 +488,5 @@ def health_visit(pet_id, visit_id):
     products = dict(db.session.execute(db.select(Product.productID, Product.name).where(Product.productID.in_(product_ids))).all())
     follow = FollowUp.query.filter_by(visitID=visit.visitID, petID=pet.petID).order_by(FollowUp.scheduledDate.desc()).all()
     vaccines = db.session.execute(db.select(VaccinationRecord, Vaccine.name).join(Vaccine).where(VaccinationRecord.petID == pet.petID, VaccinationRecord.visitID == visit.visitID)).all()
-    return render_template('pets/health_visit.html', pet=pet, visit=visit, names=names, orders=orders, prescriptions=prescriptions, products=products, follow=follow, vaccines=vaccines)
+    from app.account.invoices import linked_invoice
+    return render_template('pets/health_visit.html', invoice_link=linked_invoice('visit', visit_id), pet=pet, visit=visit, names=names, orders=orders, prescriptions=prescriptions, products=products, follow=follow, vaccines=vaccines)

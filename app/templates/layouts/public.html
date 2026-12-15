@@ -10,11 +10,15 @@
 >
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/public-pages.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/cart.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/vouchers.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/seasonal-winter.css') }}">
 {% block page_styles %}{% endblock %}
 {% endblock %}
 
 
 {% block body %}
+{% include "components/seasonal_decor.html" %}
 <div class="public-sticky-header">
 
 <!-- =========================================================
@@ -159,6 +163,12 @@
                                     <span>Hồ sơ của tôi</span>
                                 </a>
 
+                            {% if current_user.status == 'ACTIVE' and current_user.has_role('PET_OWNER') %}
+                            <a href="{{ url_for('shop.addresses') }}" class="account-menu-item"><i class="bi bi-geo-alt"></i><span>Sổ địa chỉ</span></a>
+                            <a href="{{ url_for('shop.orders') }}" class="account-menu-item"><i class="bi bi-bag-check"></i><span>Đơn hàng của tôi</span></a>
+                            <a href="{{ url_for('account.invoices') }}" class="account-menu-item"><i class="bi bi-receipt"></i><span>Hóa đơn của tôi</span></a>
+                            <a href="{{ url_for('shop.wishlist') }}" class="account-menu-item"><i class="bi bi-heart"></i><span>Sản phẩm yêu thích</span></a>
+                            {% endif %}
                             {% if current_user.status == 'ACTIVE' and current_user.has_role('CLINIC_MANAGER') %}
                             {% set manager_link = namespace(shown=false) %}
                             {% for permission, endpoint in [('QLPK_DASHBOARD_VIEW','manager.dashboard'),('QLPK_STAFF_VIEW','manager.staff_list'),('QLPK_STAFF_MANAGE','manager.staff_create'),('QLPK_SERVICE_VIEW','manager.services'),('QLPK_SERVICE_MANAGE','manager.service_edit'),('QLPK_PRICE_MANAGE','manager.prices'),('QLPK_SCHEDULE_VIEW','manager.schedules'),('QLPK_SCHEDULE_MANAGE','manager.schedule_edit'),('QLPK_TEAM_MANAGE','manager.schedule_teams'),('QLPK_LEAVE_VIEW','manager.leaves'),('QLPK_APPOINTMENT_VIEW','manager.manager_appointments'),('QLPK_INVENTORY_VIEW','manager.inventory_categories'),('QLPK_PRODUCT_MANAGE','manager.inventory_product_edit'),('QLPK_SUPPLIER_MANAGE','manager.inventory_supplier_edit'),('QLPK_STOCK_VIEW','manager.stock_index'),('QLPK_REPORT_VIEW','manager.reports')] %}
@@ -222,6 +232,7 @@
                                     <i class="bi bi-heart"></i>
                                     <span>Thú cưng của tôi</span>
                                 </a>
+                                <a class="account-menu-item" href="{{ url_for('shop.my_vouchers') }}"><i class="bi bi-ticket-perforated"></i><span>Voucher của tôi</span></a>
 
                                 <a
                                     href="{{ url_for('booking.my_appointments') }}"
@@ -346,14 +357,17 @@
             aria-label="Điều hướng chính"
         >
 
-            {% set links = [('main.home','Trang chủ'),('main.services','Dịch vụ'),('main.doctors','Bác sĩ'),('main.about','Giới thiệu'),('main.contact','Liên hệ')] %}
+            {% set links = [('main.home','Trang chủ'),('main.services','Dịch vụ'),('main.doctors','Bác sĩ'),('shop.index','Cửa hàng'),('main.about','Giới thiệu'),('main.contact','Liên hệ')] %}
             {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('PET_OWNER') %}
                 {% set links = links[:3] + [('pets.index','Thú cưng'),('booking.my_appointments','Lịch hẹn')] + links[3:] %}
             {% endif %}
             {% for endpoint, label in links %}
-            <a href="{{ url_for(endpoint) }}" class="nav-link{% if request.endpoint == endpoint or (endpoint == 'pets.index' and request.blueprint == 'pets') or (endpoint == 'booking.my_appointments' and request.blueprint == 'booking') %} vm-current{% endif %}">{{ label }}</a>
+            <a href="{{ url_for(endpoint) }}" class="nav-link{% if request.endpoint == endpoint or (endpoint == 'shop.index' and request.blueprint == 'shop') or (endpoint == 'pets.index' and request.blueprint == 'pets') or (endpoint == 'booking.my_appointments' and request.blueprint == 'booking') %} vm-current{% endif %}">{{ label }}</a>
             {% endfor %}
 
+            {% if not current_user.is_authenticated or (current_user.status == "ACTIVE" and current_user.has_role("PET_OWNER")) %}
+            {% include "shop/_cart_widget.html" %}
+            {% endif %}
             <a
                 href="{{ url_for('booking.create_appointment') }}"
                 class="header-booking-button"
@@ -513,5 +527,7 @@
 ></script>
 
 <script defer src="{{ url_for('static', filename='js/public-scroll.js') }}"></script>
+<script src="{{ url_for('static',filename='js/cart.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/seasonal-winter.js') }}" defer></script>
 {% block page_scripts %}{% endblock %}
-{% endblock %}
+{% endblock %}{% if current_user.is_authenticated and current_user.assigned_role_codes()|length > 1 %}<a href="{{ url_for('auth.choose_working_role') }}" style="position:fixed;bottom:18px;right:20px;z-index:100;background:#854b59;color:white;padding:10px 16px;border-radius:10px;text-decoration:none">Chuyển vai trò</a>{% endif %}

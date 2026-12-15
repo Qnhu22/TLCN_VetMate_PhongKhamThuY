@@ -1,0 +1,53 @@
+{% macro _m(n) %}{{ '{:,.0f}'.format(n or 0).replace(',','.') }} đ{% endmacro %}
+{% if adj_summary %}
+<section class="bill-panel" style="margin-top:16px">
+    <div class="pos-section-head">
+        <h2>Điều chỉnh, trả hàng &amp; hoàn tiền</h2>
+        {% if allow_pos_return %}
+            {% if not bill06_ready %}
+                <span class="bill-tag bill-draft">Chưa chạy migration BILL06</span>
+            {% elif not within_window %}
+                <span class="bill-tag bill-draft" title="Quá thời hạn 7 ngày kể từ ngày phát hành">Quá hạn trả hàng 7 ngày</span>
+            {% elif has_returnable %}
+                <a class="bill-primary" href="{{ url_for('receptionist.billing_return_create', invoice_id=inv_id) }}"><i class="bi bi-arrow-return-left"></i> Tạo yêu cầu trả hàng</a>
+            {% else %}
+                <span class="bill-tag">Không còn sản phẩm đủ điều kiện trả</span>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="bill-customer" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:14px">
+        <div><small>Tổng hóa đơn gốc</small><strong>{{ _m(adj_summary.gross_total) }}</strong></div>
+        <div><small>Đã thanh toán</small><strong>{{ _m(adj_summary.paid_total) }}</strong></div>
+        <div><small>Giá trị điều chỉnh</small><strong>{% if adj_summary.adjustment_total %}− {% endif %}{{ _m(adj_summary.adjustment_total) }}</strong></div>
+        <div><small>Số tiền chờ hoàn</small><strong>{{ _m(adj_summary.pending_return_refund_total) }}</strong></div>
+        <div><small>Số tiền đã hoàn</small><strong>{{ _m(adj_summary.refunded_return_total) }}</strong></div>
+        <div><small>Giá trị sau điều chỉnh</small><strong>{{ _m(adj_summary.net_total) }}</strong></div>
+    </div>
+    {% if adj_summary.requested_refund_total %}
+        <p class="bill-muted">Đang có yêu cầu trả hàng chờ tiếp nhận (dự kiến hoàn {{ _m(adj_summary.requested_refund_total) }}; chưa giảm giá trị hóa đơn).</p>
+    {% endif %}
+    {% if adj_summary.pending_recon_refund_total or adj_summary.refunded_recon_total %}
+        <p class="bill-muted">Hoàn tiền thừa / đối soát SePay (không giảm doanh thu bán hàng): chờ hoàn {{ _m(adj_summary.pending_recon_refund_total) }} · đã hoàn {{ _m(adj_summary.refunded_recon_total) }}.</p>
+    {% endif %}
+
+    {% if adj_summary.adjustments %}
+        <h3>Lịch sử trả hàng &amp; hoàn tiền</h3>
+        {% for a in adj_summary.adjustments %}
+        <div class="bill-line">
+            <div>
+                <strong>DC-{{ '%06d'|format(a.adjustmentID) }} · {{ {'POS_RETURN':'Trả hàng tại quầy','SHOP_RETURN':'Đồng bộ Shop','SEPAY_OVERPAY':'Hoàn tiền đối soát'}.get(a.sourceKind, a.sourceKind) }}</strong>
+                <small>{{ a.createdAt.strftime('%d/%m/%Y %H:%M') }} · {{ a.reason }}</small>
+                <small><span class="{{ 'bill-paid' if a.returnStatus=='COMPLETED' else 'bill-draft' }}">{{ ret_labels.get(a.returnStatus, a.returnStatus) }}</span> · <span class="{{ 'bill-paid' if a.refundStatus=='REFUNDED' else 'bill-draft' }}">{{ ref_labels.get(a.refundStatus, a.refundStatus) }}</span></small>
+            </div>
+            <div style="text-align:right">
+                <strong>{{ _m(a.refundAmount or a.adjustmentAmount) }}</strong>
+                <small><a class="vm-link" href="{{ url_for('receptionist.billing_return_detail', adjustment_id=a.adjustmentID) }}">Xem chứng từ</a></small>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="bill-muted">Chưa phát sinh trả hàng hoặc điều chỉnh hóa đơn.</p>
+    {% endif %}
+</section>
+{% endif %}

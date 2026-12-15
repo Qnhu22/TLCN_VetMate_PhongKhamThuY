@@ -1,0 +1,60 @@
+{% set labels={'COLLECTABLE':'Thu thập','AVAILABLE':'Khả dụng','UPCOMING':'Chưa đến ngày dùng','HELD':'Đang giữ cho đơn hàng','USED':'Đã dùng hết lượt','EXPIRED':'Hết hạn','DISABLED':'Tạm ngừng','SOLD_OUT':'Hết lượt','COLLECTION_CLOSED':'Hết thời gian thu thập'} %}
+<div class="vm-voucher-grid">{% for v in vouchers %}<article class="vm-voucher-ticket {{ 'is-shipping' if v.kind.startswith('SHIPPING') else 'is-goods' }}" data-state="{{ v.state }}"><div class="vm-voucher-stub"><i class="bi {{ 'bi-truck' if v.kind.startswith('SHIPPING') else 'bi-gift' }}"></i><strong>{{ 'GIẢM SHIP' if v.kind.startswith('SHIPPING') else 'GIẢM GIÁ' }}</strong><span class="vm-voucher-value">{{ '{:,.0f}'.format(v.value).replace(',', '.') }}{{ '%' if v.kind.endswith('PERCENT') else 'đ' }}</span></div><div class="vm-voucher-content"><span class="vm-voucher-code">{{ v.code }}</span><h3>{{ v.name }}</h3><p>Đơn từ {{ '{:,.0f}'.format(v.minSubtotal).replace(',', '.') }} đ{% if v.maxDiscount %} · Tối đa {{ '{:,.0f}'.format(v.maxDiscount).replace(',', '.') }} đ{% endif %}</p><small>HSD: {{ v.validUntil.strftime('%d/%m/%Y') }}</small><details><summary>Điều kiện sử dụng</summary><p>{{ v.description }}</p><p>Hiệu lực: {{ v.validFrom.strftime('%d/%m/%Y') }} – {{ v.validUntil.strftime('%d/%m/%Y') }}. Tối đa {{ v.perOwnerLimit }} lượt/chủ nuôi.</p><p>{{ {'ALL':'Mọi sản phẩm đủ điều kiện','PRODUCT':'Sản phẩm được chỉ định','CATEGORY':'Danh mục được chỉ định'}[v.scope] }} · {{ {'ALL':'Mọi phương thức thanh toán','COD':'COD','SEPAY':'SePay'}[v.payment] }} · {{ {'ALL':'Mọi hình thức nhận hàng','PICKUP':'Nhận tại phòng khám','DELIVERY':'Giao tận nơi'}[v.fulfillment] }}{% if v.audience=='FIRST_ORDER' %} · Đơn đầu tiên{% endif %}</p></details>
+{% if v.state=='COLLECTABLE' %}{% if voucher_owner %}<form class="vm-voucher-collect-form" method="post" action="{{ url_for('shop.collect_voucher',vid=v.voucherID) }}"><input type="hidden" name="csrf_token" value="{{ voucher_csrf }}"><input type="hidden" name="origin" value="{{ voucher_origin|default('list') }}"><button type="submit" class="vm-voucher-action">Thu thập</button></form>{% elif not current_user.is_authenticated %}<a class="vm-voucher-action" href="{{ url_for('auth.login') }}">Đăng nhập để thu thập</a>{% else %}<span class="vm-voucher-status">Dành cho chủ nuôi</span>{% endif %}{% else %}<span class="vm-voucher-status {{ 'is-ready' if v.state=='AVAILABLE' else '' }}">{% if v.state=='AVAILABLE' %}<i class="bi bi-check-circle-fill" aria-hidden="true"></i> {% endif %}{{ 'Đã thu thập' if v.state=='AVAILABLE' and not mine else labels.get(v.state,v.state) }}</span>{% endif %}</div></article>{% else %}<div class="vm-voucher-empty"><i class="bi bi-ticket-perforated" aria-hidden="true"></i><h3>Chưa có voucher trong mục này</h3><p>Khám phá thêm ưu đãi dành riêng cho VetMate Shop.</p><a class="vm-voucher-action" href="{{ url_for('shop.index' if not mine else 'shop.vouchers') }}">{{ 'Khám phá cửa hàng' if not mine else 'Thu thập voucher' }}</a></div>{% endfor %}</div>
+<script>
+(() => {
+    if (window.__vmVoucherCollectBound) return;
+    window.__vmVoucherCollectBound = true;
+    document.addEventListener("submit", async (e) => {
+        const form = e.target.closest(".vm-voucher-collect-form");
+        if (!form) return;
+        e.preventDefault();
+        const btn = form.querySelector(".vm-voucher-action");
+        if (!btn || btn.disabled) return;
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Đang thu thập...";
+        try {
+            const res = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "Accept": "application/json",
+                },
+                credentials: "same-origin",
+            });
+            const contentType = res.headers.get("content-type") || "";
+            if (!contentType.includes("application/json")) {
+                form.submit();
+                return;
+            }
+            const data = await res.json();
+            if (res.ok && data && data.ok) {
+                const badge = document.createElement("span");
+                badge.className = "vm-voucher-status is-just-collected";
+                badge.innerHTML = '<i class="bi bi-check-circle-fill" aria-hidden="true"></i> ';
+                badge.appendChild(document.createTextNode(data.status_text || "Đã thu thập"));
+                form.replaceWith(badge);
+            } else {
+                btn.disabled = false;
+                btn.textContent = originalText;
+                let errEl = form.parentElement.querySelector(".vm-voucher-collect-err");
+                if (!errEl) {
+                    errEl = document.createElement("small");
+                    errEl.className = "vm-voucher-collect-err";
+                    errEl.style.color = "#dc2626";
+                    errEl.style.display = "block";
+                    errEl.style.marginTop = "6px";
+                    form.after(errEl);
+                }
+                errEl.textContent = (data && data.message) || "Không thể thu thập voucher lúc này.";
+            }
+        } catch (_) {
+            btn.disabled = false;
+            btn.textContent = originalText;
+            form.submit();
+        }
+    });
+})();
+</script>

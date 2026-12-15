@@ -23,7 +23,7 @@ def manager_required(permission):
                 abort(503, description="Chưa có cấu trúc hồ sơ nhân viên phù hợp. Kiểm tra SQL 07_clinic.sql.")
             staff = db.session.scalar(db.select(ClinicStaff).where(
                 ClinicStaff.userID == current_user.userID,
-                ClinicStaff.staffType == "CLINIC_MANAGER", ClinicStaff.status == "ACTIVE"))
+                ClinicStaff.has_job_role("CLINIC_MANAGER"), ClinicStaff.status == "ACTIVE"))
             if staff is None:
                 abort(403, description="Hồ sơ quản lý chưa được thiết lập hoặc không hoạt động. "
                       "Nhờ người phụ trách kiểm tra QLPK_03_bootstrap_manager_staff.sql; "

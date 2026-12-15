@@ -3,31 +3,34 @@
 .env
 .env.*
 !.env.example
-
 # Python virtual environment
 .venv/
 venv/
-
 # Python cache
 __pycache__/
 *.pyc
 *.pyo
-
 # IDE
 .vscode/
 .idea/
-
 # Flask instance data and private clinical attachments
 instance/
-
 # Tài liệu và kiểm thử chỉ giữ ở máy
 /report/
 /tests/
-
 # Dữ liệu phát sinh khi chạy
 /app/static/uploads/
 *.log
-
 # Dữ liệu mô phỏng kiểm thử
 /database/18_seed_veterinarian_phase3_test_data.sql
 /database/23_seed_veterinarian_all_phases_test_data.sql
+# Local backup archives
+*.zip
+*.rar
+*.7z
+
+# Local testing documents
+/SHOP17_2_TEST_CASES.md
+
+# Local demo data
+/database/SHOP_25_test_products.sql

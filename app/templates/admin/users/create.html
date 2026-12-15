@@ -45,6 +45,7 @@ Tạo tài khoản nhân viên | VetMate Admin
                 id="createUserForm"
                 novalidate
             >
+<input type="hidden" name="csrf_token" value="{{ role_csrf_token() }}">
 
                 <div class="form-section-heading">
 
@@ -217,44 +218,7 @@ Tạo tài khoản nhân viên | VetMate Admin
                             <span>*</span>
                         </label>
 
-                        <div
-                            class="form-control-wrap form-select-wrap
-                            {% if errors.roleCode %}
-                                has-error
-                            {% endif %}"
-                        >
-
-                            <span class="form-control-icon">
-                                ⌘
-                            </span>
-
-                            <select
-                                id="roleCode"
-                                name="roleCode"
-                                required
-                            >
-
-                                <option value="">
-                                    Chọn vai trò nhân viên
-                                </option>
-
-                                {% for role in roles %}
-
-                                    <option
-                                        value="{{ role.roleCode }}"
-                                        {% if form_data.roleCode == role.roleCode %}
-                                            selected
-                                        {% endif %}
-                                    >
-                                        {{ role.name }}
-                                    </option>
-
-                                {% endfor %}
-
-                            </select>
-
-                        </div>
-
+                        {% for role in roles %}<label style="display:flex;gap:10px;padding:10px;border:1px solid #ddd;border-radius:8px;margin:5px 0"><input type="checkbox" name="roleCodes" value="{{ role.roleCode }}" {% if role.roleCode in form_data.get('roleCodes',[]) %}checked{% endif %}>{{ role.name }}</label>{% endfor %}
                         {% if errors.roleCode %}
                             <p class="field-error">
                                 {{ errors.roleCode }}

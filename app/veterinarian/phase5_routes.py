@@ -1,6 +1,6 @@
 from functools import wraps
 
-from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import inspect
 
@@ -9,7 +9,8 @@ from app.models import Prescription, VisitVeterinarian
 from app.veterinarian import veterinarian_bp
 from app.veterinarian.csrf import validate_csrf
 from app.veterinarian.medical_records import revision_token
-from app.veterinarian.medicine_catalog import inventory_catalog_ready, medicine_options, product_labels
+from app.veterinarian.medicine_catalog import inventory_catalog_ready, medicine_options, product_labels, medicine_context
+from app.inventory import stock
 from app.veterinarian.phase2_routes import paginate, phase2_ready
 from app.veterinarian.phase3_routes import accessible_visit, history_doctors, phase3_page, primary_editable
 from app.veterinarian.phase4_routes import history_visit
@@ -55,9 +56,13 @@ def prescription_list(visit_id):
     if status:
         query = query.filter_by(status=status)
     own = db.session.get(VisitVeterinarian, (visit_id, g.veterinarian.veterinarianID))
+    pagination = paginate(query.order_by(Prescription.prescribedAt.desc(), Prescription.prescriptionID.desc()))
+    issued = stock.dispensed([i.prescriptionItemID for rx in pagination.items for i in rx.items]) if stock.ready() else None
+    states = {}
+    for rx in pagination.items:
+        states[rx.prescriptionID] = ("Đơn đã hủy" if rx.status != "ACTIVE" else "Chưa xác định" if issued is None else "Đã cấp đủ" if rx.items and all(issued.get(i.prescriptionItemID, 0) >= i.quantity for i in rx.items) else "Cấp một phần" if any(issued.get(i.prescriptionItemID, 0) > 0 for i in rx.items) else "Chưa cấp")
     return render_template("veterinarian/prescription_list.html", visit=visit, selected_status=status,
-        primary=own.participationRole == "PRIMARY", pagination=paginate(query.order_by(
-            Prescription.prescribedAt.desc(), Prescription.prescriptionID.desc())))
+        primary=own.participationRole == "PRIMARY", pagination=pagination, states=states)
 
 
 def rx_editor(visit, rx=None):
@@ -89,9 +94,13 @@ def rx_editor(visit, rx=None):
     rows = rows or [{key: "" for key in ITEM_FIELDS}]
     selected = {int(row["productID"]) for row in rows if row["productID"].isdigit() and len(row["productID"]) < 19}
     keyword = request.args.get("q", "").strip()[:100]
+    medicines = medicine_options(keyword, selected)
+    info = medicine_context([m["productID"] for m in medicines], visit.pet.speciesID)
+    for m in medicines:
+        info[str(m["productID"])]["unit"] = m["unit"]
     return render_template("veterinarian/prescription_edit.html", visit=visit, rx=rx, rows=rows,
         form_data=values, revision=revision, errors=errors, keyword=keyword,
-        medicines=medicine_options(keyword, selected)), (422 if errors else 200)
+        medicines=medicines, medicine_info=info), (422 if errors else 200)
 
 
 @veterinarian_bp.route("/visits/<int:visit_id>/prescriptions/create", methods=["GET", "POST"])
@@ -111,11 +120,18 @@ def rx_detail(rx, visit, historical=False, context=None):
         and visit.status == "DRAFT" and visit.appointment and visit.appointment.status == "IN_PROGRESS"
         and visit.appointment.veterinarianID == g.veterinarian.veterinarianID)
     ready = callable(current_app.config.get("VET_PRESCRIPTION_MUTATION_CHECK"))
-    return render_template("veterinarian/prescription_detail.html", rx=rx, visit=visit, rows=rows,
+    issued = stock.dispensed([r.prescriptionItemID for r in rows]) if stock.ready() else None
+    has_issued = issued is not None and any(q > 0 for q in issued.values())
+    history = []
+    if issued is not None and rows:
+        from app.models import InventoryTransaction, ProductBatch
+        history = db.session.execute(db.select(InventoryTransaction, ProductBatch.lotNumber).join(ProductBatch, ProductBatch.batchID == InventoryTransaction.batchID).where(InventoryTransaction.prescriptionItemID.in_([r.prescriptionItemID for r in rows]), InventoryTransaction.transactionType == "PRESCRIPTION").order_by(InventoryTransaction.createdAt.desc(), InventoryTransaction.transactionID.desc())).all()
+    return render_template("veterinarian/prescription_detail.html", history=history, rx=rx, visit=visit, rows=rows,
         labels=product_labels({row.productID for row in rows}), historical=historical, context=context,
-        can_edit=mutable and ready and current_user.has_permission("PRESCRIPTION_UPDATE"),
-        can_cancel=mutable and ready and current_user.has_permission("PRESCRIPTION_CANCEL"),
-        mutation_blocked=mutable and not ready, revision=prescription_token(rx),
+        issued=issued, has_issued=has_issued,
+        can_edit=mutable and ready and issued is not None and not has_issued and current_user.has_permission("PRESCRIPTION_UPDATE"),
+        can_cancel=mutable and ready and issued is not None and not has_issued and current_user.has_permission("PRESCRIPTION_CANCEL"),
+        mutation_blocked=mutable and (not ready or issued is None), revision=prescription_token(rx),
         doctor_name=history_doctors([visit]).get(visit.visitID))
 
 
@@ -162,3 +178,38 @@ def historical_prescription(visit_id, history_id, rx_id):
     context, history = history_visit(visit_id, history_id)
     rx = Prescription.query.filter_by(prescriptionID=rx_id, visitID=history_id).first_or_404()
     return rx_detail(rx, history, historical=True, context=context)
+
+
+@veterinarian_bp.get("/medicine-lookup")
+@veterinarian_required("PRESCRIPTION_VIEW")
+@prescriptions_ready
+def medicine_lookup():
+    keyword = request.args.get("q", "").strip()[:100]
+    from decimal import Decimal
+    from math import ceil
+    medicines = medicine_options(keyword, limit=None)
+    info = medicine_context([m["productID"] for m in medicines], None)
+    availability = request.args.get("availability", "")
+    if availability not in ("", "available", "empty", "unknown"):
+        abort(400)
+    def state(m):
+        qty = info[str(m["productID"])]["available"]
+        return "unknown" if qty is None else "available" if Decimal(qty) > 0 else "empty"
+    medicines = [m for m in medicines if not availability or state(m) == availability]
+    total = len(medicines)
+    pages = max(1, ceil(total / 15))
+    page = min(pages, max(1, request.args.get("page", 1, type=int)))
+    return render_template("veterinarian/medicine_lookup.html", medicines=medicines[(page-1)*15:page*15], medicine_info=info, keyword=keyword, availability=availability, total=total, page=page, pages=pages)
+
+@veterinarian_bp.get("/visits/<int:visit_id>/medicine-search")
+@veterinarian_required("PRESCRIPTION_CREATE")
+@phase2_ready
+@prescriptions_ready
+def medicine_search(visit_id):
+    if not (current_user.has_permission("PRESCRIPTION_CREATE") or current_user.has_permission("PRESCRIPTION_UPDATE")):
+        abort(403)
+    visit = accessible_visit(visit_id)
+    primary_editable(visit)
+    medicines = medicine_options(request.args.get("q", "").strip()[:100])
+    info = medicine_context([m["productID"] for m in medicines], visit.pet.speciesID)
+    return jsonify(items=[dict(id=str(m["productID"]), label=f'{m["productCode"]} · {m["name"]} ({m["unit"]})', unit=m["unit"], **info[str(m["productID"])]) for m in medicines])

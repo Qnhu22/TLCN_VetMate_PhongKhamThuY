@@ -7,6 +7,7 @@ from app.manager import manager_bp
 from app.manager.policies import manager_required
 from app.manager.staff_routes import pagination
 from app.manager import inventory_service as service
+from app.models.inventory import ProductGroup
 from app.models import ProductCategory,Product,MedicineProfile,Supplier,ProductPriceChange
 
 
@@ -59,15 +60,22 @@ def inventory_products():
         query=query.where(Product.categoryID==category)
     return render_template('manager/inventory_products.html',keyword=q,status=status,kind=kind,selected_category=category,
         categories=db.session.scalars(db.select(ProductCategory).order_by(ProductCategory.name)).all(),
-        pagination=pagination(query.order_by(Product.name,Product.productID),request.args.get('page',1,type=int) or 1))
+        group_names={g.productGroupID:g.name for g in db.session.scalars(db.select(ProductGroup))},
+        pagination=pagination(query.order_by(Product.productGroupID.asc().nullslast(),Product.name,Product.productID),request.args.get('page',1,type=int) or 1))
+
+
+def product_stock(row):
+    if row is None or not current_user.has_permission('QLPK_STOCK_VIEW'):return None
+    from app.manager.stock_overview import snapshot
+    return next((t for t in snapshot()['totals'] if t['product'].productID==row.productID),None)
 
 
 @manager_bp.get('/inventory/products/<int:product_id>')
 @inventory_required('QLPK_INVENTORY_VIEW')
 def inventory_product_detail(product_id):
     row=service.get(Product,product_id)
-    return render_template('manager/inventory_product_detail.html',row=row,medicine=service.profile(product_id),
-        category=service.get(ProductCategory,row.categoryID))
+    return render_template('manager/inventory_product_detail.html',row=row,stock_info=product_stock(row),medicine=service.profile(product_id),
+        category=service.get(ProductCategory,row.categoryID),**service.shop_context(row))
 
 
 @manager_bp.get('/inventory/products/<int:product_id>/prices')
@@ -85,8 +93,21 @@ def inventory_product_prices(product_id):
 @inventory_required('QLPK_PRODUCT_MANAGE')
 def inventory_product_edit(product_id=None):
     error=None
+    source_id=request.args.get('source',type=int) if product_id is None else None
+    source=service.get(Product,source_id) if source_id else None
+    if source and not source.productGroupID:abort(400)
     if request.method=='POST':
-        try:row=service.save_product(request.form,product_id)
+        try:
+            form=request.form.copy()
+            if source and (form.get('productGroupID') != str(source.productGroupID) or form.get('newGroup')):
+                raise ValueError('Nhóm biến thể đã thay đổi. Vui lòng mở lại từ trang chi tiết.')
+            from app.manager.product_images import prepare_image
+            form['imageUrl'], uploaded=prepare_image(request.files.get('productImage'), form.get('removeImage')=='1', service.get(Product,product_id).imageUrl if product_id else None)
+            try:
+                row=service.save_product(form,product_id)
+            except Exception:
+                if uploaded:uploaded.unlink(missing_ok=True)
+                raise
         except (ValueError,SQLAlchemyError) as exc:error=failure(exc)
         else:
             flash('Đã lưu danh mục và lịch sử giá. Chưa phát sinh tồn kho.','success')
@@ -97,8 +118,23 @@ def inventory_product_edit(product_id=None):
         {'minimumStock':'0','status':'ACTIVE','isSellable':True,'requiresPrescription':True,'categoryID':request.args.get('category','')})
     if request.method=='GET' and medicine:
         values.update({c.name:getattr(medicine,c.name) for c in medicine.__table__.columns});values['isMedicine']=True
-    return render_template('manager/inventory_product_form.html',row=row,values=values,medicine=medicine,error=error,
-        revision=service.revision(row) if row else None,categories=db.session.scalars(db.select(ProductCategory).order_by(ProductCategory.name)).all())
+    ctx=service.shop_context(row)
+    if request.method=='GET':
+        values.update(ctx['spec'])
+        if source:
+            for k in ('name','categoryID','description','brand','manufacturer','countryOfOrigin','usageInstructions','storageInstructions','onlineSalePolicy','isSellable','isShippable'):
+                values[k]=getattr(source,k)
+            values.update(productGroupID=source.productGroupID,isPublished=False,isFeatured=False)
+            ctx['species_ids']=service.shop_context(source)['species_ids']
+            source_med=service.profile(source.productID)
+            if source_med:
+                values['isMedicine']=True
+                for k in ('activeIngredient','dosageForm','requiresPrescription','indications','contraindications','sideEffects','drugInteractions','precautions','dosageInstructions','administrationRoute','registrationNumber','referenceSource'):
+                    values[k]=getattr(source_med,k)
+        elif not row and request.args.get('group',type=int):values['productGroupID']=request.args.get('group',type=int)
+    else:ctx['species_ids']=[int(x) for x in request.form.getlist('speciesIDs') if x.isdigit()]
+    return render_template('manager/inventory_product_form.html',row=row,stock_info=product_stock(row),values=values,medicine=medicine,error=error,
+        revision=service.revision(row) if row else None,source=source,**ctx,categories=db.session.scalars(db.select(ProductCategory).order_by(ProductCategory.name)).all())
 
 
 @manager_bp.route('/inventory/categories/create',methods=['GET','POST'])

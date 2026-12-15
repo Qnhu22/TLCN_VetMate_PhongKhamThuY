@@ -11,6 +11,8 @@ from app.pricing import money
 from app.manager.queries import table_ready,audit_ready
 from app.manager.staff_service import lock_management
 from app.manager.schedule_service import positive_id
+from app.models.inventory import ProductGroup, ProductSpecies
+from app.models import Species
 from app.models import ProductCategory,Product,MedicineProfile,Supplier,ProductPriceChange,PrescriptionItem
 
 
@@ -39,6 +41,8 @@ def revision(row):
     values={c.name:str(getattr(row,c.name)) for c in row.__table__.columns}
     if isinstance(row,Product):
         med=profile(row.productID)
+        values['shop_spec']=shop_context(row)['spec']
+        values['species']=sorted(shop_context(row)['species_ids'])
         values['medicine']=None if med is None else {c.name:str(getattr(med,c.name)) for c in med.__table__.columns}
     digest=hashlib.sha256(json.dumps(values,sort_keys=True).encode()).hexdigest()
     return URLSafeTimedSerializer(current_app.secret_key,salt='manager-inventory-v1').dumps([row.__tablename__,digest])
@@ -126,6 +130,58 @@ def save_category(form,key=None):
     db.session.commit();return row
 
 
+SHOP_FIELDS = {'brand':150,'manufacturer':200,'countryOfOrigin':100,'imageUrl':500,'packageSize':150,'usageInstructions':10000,'storageInstructions':10000}
+MED_FIELDS = {'indications':10000,'contraindications':10000,'sideEffects':10000,'drugInteractions':10000,'precautions':10000,'dosageInstructions':10000,'administrationRoute':100,'registrationNumber':100,'referenceSource':10000}
+SPEC_FIELDS = ('weightGram','lengthCm','widthCm','heightCm')
+POLICIES = {'NOT_AVAILABLE':'Không bán online','DIRECT':'Bán trực tiếp','CONSULTATION_REQUIRED':'Cần tư vấn','PRESCRIPTION_REQUIRED':'Cần đơn thuốc'}
+
+def shop_context(row=None):
+    pid=row.productID if row else None
+    spec=dict(db.session.execute(db.text('SELECT "weightGram","lengthCm","widthCm","heightCm" FROM inventory.products WHERE "productID"=:id'),{'id':pid}).mappings().first() or {}) if pid else {}
+    species_ids=list(db.session.scalars(db.select(ProductSpecies.speciesID).where(ProductSpecies.productID==pid))) if pid else []
+    variants=list(db.session.scalars(db.select(Product).where(Product.productGroupID==row.productGroupID).order_by(Product.variantLabel))) if row and row.productGroupID else []
+    return dict(spec=spec,species_ids=species_ids, species=list(db.session.scalars(db.select(Species).order_by(Species.name))),groups=list(db.session.scalars(db.select(ProductGroup).order_by(ProductGroup.name))),variants=variants,policies=POLICIES)
+
+def shop_values(form, values, medical, key=None):
+    extra={k:text(form,k,n) for k,n in SHOP_FIELDS.items()}
+    url=extra['imageUrl']
+    if url and not (url.startswith('/static/') or url.startswith('https://')):raise ValueError('Ảnh phải là đường dẫn /static/ hoặc HTTPS.')
+    policy=form.get('onlineSalePolicy','NOT_AVAILABLE')
+    if policy not in POLICIES:raise ValueError('Chính sách bán không hợp lệ.')
+    if medical and policy=='DIRECT':raise ValueError('Thuốc không được bán trực tiếp online.')
+    if medical and medical['requiresPrescription'] and policy not in ('NOT_AVAILABLE','PRESCRIPTION_REQUIRED'):raise ValueError('Thuốc cần đơn phải giữ chính sách yêu cầu đơn.')
+    shipping=flag(form,'isShippable')
+    spec={}
+    for k in SPEC_FIELDS:
+        raw=form.get(k,'').strip()
+        if not raw:spec[k]=None;continue
+        try:
+            v=Decimal(raw)*(1000 if k=='weightGram' and form.get('weightUnit')=='kg' else 1)
+            if not v.is_finite() or v!=v.to_integral_value() or not 0<v<=2147483647:raise ValueError()
+            spec[k]=int(v)
+        except (InvalidOperation,ValueError):raise ValueError('Thông số vận chuyển phải là số nguyên dương sau quy đổi sang g/cm.')
+    if any(v is not None for v in spec.values()) and not all(spec.values()):raise ValueError('Nhập đủ bốn thông số vận chuyển hoặc để trống tất cả.')
+    if shipping and (medical or policy!='DIRECT' or not all(spec.values())):raise ValueError('Giao tận nơi cần chính sách bán và đủ thông số kiện.')
+    if shipping and (spec['weightGram']>20000 or max(spec[k] for k in SPEC_FIELDS[1:])>100 or spec['lengthCm']*spec['widthCm']*spec['heightCm']>100000):raise ValueError('Sản phẩm vượt giới hạn một kiện hiện tại của Shop.')
+    group=form.get('productGroupID',''); new=text(form,'newGroup',200); label=text(form,'variantLabel',200)
+    if new and group:raise ValueError('Chọn nhóm hiện có hoặc tạo nhóm mới, không chọn cả hai.')
+    if bool(new or group)!=bool(label):raise ValueError('Nhóm biến thể và tên biến thể phải đi cùng nhau.')
+    if new:
+        if db.session.scalar(db.select(ProductGroup.productGroupID).where(db.func.lower(ProductGroup.name)==new.lower())) is not None:raise ValueError('Tên nhóm đã tồn tại. Hãy chọn nhóm có sẵn.')
+        obj=ProductGroup(name=new);db.session.add(obj);db.session.flush();group=obj.productGroupID
+        record_event('CREATE','PRODUCT_GROUP',group,actor_role='CLINIC_MANAGER',after={'name':new})
+    elif group:group=get(ProductGroup,positive_id(group)).productGroupID
+    else:group=None
+    if group:
+        query=db.select(Product.productID).where(Product.productGroupID==group,db.func.lower(Product.variantLabel)==label.lower())
+        if key:query=query.where(Product.productID!=key)
+        if db.session.scalar(query.limit(1)) is not None:raise ValueError('Tên biến thể đã tồn tại trong nhóm.')
+    ids=set(positive_id(x) for x in form.getlist('speciesIDs'))
+    for i in ids:get(Species,i)
+    extra.update(isPublished=flag(form,'isPublished'),isFeatured=flag(form,'isFeatured'),isShippable=shipping,onlineSalePolicy=policy,productGroupID=group,variantLabel=label)
+    return extra,spec,ids
+
+
 def save_product(form,key=None):
     lock_management()
     # Products → medicineProfiles is also the prescription writer's lock order.
@@ -149,18 +205,26 @@ def save_product(form,key=None):
         identity_change=(row.unit!=values['unit'] or (is_medicine and not med)
             or (med and any(getattr(med,k)!=medical[k] for k in ('activeIngredient','strength','dosageForm'))))
         if identity_change:ensure_identity_mutable(row.productID)
+    extra,spec,ids=shop_values(form,values,medical,key)
+    if medical:medical.update({k:text(form,k,n) for k,n in MED_FIELDS.items()})
+    values.update(extra)
+    old_shop=shop_context(row) if row else None
     old_price=row.salePrice if row else None
     old_unit=row.unit if row else None
     description_changed=(row.description if row else None)!=values['description']
     price_changed=old_price is None or old_price!=values['salePrice'] or old_unit!=values['unit']
     price_reason=text(form,'priceReason',500)
     if row and price_changed and not price_reason:raise ValueError('Đổi giá bán hoặc đơn vị chưa sử dụng phải có lý do để lưu lịch sử.')
-    safe=('productCode','name','categoryID','unit','salePrice','minimumStock','isSellable','status')
+    safe=('productCode','name','categoryID','unit','salePrice','minimumStock','isSellable','status',*extra.keys())
     before={k:getattr(row,k) for k in safe} if row else None
     if row is None:row=Product();db.session.add(row)
     for k,v in values.items():setattr(row,k,v)
     row.updatedAt=datetime.now(timezone.utc)
     db.session.flush()
+    db.session.execute(db.text('UPDATE inventory.products SET "weightGram"=:weightGram,"lengthCm"=:lengthCm,"widthCm"=:widthCm,"heightCm"=:heightCm WHERE "productID"=:pid'),dict(spec,pid=row.productID))
+    db.session.execute(db.delete(ProductSpecies).where(ProductSpecies.productID==row.productID))
+    for sid in ids:db.session.add(ProductSpecies(productID=row.productID,speciesID=sid))
+    record_event('UPDATE' if old_shop else 'CREATE','PRODUCT_SHOP_SPEC',row.productID,actor_role='CLINIC_MANAGER',before={**old_shop['spec'], 'speciesIDs':','.join(map(str,sorted(old_shop['species_ids'])))} if old_shop else None,after={**spec, 'speciesIDs':','.join(map(str,sorted(ids)))})
     if medical:
         before_med=None if med is None else {k:getattr(med,k) for k in medical}
         if med is None:med=MedicineProfile(productID=row.productID);db.session.add(med)

@@ -402,8 +402,9 @@
 </section>
 
 
-{% block scripts %}
-{{ super() }}
+{% endblock %}
+
+{% block page_scripts %}
 
 <script src="{{ url_for(
     'static',
@@ -1207,6 +1208,4 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 </script>
-{% endblock %}
-
 {% endblock %}

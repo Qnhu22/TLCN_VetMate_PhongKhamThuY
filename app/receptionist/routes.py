@@ -1,4 +1,5 @@
-from app.service_catalog import duration_minutes, bookable_services
+from app.auth.decorators import permission_required, permission_if_authenticated
+from app.service_catalog import duration_minutes, bookable_services, service_option
 from app import pricing
 from app.models.queue_entry import QUEUE_STATUSES
 from app.booking.reception_service import reception_options, check_in
@@ -94,6 +95,7 @@ from app.receptionist.overview import overview_data, vet_rows, service_rows, req
 
 @receptionist_bp.get("/")
 @role_required("RECEPTIONIST")
+@permission_required("REC_DASHBOARD_VIEW")
 def dashboard():
     require_reception()
     return render_template("receptionist/dashboard.html", **overview_data())
@@ -101,6 +103,7 @@ def dashboard():
 
 @receptionist_bp.get("/overview/fragment")
 @role_required("RECEPTIONIST")
+@permission_required("REC_DASHBOARD_VIEW")
 def overview_fragment():
     require_reception()
     return render_template("receptionist/_overview.html", **overview_data()), 200, {"Cache-Control": "no-store"}
@@ -108,6 +111,7 @@ def overview_fragment():
 
 @receptionist_bp.get("/reference/veterinarians")
 @role_required("RECEPTIONIST")
+@permission_required("REC_DASHBOARD_VIEW")
 def reference_vets():
     require_reception()
     return render_template("receptionist/reference.html", kind="vets", rows=vet_rows(local_now().date()), today=local_now().date())
@@ -115,6 +119,7 @@ def reference_vets():
 
 @receptionist_bp.get("/reference/services")
 @role_required("RECEPTIONIST")
+@permission_required("REC_DASHBOARD_VIEW")
 def reference_services():
     require_reception()
     return render_template("receptionist/reference.html", kind="services", rows=service_rows(), today=local_now().date())
@@ -122,6 +127,7 @@ def reference_services():
 
 @receptionist_bp.get("/customers")
 @role_required("RECEPTIONIST")
+@permission_required("REC_CUSTOMER_VIEW")
 def customers():
     if current_user.status != "ACTIVE":
         abort(403)
@@ -201,6 +207,7 @@ def customers():
 
 @receptionist_bp.get("/customers/<int:owner_id>")
 @role_required("RECEPTIONIST")
+@permission_required("REC_CUSTOMER_VIEW")
 def customer_detail(owner_id):
     if current_user.status != "ACTIVE":
         abort(403)
@@ -245,10 +252,13 @@ def customer_detail(owner_id):
     methods=["GET", "POST"],
 )
 @role_required("RECEPTIONIST")
+@permission_required("REC_CUSTOMER_MANAGE")
 def customer_create():
     if current_user.status != "ACTIVE":
         abort(403)
 
+    from_booking = request.args.get("from_booking") == "1"
+    from_pos = request.args.get("from_pos") == "1" or request.form.get("from_pos") == "1"
     errors = {}
 
     form_data = {
@@ -429,6 +439,10 @@ def customer_create():
                         "success",
                     )
 
+                if from_pos:
+                    return redirect(url_for("receptionist.billing_pos", owner=owner.ownerID))
+                if from_booking:
+                    return redirect(url_for("receptionist.appointment_create_select_pet", owner_id=owner.ownerID))
                 return redirect(
                     url_for(
                         "receptionist.customer_detail",
@@ -439,6 +453,8 @@ def customer_create():
     return render_template(
         "receptionist/customers/create.html",
         errors=errors,
+        from_booking=from_booking,
+        from_pos=from_pos,
         form_data=form_data,
         csrf_token=get_customer_csrf_token(),
     )
@@ -446,6 +462,7 @@ def customer_create():
 
 @receptionist_bp.get("/pets")
 @role_required("RECEPTIONIST")
+@permission_required("REC_PET_VIEW")
 def pets():
     """Danh sách thú cưng dành cho lễ tân."""
 
@@ -523,6 +540,7 @@ def pets():
 
 @receptionist_bp.get("/pets/<int:pet_id>")
 @role_required("RECEPTIONIST")
+@permission_required("REC_PET_VIEW")
 def pet_detail(pet_id):
     """Xem chi tiết thú cưng."""
 
@@ -551,6 +569,7 @@ def pet_detail(pet_id):
 
 @receptionist_bp.get("/pets/create")
 @role_required("RECEPTIONIST")
+@permission_required("REC_PET_MANAGE")
 def pet_create_select_owner():
     """Chọn chủ nuôi trước khi tạo hồ sơ thú cưng."""
 
@@ -606,8 +625,10 @@ def pet_create_select_owner():
     methods=["GET", "POST"],
 )
 @role_required("RECEPTIONIST")
+@permission_required("REC_PET_MANAGE")
 def customer_pet_create(owner_id):
     """Lễ tân thêm thú cưng cho khách hàng."""
+    from_booking = request.args.get("from_booking") == "1"
 
     if current_user.status != "ACTIVE":
         abort(403)
@@ -696,6 +717,8 @@ def customer_pet_create(owner_id):
                 "success",
             )
 
+            if from_booking:
+                return redirect(url_for("receptionist.appointment_create_form", pet_id=pet.petID))
             return redirect(
                 url_for(
                     "receptionist.pet_detail",
@@ -708,6 +731,7 @@ def customer_pet_create(owner_id):
 
     return render_template(
         "receptionist/pets/create.html",
+        from_booking=from_booking,
         owner=owner,
         customer=customer,
         species_list=species_list,
@@ -726,6 +750,7 @@ def customer_pet_create(owner_id):
     methods=["GET", "POST"],
 )
 @role_required("RECEPTIONIST")
+@permission_required("REC_PET_MANAGE")
 def pet_edit(pet_id):
     """Chỉnh sửa hồ sơ thú cưng dành cho lễ tân."""
 
@@ -862,6 +887,7 @@ def pet_edit(pet_id):
 
 @receptionist_bp.get("/appointments")
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_VIEW")
 def appointments():
     """Danh sách lịch hẹn: chỉ xem, không thay đổi trạng thái."""
     if current_user.status != "ACTIVE":
@@ -975,6 +1001,7 @@ def appointments():
     
 @receptionist_bp.get('/appointments/create')
 @role_required('RECEPTIONIST')
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_create_select_owner():
     if current_user.status != 'ACTIVE':
         abort(403)
@@ -1004,6 +1031,7 @@ def appointment_create_select_owner():
 
 @receptionist_bp.get('/appointments/create/owners/<int:owner_id>/pets')
 @role_required('RECEPTIONIST')
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_create_select_pet(owner_id):
     if current_user.status != 'ACTIVE':
         abort(403)
@@ -1029,6 +1057,7 @@ def appointment_create_select_pet(owner_id):
 @receptionist_bp.route('/appointments/create/pets/<int:pet_id>', methods=['GET', 'POST'])
 @role_required('RECEPTIONIST')
 
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_create_form(pet_id):
     if current_user.status != "ACTIVE":
         abort(403)
@@ -1042,6 +1071,7 @@ def appointment_create_form(pet_id):
 
     services = bookable_services()
     data = request.form if request.method == "POST" else request.args
+    mode = data.get("intakeMode", "SCHEDULED")
     service_id = data.get("serviceID", type=int)
     vet_id = data.get("veterinarianID", type=int)
     day_str = data.get("scheduledDate", "").strip()
@@ -1055,7 +1085,11 @@ def appointment_create_form(pet_id):
         start = data.get("startTime", "")
         reason = data.get("reason", "").strip()
         source = data.get("bookingSource", "")
-        if source not in ("RECEPTION", "PHONE"):
+        if mode not in ("SCHEDULED", "WALK_IN"):
+            error = "Hình thức tiếp nhận không hợp lệ."
+        elif mode == "WALK_IN" and (source != "RECEPTION" or day != datetime.now(LOCAL_TZ).date()):
+            error = "Khám trực tiếp chỉ áp dụng tại quầy trong ngày hôm nay."
+        elif source not in ("RECEPTION", "PHONE"):
             error = "Nguồn đặt lịch không hợp lệ."
         elif not _reception_booking_day_valid(day):
             error = f"Ngày khám phải từ hôm nay đến {ONLINE_BOOKING_MAX_DAYS} ngày tới."
@@ -1091,6 +1125,8 @@ def appointment_create_form(pet_id):
                 """), {"id": service_id}).mappings().first()
                 if not selected or not selected["defaultDurationMinutes"] or selected["defaultDurationMinutes"] <= 0:
                     error = "Dịch vụ không còn khả dụng hoặc thời lượng không hợp lệ."
+                elif mode == "WALK_IN" and day != datetime.now(LOCAL_TZ).date():
+                    error = "Ngày tiếp nhận đã thay đổi. Vui lòng chọn lại."
                 elif not _reception_booking_day_valid(day):
                     error = "Ngày khám không còn hợp lệ."
                 else:
@@ -1105,7 +1141,6 @@ def appointment_create_form(pet_id):
                         staff_id = db.session.execute(text("""
                             SELECT "staffID" FROM clinic."clinicStaff"
                             WHERE "userID" = :uid AND "status" = 'ACTIVE'
-                              AND "staffType" = 'RECEPTIONIST'
                         """), {"uid": current_user.userID}).scalar()
                         if not staff_id:
                             db.session.rollback()
@@ -1116,7 +1151,7 @@ def appointment_create_form(pet_id):
                             appointment = Appointment(
                                 appointmentCode="VM" + uuid.uuid4().hex[:16].upper(),
                                 petID=pet_id, serviceID=service_id, veterinarianID=vet_id,
-                                appointmentType="SCHEDULED", bookingSource=source,
+                                appointmentType="SCHEDULED", bookingSource=source, intakeMode=mode,
                                 priority="NORMAL", scheduledDate=day,
                                 startTime=start_at.time(), endTime=end_at.time(),
                                 reason=reason, status="CONFIRMED",
@@ -1125,7 +1160,12 @@ def appointment_create_form(pet_id):
                                 createdByUserID=current_user.userID,
                             )
                             db.session.add(appointment)
+                            db.session.flush()
+                            appointment_id = appointment.appointmentID
                             db.session.commit()
+                            if mode == "WALK_IN":
+                                flash("Đã tạo lịch khám trực tiếp. Xác nhận khách có mặt để tiếp nhận vào hàng đợi.", "success")
+                                return redirect(url_for("receptionist.appointment_detail", appointment_id=appointment_id))
                             flash("Đã tạo và xác nhận lịch hẹn thành công.", "success")
                             return redirect(url_for("receptionist.appointments"))
                 db.session.rollback()
@@ -1150,6 +1190,7 @@ def appointment_create_form(pet_id):
         selected_service=service_id, selected_vet=vet_id,
         selected_date=day_str, selected_time=data.get("startTime", ""),
         selected_source=data.get("bookingSource", "RECEPTION"),
+        selected_mode=mode,
         reason=data.get("reason", ""), error=error,
         today=today, max_date=today + timedelta(days=ONLINE_BOOKING_MAX_DAYS),
         max_booking_days=ONLINE_BOOKING_MAX_DAYS,
@@ -1183,6 +1224,7 @@ def _reception_duplicate_message(duplicate):
 
 @receptionist_bp.get("/appointments/create/pets/<int:pet_id>/availability")
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_create_availability(pet_id):
     from flask import jsonify
 
@@ -1346,6 +1388,7 @@ def _appointment_confirmation_options(appointment):
 
 @receptionist_bp.get("/appointments/<int:appointment_id>")
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_VIEW")
 def appointment_detail(appointment_id):
     if current_user.status != "ACTIVE":
         abort(403)
@@ -1437,6 +1480,7 @@ def appointment_detail(appointment_id):
 
 @receptionist_bp.post("/appointments/<int:appointment_id>/check-in")
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_check_in(appointment_id):
     validate_customer_csrf()
     if current_user.status != "ACTIVE":
@@ -1460,6 +1504,7 @@ def appointment_check_in(appointment_id):
 
 @receptionist_bp.get("/appointments/queue")
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_VIEW")
 def appointment_queue():
     if current_user.status != "ACTIVE":
         abort(403)
@@ -1561,6 +1606,7 @@ def appointment_queue():
 
 @receptionist_bp.post("/appointments/<int:appointment_id>/confirm")
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_confirm(appointment_id):
 
     if current_user.status != "ACTIVE":
@@ -1679,7 +1725,6 @@ def appointment_confirm(appointment_id):
                 FROM clinic."clinicStaff"
                 WHERE "userID" = :user_id
                   AND "status" = 'ACTIVE'
-                  AND "staffType" = 'RECEPTIONIST'
             """),
             {
                 "user_id": current_user.userID
@@ -1739,6 +1784,7 @@ def appointment_confirm(appointment_id):
 
 @receptionist_bp.post("/appointments/<int:appointment_id>/reject")
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_reject(appointment_id):
 
     if current_user.status != "ACTIVE":
@@ -1839,7 +1885,6 @@ def appointment_reject(appointment_id):
                 FROM clinic."clinicStaff"
                 WHERE "userID" = :user_id
                   AND "status" = 'ACTIVE'
-                  AND "staffType" = 'RECEPTIONIST'
             """),
             {"user_id": current_user.userID}
         ).scalar()
@@ -1907,6 +1952,7 @@ def appointment_reject(appointment_id):
     "/appointments/<int:appointment_id>/no-show"
 )
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_no_show(appointment_id):
 
     if current_user.status != "ACTIVE":
@@ -1987,7 +2033,6 @@ def appointment_no_show(appointment_id):
                 FROM clinic."clinicStaff"
                 WHERE "userID" = :user_id
                   AND "status" = 'ACTIVE'
-                  AND "staffType" = 'RECEPTIONIST'
             """),
             {"user_id": current_user.userID}
         ).scalar()
@@ -2067,6 +2112,7 @@ def appointment_no_show(appointment_id):
 
 @receptionist_bp.post("/appointments/<int:appointment_id>/cancel-request/<int:request_id>/resolve")
 @role_required("RECEPTIONIST")
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_resolve_cancel_request(appointment_id, request_id):
     if current_user.status != "ACTIVE":
         abort(403)
@@ -2099,6 +2145,7 @@ def appointment_resolve_cancel_request(appointment_id, request_id):
 
 @receptionist_bp.get('/appointments/<int:appointment_id>/proposal-options')
 @role_required('RECEPTIONIST')
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_proposal_options(appointment_id):
     from flask import jsonify
     if not 0 < appointment_id <= 9223372036854775807:
@@ -2134,6 +2181,7 @@ def appointment_proposal_options(appointment_id):
 
 @receptionist_bp.post('/appointments/<int:appointment_id>/change-proposal')
 @role_required('RECEPTIONIST')
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_change_proposal(appointment_id):
     validate_customer_csrf()
     if not 0 < appointment_id <= 9223372036854775807:
@@ -2165,6 +2213,7 @@ def appointment_change_proposal(appointment_id):
 
 @receptionist_bp.post('/appointments/<int:appointment_id>/reschedule/<int:request_id>/resolve')
 @role_required('RECEPTIONIST')
+@permission_required("REC_APPOINTMENT_MANAGE")
 def appointment_resolve_reschedule(appointment_id, request_id):
     validate_customer_csrf()
     if not all(0 < v <= 9223372036854775807 for v in (appointment_id, request_id)):
@@ -2187,6 +2236,7 @@ from app.booking.appointment_request_service import withdraw_change_request, exp
 
 @receptionist_bp.post('/appointments/<int:appointment_id>/requests/<int:request_id>/withdraw')
 @role_required('RECEPTIONIST')
+@permission_required("REC_APPOINTMENT_MANAGE")
 def withdraw_proposal(appointment_id, request_id):
     if not all(0 < v <= 9223372036854775807 for v in (appointment_id, request_id)):
         abort(404)

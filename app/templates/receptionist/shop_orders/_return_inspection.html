@@ -1,0 +1,36 @@
+<section class="rs-return-panel rs-return-v2">
+{% set done = return_rows|rejectattr('inspected_at')|list|length == 0 %}
+<header><div><h2>Xử lý hàng hoàn</h2><small>{{ order.deliveryFailure or 'Kiểm tra hàng trả về' }} · {{ order.trackingCode or 'Vận chuyển thủ công' }}</small></div><span class="rs-status {{ 'vm-state-completed' if done else 'vm-state-pending' }}">{{ 'Đã xử lý' if done else 'Chờ kiểm tra' }}</span></header>
+{% if done %}<div class="rs-paid-banner">✓ Đã lưu kết quả kiểm tra và giao dịch kho tương ứng.</div><div class="rs-return-grid rs-return-totals"><div>Nhập lại kho<strong>{{ return_rows|sum(attribute='good') }}</strong></div><div>Không đủ điều kiện bán<strong>{{ return_rows|sum(attribute='damaged') }}</strong></div><div>Thiếu / mất<strong>{{ return_rows|sum(attribute='missing') }}</strong></div></div>{% else %}<p>Chỉ nhập lại hàng thực nhận, nguyên vẹn, còn hạn và đủ điều kiện bán.</p>{% endif %}
+{% if order.paymentMethod=='COD' and not order.paidAt %}<small>Không thu COD cho đơn giao thất bại.</small>{% endif %}
+<form method="post" action="{{ url_for('receptionist.shop_order_workflow',order_id=order.orderID) }}"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+{% if done %}<details class="rs-fold"><summary>Kết quả kiểm tra từng lô</summary>{% endif %}
+{% for r in return_rows %}<article class="rs-return-item" data-return-note-item><strong>{{ r.name }}</strong><p>Lô {{ r.lotNumber }} · Đã xuất {{ r.quantity }} · Hạn dùng {{ r.expiryDate or 'Không có' }}</p>
+<div class="rs-return-grid">{% for key,label in [('good','Nhập lại kho'),('damaged','Không đủ điều kiện bán'),('missing','Thiếu / mất hàng')] %}<label>{{ label }}{% if r.inspected_at %}<strong>{{ r[key] }}</strong>{% else %}<input type="number" name="{{ key }}_{{ r.reservationID }}" min="0" max="{{ 0 if key=='good' and (not r.eligible or (order.ghnOrderCode and order.ghnStatus!='returned')) else r.quantity }}" value="0" required>{% endif %}</label>{% endfor %}</div>
+{% if r.inspected_at %}<p>{{ r.note }} · {{ r.inspected_at.strftime('%d/%m/%Y %H:%M') }}</p>{% else %}<small>Phân loại đủ {{ r.quantity }} sản phẩm.</small><label>Ghi chú kiểm tra<textarea name="note_{{ r.reservationID }}" required maxlength="500" rows="2" placeholder="Tình trạng hàng thực nhận..." data-return-note></textarea></label>{% endif %}</article>{% endfor %}
+{% if done %}</details>{% else %}<label class="rs-return-check"><input type="checkbox" name="verified" value="yes" required> Đã kiểm tra hàng thực nhận hoặc xác minh hàng thiếu/mất với đơn vị vận chuyển.</label><button class="rs-primary" name="action" value="inspect_return">Xác nhận xử lý hàng hoàn</button>{% endif %}</form></section>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-return-note-item]').forEach(function (item) {
+    const note = item.querySelector('[data-return-note]');
+    if (!note) return;
+    const fields = ['good', 'damaged', 'missing'].map(function (key) {
+      return item.querySelector('input[name^="' + key + '_"]');
+    });
+    const labels = ['sản phẩm đủ điều kiện nhập lại kho', 'sản phẩm không đủ điều kiện bán', 'sản phẩm bị thiếu/mất'];
+    let generated = '';
+    function update() {
+      const next = fields.map(function (field, i) {
+        const n = field ? field.valueAsNumber : 0;
+        return Number.isInteger(n) && n > 0 ? n + ' ' + labels[i] : '';
+      }).filter(Boolean).join('; ');
+      const text = next ? next + '.' : '';
+      if (!note.value.trim() || note.value === generated) note.value = text;
+      generated = text;
+    }
+    fields.forEach(function (field) { if (field) field.addEventListener('input', update); });
+    update();
+  });
+})();
+</script>

@@ -93,7 +93,7 @@ def check_in(appointment_id, version, actor, choice, present, consent):
     now = database_now()
     if now.astimezone(LOCAL_TZ).date()!=a.scheduledDate or now > start:
         raise RequestError('Khung giờ đã bắt đầu. Vui lòng chọn lại.')
-    staff = ClinicStaff.query.filter_by(userID=actor.userID,status='ACTIVE',staffType='RECEPTIONIST').first()
+    staff = ClinicStaff.query.filter_by(userID=actor.userID,status='ACTIVE').filter(ClinicStaff.has_job_role("RECEPTIONIST")).first()
     if not staff:
         raise RequestError('Nhân viên không còn hoạt động.')
     if a.status=='PENDING' or selected['changed']:

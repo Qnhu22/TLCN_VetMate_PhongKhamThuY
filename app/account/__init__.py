@@ -8,3 +8,5 @@ account_bp = Blueprint(
 )
 
 from app.account import routes
+
+from app.account import invoices

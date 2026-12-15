@@ -1,0 +1,583 @@
+{% extends 'layouts/receptionist.html' %}
+{% block title %}Xử lý trả hàng | VetMate{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/refund-ui.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reception-shop.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/return-request.css') }}">
+<style>
+.vm-review-causes{border:0;padding:0;margin:0;min-width:0;display:grid;gap:8px}
+.vm-review-causes legend{font-size:14px;font-weight:600;margin-bottom:8px}
+.vm-return-request .vm-rr-panel .vm-review-choice{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:10px;padding:12px;border:1px solid var(--public-border);border-radius:10px;cursor:pointer}
+.vm-return-request .vm-rr-panel .vm-review-choice input[type=radio]{width:16px;height:16px;padding:0;margin:3px 0 0;accent-color:var(--public-primary-hover)}
+.vm-review-choice:has(input:checked){border-color:var(--public-primary-hover)!important;background:var(--public-bg)}
+.vm-review-choice small{display:block;font-weight:400;margin-top:3px;overflow-wrap:anywhere}
+</style>
+{% endblock %}
+{% block content %}
+<div class="rs-shop vm-return-request">
+    <a href="{{ url_for('receptionist.shop_order_detail', order_id=order.orderID) }}">← Chi tiết đơn hàng</a>
+    <header class="vm-rr-heading">
+        <span class="vm-rr-kicker">QUẢN LÝ TRẢ HÀNG</span>
+        <h1>Xử lý yêu cầu trả hàng</h1>
+        <p>Đơn #{{ order.orderID }} ({{ order.orderCode }}) · Đã thanh toán: {{ money(order.paidAmount or 0) }}</p>
+    </header>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p role="alert" class="vm-rr-notice vm-rr-flash">{{ message }}</p>
+    {% endfor %}
+
+    {% if ret %}
+        {% set staff_view = true %}
+        {% include 'shop/_return_request_summary.html' %}
+
+        {% set approved_items = selected | selectattr('approvedQuantity', 'defined') | rejectattr('approvedQuantity', 'none') | selectattr('approvedQuantity', 'gt', 0) | list %}
+        {% set items_by_pid = {} %}
+        {% for it in items %}{% set _ = items_by_pid.update({it.productID: it}) %}{% endfor %}
+
+        {% if ret.status == 'PENDING' %}
+        <form method="post" class="vm-rr-panel" data-review-form data-ship="{{ 1 if ret.method == 'SHIP' else 0 }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <h2>Kết quả xét duyệt</h2>
+            <fieldset class="vm-review-causes">
+                <legend>Căn cứ xét duyệt</legend>
+                {% for key, title, desc in [('CLINIC','Vấn đề từ phòng khám hoặc sản phẩm','Giao sai, giao thiếu, sản phẩm lỗi, hết hạn hoặc không đúng mô tả.'),('OWNER','Nhu cầu cá nhân của khách hàng','Khách không còn nhu cầu và yêu cầu đáp ứng chính sách trả hàng.'),('INELIGIBLE','Yêu cầu không đáp ứng chính sách trả hàng','Không đủ căn cứ để chấp nhận yêu cầu.')] %}
+                <label class="vm-review-choice"><input type="radio" name="cause" value="{{ key }}" required><span>{{ title }}<small>{{ desc }}</small></span></label>
+                {% endfor %}
+            </fieldset>
+            {% for i in selected %}
+            <label class="vm-rr-line">{{ i.productName }} · tối đa {{ i.quantity }}
+                <input type="number" name="approved_{{ i.productID }}" min="0" max="{{ i.quantity }}" value="{{ i.quantity }}" data-price="{{ i.unitPrice }}" data-paid-line="{{ i.paidLine }}" data-purchased="{{ i.purchasedQty }}" required>
+            </label>
+            {% endfor %}
+            {% if ret.method == 'SHIP' %}
+            <label>Hình thức trả hàng sau xét duyệt
+                <select name="review_method"><option value="SHIP">Shipper đến lấy</option><option value="CLINIC">Tự mang đến phòng khám</option></select>
+            </label>
+            <div data-review-clinic hidden>
+                <p>Địa chỉ phòng khám: {{ clinic_return_address or 'Liên hệ phòng khám để xác nhận địa chỉ' }}. Hạn trả: 3 ngày kể từ khi duyệt. Giữ hoàn chuyển khoản.</p>
+                <label class="rs-check-row"><input type="checkbox" name="switch_consent" value="yes"> Đã thống nhất thay đổi hình thức với chủ nuôi</label>
+            </div>
+            <label data-review-ship>Phí vận chuyển dự kiến (đ)
+                <input name="fee" readonly value="" placeholder="Chưa tra cứu phí">
+                <button type="button" class="rs-link" data-return-fee-url="{{ url_for('receptionist.return_fee',oid=order.orderID) }}">Tra cứu phí GHN</button><small data-return-fee-message role="status"></small>
+            </label>
+            <label data-consent class="rs-check-row" hidden>
+                <input type="checkbox" name="consent" value="yes"> Đã thống nhất mức phí với khách hàng
+            </label>
+            <label data-zero-consent class="rs-check-row" hidden><input type="checkbox" name="zero_consent" value="yes"> Khách đồng ý tiền hoàn dự kiến bằng 0 đ</label>
+            <p data-review-warning role="status" hidden></p>
+            {% endif %}
+            <label><span data-review-response-label>Phản hồi cho chủ nuôi</span>
+                <textarea name="response" maxlength="1000" required></textarea>
+            </label>
+            <div class="vm-rr-total">
+                <div><span>Tiền hàng được duyệt</span><strong data-gross></strong></div>
+                {% if ret.method == 'SHIP' %}
+                <div><span>Phí vận chuyển phòng khám chịu</span><strong data-clinic-fee>0 đ</strong></div>
+                <div><span>Phí vận chuyển khấu trừ</span><strong data-deduct></strong></div>
+                {% endif %}
+                <div><b>Tiền hoàn dự kiến</b><strong data-estimate></strong></div>
+                <small>Tiền hoàn chính thức được xác định sau khi kiểm tra hàng thực tế.</small>
+            </div>
+            <div class="vm-rr-actions">
+                <button class="rs-primary" name="action" value="approve">Chấp nhận yêu cầu</button>
+                <button class="rs-link vm-rr-reject" name="action" value="reject">Từ chối</button>
+            </div>
+        </form>
+        {% endif %}
+
+        {% if ret.status == 'APPROVED' and ret.method == 'SHIP' %}
+<section class="vm-rr-panel"><h2>Vận chuyển hàng trả</h2><p>Chế độ kiểm thử nội bộ, không gọi shipper thật.</p>
+{% if ret.returnTrackingCode %}<p>Mã vận đơn: <strong>{{ ret.returnTrackingCode }}</strong></p>{% endif %}
+{% set st = ret.returnShippingStatus %}
+<p>Số lần lấy hàng thất bại: {{ ret.returnPickupFailures }}/2</p>
+<form method="post" action="{{ url_for('receptionist.return_shipping',oid=order.orderID) }}"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+{% if st == 'WAIT_PICKUP' %}<label>Lý do nếu lấy hàng thất bại<input name="reason" maxlength="500" class="form-control"></label>{% endif %}
+{% if st == 'PICKUP_FAILED' or (st == 'CANCELLED' and ret.returnPickupFailures >= 2) %}<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="consent" value="yes"> Đã thống nhất phương án với khách hàng</label>{% endif %}
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px">
+{% if st in (none,'CANCELLED') and ret.returnPickupFailures < 2 %}<button class="rs-primary" name="action" value="CREATE_GHN">Tạo vận đơn GHN Sandbox</button><button class="rs-primary" name="action" value="CREATE">Tạo vận đơn kiểm thử</button>
+{% elif st == 'WAIT_PICKUP' %}<button class="rs-primary" name="action" value="PICKUP">Xác nhận đã lấy hàng (mô phỏng)</button><button class="rs-link" name="action" value="FAIL">Lấy hàng thất bại (mô phỏng)</button>
+{% elif st == 'PICKUP_FAILED' and ret.returnPickupFailures == 1 %}<button class="rs-primary" name="action" value="RETRY">Hẹn lấy lại (mô phỏng)</button>
+{% elif st == 'IN_TRANSIT' %}<button class="rs-primary" name="action" value="DELIVER">Xác nhận giao về phòng khám (mô phỏng)</button>{% endif %}
+{% if st in ('WAIT_PICKUP','PICKUP_FAILED') %}<button class="rs-link" name="action" value="CANCEL">Hủy vận đơn</button>{% endif %}
+{% if st in ('PICKUP_FAILED','CANCELLED') and ret.returnPickupFailures >= 2 %}<button class="rs-primary" name="action" value="SWITCH">Chuyển sang tự mang đến</button>{% endif %}
+</div></form>{% if st == 'DELIVERED' %}<p>Đã giao về phòng khám. Tiếp nhận hàng bên dưới.</p>{% endif %}</section>
+{% endif %}
+{% if ret.status == 'APPROVED' and (ret.method == 'CLINIC' or ret.returnShippingStatus == 'DELIVERED') %}
+        <section class="vm-rr-panel rs-workflow">
+            <h2>Tiếp nhận hàng trả tại phòng khám</h2>
+            <dl class="vm-rr-facts">
+                <div><dt>Hình thức trả hàng</dt><dd>{{ "Tự mang đến phòng khám" if ret.method == "CLINIC" else "Shipper giao về phòng khám" }}</dd></div>
+                <div><dt>Phương thức hoàn tiền đã đăng ký</dt><dd>{{ 'Tiền mặt' if ret.refundMethod == 'CASH' else 'Chuyển khoản' }}</dd></div>
+                <div><dt>Hạn mang hàng đến</dt><dd>{{ ret.returnDeadline.strftime('%H:%M · %d/%m/%Y') if ret.returnDeadline else '—' }}</dd></div>
+                <div><dt>Tiền hoàn dự kiến</dt><dd>{{ money(ret.estimatedRefund or 0) }}</dd></div>
+            </dl>
+
+            <form method="post" action="{{ url_for('receptionist.return_receive', oid=order.orderID) }}" class="rs-pay-form" id="rsReturnReceiveForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <div class="vm-rr-subsection">
+                    <h3>Nhập số lượng thực nhận theo từng sản phẩm</h3>
+                    <small>Chưa cộng kho hoặc hoàn tiền ở bước tiếp nhận. Nếu khách mang bổ sung trước hạn thì chưa xác nhận tiếp nhận chính thức.</small>
+                </div>
+                {% for i in approved_items %}
+                {% set full_item = items_by_pid.get(i.productID) %}
+                <div class="vm-rr-receive-row" data-receive-item data-approved="{{ i.approvedQuantity }}">
+                    <div class="vm-rr-item-id">
+                        {% if full_item and full_item.image_product %}
+                        <img class="vm-rr-thumb" src="{{ shop_image(full_item.image_product) }}" alt="" loading="lazy">
+                        {% else %}
+                        <span class="vm-rr-thumb vm-rr-thumb-empty" aria-hidden="true">📦</span>
+                        {% endif %}
+                        <div>
+                            <strong>{{ i.productName }} {{ i.variantLabel or '' }}</strong>
+                            <small>Yêu cầu: {{ i.quantity }} · Được duyệt: <strong>{{ i.approvedQuantity }}</strong></small>
+                        </div>
+                    </div>
+                    <div class="vm-rr-receive-inputs">
+                        <label>
+                            <span>Thực nhận</span>
+                            <input type="number" name="received_{{ i.productID }}" min="0" max="{{ i.approvedQuantity }}" value="{{ i.approvedQuantity }}" data-received-input required>
+                        </label>
+                        <div class="vm-rr-readonly-stat">
+                            <span>Chưa nhận</span>
+                            <strong data-unreceived-display>0</strong>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <p role="alert" class="rs-sepay-feedback" data-kind="warning" id="rsReceiveWarning" hidden>
+                    Tổng số lượng thực nhận đang bằng 0. Không thể tiếp nhận thông thường; hãy dùng mục Xác minh phòng khám giao thiếu bên dưới nếu khách chưa từng nhận được hàng.
+                </p>
+
+                <label class="rs-check-row">
+                    <input type="checkbox" name="received_confirm" value="yes" required>
+                    <span>Xác nhận đã nhận đúng số lượng hàng thực tế từ chủ nuôi</span>
+                </label>
+                <div class="vm-rr-actions">
+                    <button class="rs-primary" id="rsReceiveSubmitBtn">Xác nhận đã nhận hàng</button>
+                </div>
+            </form>
+
+            {% if ret.method == "CLINIC" %}<details class="vm-rr-switch-box">
+                <summary>Xác minh phòng khám giao thiếu ban đầu (khách không có hàng mang đến)</summary>
+                <form method="post" action="{{ url_for('receptionist.return_verify_shortage', oid=order.orderID) }}" class="rs-pay-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                    <small>Dành cho trường hợp hệ thống đã trừ kho nhưng phòng khám giao thiếu hàng ban đầu nên khách không có hàng để mang đến trả.</small>
+                    {% for i in approved_items %}
+                    {% set p_lots = consumed_lots | selectattr('productID', 'equalto', i.productID) | list %}
+                    <div class="vm-rr-inspect-card">
+                        <strong>{{ i.productName }} (tối đa {{ i.approvedQuantity }})</strong>
+                        <div class="vm-rr-item-extra">
+                            <label>Số lượng xác nhận giao thiếu
+                                <input type="number" name="shortage_{{ i.productID }}" min="0" max="{{ i.approvedQuantity }}" value="0" required>
+                            </label>
+                            <label>Xử lý đối soát kho
+                                <select name="shortage_mode_{{ i.productID }}">
+                                    <option value="APPLY">Khôi phục tồn kho lô gốc đã xuất</option>
+                                    <option value="PENDING_REVIEW" selected>Chưa xác minh được lô kho (giữ trạng thái cần đối soát)</option>
+                                </select>
+                            </label>
+                        </div>
+                        {% if (p_lots | length) > 1 %}
+                        <div class="vm-rr-lot-box">
+                            <small>Phân bổ lô gốc bị trừ nhầm:</small>
+                            {% for l in p_lots %}
+                            <div class="vm-rr-lot-row">
+                                <span>Lô <strong>{{ l.lotNumber }}</strong> · Còn điều chỉnh được: {{ l.remaining_adjustable }}</span>
+                                <input type="number" name="shortage_lot_{{ i.productID }}_{{ l.batchID }}" min="0" max="{{ l.remaining_adjustable }}" value="0">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% elif p_lots %}
+                        <small>Lô gốc đã xuất: <strong>{{ p_lots[0].lotNumber }}</strong> (Còn điều chỉnh được: {{ p_lots[0].remaining_adjustable }})</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <label>Ghi chú / bằng chứng xác minh *
+                        <textarea name="shortage_note" required minlength="3" maxlength="500" rows="2" placeholder="Ghi rõ kết quả đối chiếu kho / camera / phiếu xuất..."></textarea>
+                    </label>
+                    <label class="rs-check-row">
+                        <input type="checkbox" name="remaining_physical" value="yes">
+                        <span>Chủ nuôi vẫn mang phần hàng còn lại đến phòng khám (giữ trạng thái chờ tiếp nhận phần còn lại)</span>
+                    </label>
+                    <label class="rs-check-row">
+                        <input type="checkbox" name="shortage_confirm" value="yes" required>
+                        <span>Xác nhận kết quả kiểm tra giao thiếu là chính xác</span>
+                    </label>
+                    <div class="vm-rr-actions">
+                        <button class="rs-primary">Xác nhận giao thiếu &amp; tính hoàn tiền</button>
+                    </div>
+                </form>
+            </details>{% endif %}
+        </section>
+        {% endif %}
+
+        {% if ret.status == 'RECEIVED' %}
+        <form method="post"
+              action="{{ url_for('receptionist.return_inspect', oid=order.orderID) }}"
+              class="vm-rr-panel rs-workflow"
+              id="rsReturnInspectForm"
+              data-estimated="{{ ret.estimatedRefund or 0 }}"
+              data-paid="{{ order.paidAmount or 0 }}" data-deduction="{{ ret.shippingFee if ret.method == 'SHIP' and ret.feePayer == 'OWNER' else 0 }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <h2>Kiểm tra hàng thực tế &amp; đối soát tồn kho</h2>
+            <p class="rs-muted">Chọn nguyên nhân kiểm tra để hệ thống gợi ý phân loại. Bạn có thể điều chỉnh lại theo thực tế.</p>
+
+            <label>Nguyên nhân thực tế{{ " chung" if approved_items|length > 1 else "" }} *
+                <select name="actual_cause" id="rsActualCause" required>
+                    <option value="">Chọn nguyên nhân thực tế</option>
+                    {% for k, v in actual_causes.items() if k != 'CLINIC_SHORTAGE' %}
+                    <option value="{{ k }}">{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <script type="application/json" id="rsAllBatchesJson">{{ all_batches | tojson }}</script>
+            <script type="application/json" id="rsPriorAdjJson">{{ prior_adjustments | tojson }}</script>
+
+            {% for i in approved_items %}
+            {% set pid = i.productID %}
+            {% set full_item = items_by_pid.get(pid) %}
+            {% set p_lots = consumed_lots | selectattr('productID', 'equalto', pid) | list %}
+            {% set max_rec = [0, i.approvedQuantity - (i.clinicShortageQty or 0)] | max %}
+            {% set init_rec = i.receivedQuantity if i.receivedQuantity is not none else max_rec %}
+            {% set init_unrec = [0, i.approvedQuantity - init_rec - (i.clinicShortageQty or 0)] | max %}
+            <details class="vm-rr-inspect-card" open
+                     data-inspect-item
+                     data-pid="{{ pid }}"
+                     data-approved="{{ max_rec }}"
+                     data-received="{{ i.receivedQuantity if i.receivedQuantity is not none else '' }}"
+                     data-price="{{ i.unitPrice }}" data-paid-line="{{ i.paidLine }}" data-purchased="{{ i.purchasedQty }}"
+                     data-legacy="{{ 1 if i.receivedQuantity is none else 0 }}"
+                     data-lots='{{ p_lots | tojson }}'>
+                <summary class="vm-rr-inspect-head">
+                    <div class="vm-rr-item-id">
+                        {% if full_item and full_item.image_product %}
+                        <img class="vm-rr-thumb" src="{{ shop_image(full_item.image_product) }}" alt="" loading="lazy">
+                        {% else %}
+                        <span class="vm-rr-thumb vm-rr-thumb-empty" aria-hidden="true">📦</span>
+                        {% endif %}
+                        <div>
+                            <strong>{{ i.productName }} {{ i.variantLabel or '' }}</strong>
+                            <small>
+                                Duyệt: <strong>{{ i.approvedQuantity }}</strong> · Thực nhận: <strong data-rec-badge>{{ i.receivedQuantity if i.receivedQuantity is not none else 'Chưa nhập' }}</strong>
+                                · Đơn giá: {{ money(i.unitPrice) }}{% if i.lineDiscount %} · Sau voucher cả dòng: {{ money(i.paidLine) }}{% endif %}
+                                · <span data-eff-cause-label>Chưa chọn nguyên nhân</span>
+                            </small>
+                        </div>
+                    </div>
+                    <span class="vm-rr-inspect-check" data-item-sum-badge>Hợp lệ</span>
+                </summary>
+
+                <div class="vm-rr-inspect-body">
+                    {% if i.receivedQuantity is none %}
+                    <label>Số lượng thực nhận (bắt buộc xác nhận cho đơn tiếp nhận cũ) *
+                        <input type="number" name="received_{{ pid }}" min="0" max="{{ max_rec }}" value="" placeholder="Nhập SL thực nhận (0 - {{ max_rec }})" data-legacy-received required>
+                    </label>
+                    {% endif %}
+
+                    {% if (approved_items | length) > 1 %}
+                    <div class="vm-rr-item-extra">
+                        <label>Nguyên nhân của sản phẩm này
+                            <select name="item_cause_{{ pid }}" data-item-cause>
+                                <option value="">Theo nguyên nhân chung</option>
+                                {% for k, v in actual_causes.items() if k != 'CLINIC_SHORTAGE' %}
+                                <option value="{{ k }}">{{ v }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label>Ghi chú sản phẩm
+                            <input name="item_note_{{ pid }}" maxlength="300" placeholder="Ghi chú tình trạng thực tế">
+                        </label>
+                    </div>
+                    {% else %}
+                    <label>Ghi chú sản phẩm (tùy chọn)
+                        <input name="item_note_{{ pid }}" maxlength="300" placeholder="Ghi chú tình trạng thực tế">
+                    </label>
+                    {% endif %}
+
+                    <div class="vm-rr-unreceived-box" {% if init_unrec == 0 %}hidden{% endif %} data-unreceived-box>
+                        <div><span>Chưa nhận</span><strong data-unrec-total>{{ init_unrec }}</strong></div>
+                        <label>
+                            <span>Phòng khám giao thiếu</span>
+                            <input type="number" name="shortage_{{ pid }}" min="0" max="{{ init_unrec }}" value="0" data-shortage-input>
+                        </label>
+                        <div><span>Khách không mang</span><strong data-missing-display>{{ init_unrec }}</strong></div>
+                        <label>
+                            <span>Đối soát giao thiếu</span>
+                            <select name="shortage_mode_{{ pid }}">
+                                <option value="APPLY">Khôi phục tồn kho lô gốc</option>
+                                <option value="PENDING_REVIEW" selected>Cần đối soát thêm</option>
+                            </select>
+                        </label>
+                        <label style="grid-column:1/-1">
+                            <span>Bằng chứng / ghi chú giao thiếu (bắt buộc nếu giao thiếu &gt; 0)</span>
+                            <input name="shortage_note_{{ pid }}" maxlength="300" placeholder="Ví dụ: Đã đối chiếu camera/phiếu xuất kho...">
+                        </label>
+                        {% if (p_lots | length) > 1 %}
+                        <div class="vm-rr-lot-box" style="grid-column:1/-1">
+                            <small>Phân bổ lô gốc giao thiếu (nếu chọn khôi phục):</small>
+                            {% for l in p_lots if l.eligible and l.remaining_adjustable > 0 %}
+                            <div class="vm-rr-lot-row">
+                                <span>Lô <strong>{{ l.lotNumber }}</strong> · Còn ĐC: {{ l.remaining_adjustable }}</span>
+                                <input type="number" name="shortage_lot_{{ pid }}_{{ l.batchID }}" min="0" max="{{ l.remaining_adjustable }}" value="0">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Chế độ phân loại thông thường (không phải giao sai) -->
+                    <div data-normal-mode>
+                        <div class="vm-rr-bucket-grid">
+                            <label>
+                                <span>1. Nhập kho &amp; hoàn tiền</span>
+                                <input type="number" name="restock_{{ pid }}" min="0" max="{{ init_rec }}" value="0" data-bucket="restock" required>
+                            </label>
+                            <label>
+                                <span>2. Hoàn tiền, không nhập kho</span>
+                                <input type="number" name="refund_no_restock_{{ pid }}" min="0" max="{{ init_rec }}" value="0" data-bucket="refund_no_restock" required>
+                            </label>
+                            <label>
+                                <span>3. Không đủ ĐK (không hoàn)</span>
+                                <input type="number" name="ineligible_{{ pid }}" min="0" max="{{ init_rec }}" value="0" data-bucket="ineligible" required>
+                            </label>
+                            <div class="vm-rr-readonly-stat">
+                                <span>4. Thiếu / chưa mang</span>
+                                <strong data-missing-bucket>{{ init_unrec }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chế độ Giao sai sản phẩm (tách phần giao đúng & phần giao nhầm) -->
+                    <div data-wrong-mode hidden>
+                        <div class="vm-rr-item-extra">
+                            <label>Số lượng giao đúng sản phẩm
+                                <input type="number" name="correct_qty_{{ pid }}" min="0" max="{{ init_rec }}" value="0" data-correct-qty>
+                            </label>
+                            <label>Số lượng giao nhầm sản phẩm
+                                <input type="number" name="wrong_qty_{{ pid }}" min="0" max="{{ init_rec }}" value="{{ init_rec }}" data-wrong-qty>
+                            </label>
+                        </div>
+
+                        <div class="vm-rr-subbox" data-correct-part hidden>
+                            <h4>Phần A – Kiểm tra hàng giao đúng (<span data-correct-count>0</span> sản phẩm)</h4>
+                            <label>Nguyên nhân phần hàng giao đúng
+                                <select name="correct_cause_{{ pid }}" data-correct-cause>
+                                    {% for k, v in correct_part_causes.items() %}
+                                    <option value="{{ k }}" {% if k == 'OWNER_ELIGIBLE' %}selected{% endif %}>{{ v }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <div class="vm-rr-bucket-grid">
+                                <label><span>Nhập kho &amp; hoàn tiền</span><input type="number" min="0" max="{{ init_rec }}" value="0" data-correct-bucket="restock"></label>
+                                <label><span>Hoàn tiền, không nhập kho</span><input type="number" min="0" max="{{ init_rec }}" value="0" data-correct-bucket="refund_no_restock"></label>
+                                <label><span>Không đủ ĐK hoàn tiền</span><input type="number" min="0" max="{{ init_rec }}" value="0" data-correct-bucket="ineligible"></label>
+                                <div class="vm-rr-readonly-stat"><span>Tiền hoàn phần đúng</span><strong data-correct-money>0 đ</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="vm-rr-subbox" data-wrong-part>
+                            <div class="vm-rr-wrong-head">
+                                <h4>Phần B – Đối soát hàng giao nhầm (<span data-wrong-alloc>0</span>/<span data-wrong-target>{{ init_rec }}</span>)</h4>
+                                <button type="button" class="rs-link vm-rr-add-group" data-add-wrong-group>+ Thêm hàng giao nhầm</button>
+                            </div>
+                            <input type="hidden" name="wrong_groups_{{ pid }}" data-wrong-groups-json value="[]">
+                            <div class="vm-rr-wrong-groups" data-wrong-groups-list></div>
+                        </div>
+                    </div>
+
+                    {% if p_lots %}
+                    <div class="vm-rr-lot-box" data-normal-lots>
+                        <small>Lô đã xuất của đơn (tự phân bổ nếu chỉ 1 lô):</small>
+                        <div class="vm-rr-lot-list">
+                            {% for l in p_lots %}
+                            <div class="vm-rr-lot-row">
+                                <span>
+                                    Lô <strong>{{ l.lotNumber }}</strong>
+                                    · HSD: {{ l.expiryDate.strftime('%d/%m/%Y') if l.expiryDate else 'Không có' }}
+                                    · Còn trả được: {{ l.remaining_returnable }}
+                                    {% if not l.eligible %}<strong class="vm-rr-warn"> (Không đủ ĐK bán lại)</strong>{% endif %}
+                                </span>
+                                {% if (p_lots | length) > 1 and l.eligible and l.remaining_returnable > 0 %}
+                                <input type="number" name="lot_restock_{{ pid }}_{{ l.batchID }}" min="0" max="{{ l.remaining_returnable }}" placeholder="SL lô" aria-label="Số lượng nhập lại lô {{ l.lotNumber }}">
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </details>
+            {% endfor %}
+
+            <div id="rsDispositionWrap" hidden>
+                <label>Phương án xử lý hàng không đủ điều kiện trả *
+                    <select name="ineligible_disposition" id="rsDispositionSelect">
+                        <option value="">Chọn phương án xử lý</option>
+                        {% for k, v in dispositions.items() %}
+                        <option value="{{ k }}">{{ v }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+
+            <div class="vm-rr-notice" id="rsAutoNotePreview">Ghi chú tự động sẽ được sinh từ số lượng kiểm tra.</div>
+
+            <label>Ghi chú bổ sung (tùy chọn, bắt buộc nếu chọn Nguyên nhân khác)
+                <textarea name="extra_note" id="rsExtraNote" maxlength="500" rows="2" placeholder="Nhập thêm chi tiết nếu có tình huống đặc biệt..."></textarea>
+            </label>
+
+            <div class="vm-rr-total">
+                <div><span>Tiền hoàn dự kiến ban đầu</span><strong>{{ money(ret.estimatedRefund or 0) }}</strong></div>
+                <div><span>Giá trị hàng đủ điều kiện hoàn</span><strong id="rsCalcEligible">0 đ</strong></div>
+                <div><span>Giá trị hàng không được hoàn</span><strong id="rsCalcIneligible">0 đ</strong></div>
+                {% if order.deliveryMethod == 'DELIVERY' %}<div><span>Phí giao hàng ban đầu đã trả</span><strong>{{ money(net_shipping(order)) }}</strong></div>{% endif %}
+                {% if ret.method == 'SHIP' %}<div><span>Phí trả hàng đã duyệt</span><strong>{{ money(ret.shippingFee or 0) }}</strong></div>{% endif %}
+                <div><b>Tiền hoàn chính thức</b><strong>Chốt sau khi lưu</strong></div>
+                <small>Phí giao ban đầu chỉ hoàn khi toàn bộ đơn đủ điều kiện hoàn do lỗi phòng khám. Phí trả hàng chỉ khấu trừ khi lỗi thuộc khách và đã đồng ý mức phí.</small>
+                <small>Hệ thống backend sẽ tính lại và khóa số tiền hoàn chính thức sau khi lưu.</small>
+            </div>
+
+            <p role="alert" class="rs-sepay-feedback" data-kind="error" id="rsInspectError" hidden></p>
+
+            <label class="rs-check-row">
+                <input type="checkbox" name="inspect_confirm" id="rsInspectConfirm" value="yes" required>
+                <span>Xác nhận kết quả kiểm tra hàng thực tế và đối soát tồn kho là chính xác</span>
+            </label>
+
+            <div class="vm-rr-actions">
+                <button class="rs-primary" id="rsInspectSubmitBtn">Lưu kết quả kiểm tra</button>
+            </div>
+        </form>
+        {% endif %}
+
+        {% include 'receptionist/shop_orders/_return_refund.html' %}
+
+        {% if reconciliations %}
+        <section class="vm-rr-panel">
+            <h2>Kết quả đối soát &amp; điều chỉnh tồn kho</h2>
+            {% for rec in reconciliations %}
+            <div class="vm-rr-inspect-card">
+                <div>
+                    <strong>{{ rec.orderedProductName }}{% if rec.actualProductName and rec.actualProductID != rec.orderedProductID %} → Thực giao: {{ rec.actualProductName }}{% endif %}</strong>
+                    <small>
+                        Loại: {{ rec.adjustmentType }} · Trạng thái: <strong>{{ 'Đã điều chỉnh' if rec.reconciliationState == 'APPLIED' else 'Cần đối soát bổ sung' }}</strong>
+                        · SL: {{ rec.quantity }} (Đạt: {{ rec.goodQty }}, Hỏng: {{ rec.damagedQty }}, Hoàn: {{ rec.refundQty }})
+                    </small>
+                    <small>
+                        {% if rec.originalLotNumber %}Lô gốc: {{ rec.originalLotNumber }} (+{{ rec.restoreAppliedQty }}){% endif %}
+                        {% if rec.actualLotNumber %} · Lô thực giao: {{ rec.actualLotNumber }} (-{{ rec.deductAppliedQty }}{% if rec.restockAppliedQty %}, +{{ rec.restockAppliedQty }}{% endif %}){% endif %}
+                    </small>
+                    {% if rec.note %}<small>{{ rec.note }}</small>{% endif %}
+                    {% if rec.resolvedAt %}<small>Hoàn tất lúc {{ rec.resolvedAt.strftime('%H:%M · %d/%m/%Y') }}{% if rec.resolvedByName %} bởi {{ rec.resolvedByName }}{% endif %}{% if rec.resolutionNote %}: {{ rec.resolutionNote }}{% endif %}</small>{% endif %}
+                </div>
+
+                {% if rec.reconciliationState == 'PENDING_REVIEW' %}
+                <details class="vm-rr-switch-box" open>
+                    <summary>Hoàn tất đối soát bổ sung (không thay đổi số tiền đã hoàn)</summary>
+                    <form method="post" action="{{ url_for('receptionist.return_reconcile_resolve', oid=order.orderID, rid=rec.reconciliationID) }}" class="rs-pay-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                        <div class="vm-rr-item-extra">
+                            <label>Lô gốc bị trừ nhầm *
+                                <select name="orig_batch_id" required>
+                                    <option value="">Chọn lô gốc</option>
+                                    {% for l in consumed_lots if l.productID == rec.orderedProductID and l.eligible and l.remaining_adjustable > 0 %}
+                                    <option value="{{ l.batchID }}" {% if rec.originalBatchID == l.batchID %}selected{% endif %}>{{ l.lotNumber }} (Xuất: {{ l.quantity }}, Còn ĐC: {{ l.remaining_adjustable }})</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            {% if rec.adjustmentType in ('WRONG_PRODUCT', 'WRONG_LOT') %}
+                            <label>Lô thực giao *
+                                <select name="actual_batch_id" required>
+                                    <option value="">Chọn lô thực giao</option>
+                                    {% for b in all_batches %}
+                                    <option value="{{ b.batchID }}" {% if rec.actualBatchID == b.batchID %}selected{% endif %}>{{ b.productName }} · {{ b.lotNumber }} (Tồn: {{ b.book_stock }})</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            {% endif %}
+                        </div>
+                        <div class="vm-rr-item-extra">
+                            <label>SL lô gốc đã điều chỉnh trước đó
+                                <input type="number" name="prior_adj_qty" min="0" max="{{ rec.quantity }}" value="0">
+                            </label>
+                            {% if rec.adjustmentType in ('WRONG_PRODUCT', 'WRONG_LOT') %}
+                            <label>SL lô thực giao đã trừ trước đó
+                                <input type="number" name="prior_deduct_qty" min="0" max="{{ rec.quantity }}" value="0">
+                            </label>
+                            {% endif %}
+                        </div>
+                        <label>Giao dịch cộng lô gốc (nếu có)
+                            <select name="prior_tx_id">
+                                <option value="">Không có giao dịch điều chỉnh trước</option>
+                                {% for adj in prior_adjustments if adj.quantityChange > 0 %}
+                                <option value="{{ adj.transactionID }}">#{{ adj.transactionID }} · {{ adj.productName }} ({{ adj.lotNumber }}) · {{ '+' if adj.quantityChange > 0 else '' }}{{ adj.quantityChange }} · {{ adj.reason }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        {% if rec.adjustmentType in ('WRONG_PRODUCT', 'WRONG_LOT') %}
+                        <label>Giao dịch giảm lô thực giao (nếu có)
+                            <select name="prior_actual_tx_id">
+                                <option value="">Không có giao dịch điều chỉnh trước</option>
+                                {% for adj in prior_adjustments if adj.quantityChange < 0 %}
+                                <option value="{{ adj.transactionID }}">#{{ adj.transactionID }} · {{ adj.productName }} ({{ adj.lotNumber }}) · {{ '+' if adj.quantityChange > 0 else '' }}{{ adj.quantityChange }} · {{ adj.reason }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        {% endif %}
+                        <label>Ghi chú xác minh đối soát *
+                            <textarea name="resolution_note" required minlength="3" maxlength="500" rows="2" placeholder="Ghi rõ kết quả đối soát kho..."></textarea>
+                        </label>
+                        <div class="vm-rr-actions">
+                            <button class="rs-primary">Xác nhận hoàn tất đối soát</button>
+                        </div>
+                    </form>
+                </details>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if lot_inspections %}
+        <section class="vm-rr-panel">
+            <h2>Chi tiết nhập kho theo lô (hàng giao đúng)</h2>
+            {% for li in lot_inspections %}
+            <div class="vm-rr-product">
+                <div>
+                    <strong>{{ li.productName }}</strong>
+                    <small>
+                        {% if li.lotNumber %}Lô {{ li.lotNumber }} · {% endif %}
+                        Nhập kho: {{ li.restockQty }} · Hoàn không nhập kho: {{ li.refundNoRestockQty }} · Không đạt: {{ li.ineligibleQty }} · Thiếu: {{ li.missingQty }}
+                    </small>
+                    {% if li.note %}<small>{{ li.note }}</small>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if return_events %}
+        <section class="vm-rr-panel">
+            <h2>Lịch sử xử lý yêu cầu trả hàng</h2>
+            <ol class="rs-journey-timeline">
+                {% for ev in return_events %}
+                <li>
+                    <strong>{{ status_labels.get(ev.status, ev.status) }}</strong>
+                    <small>{{ ev.createdAt.strftime('%H:%M · %d/%m/%Y') }}{% if ev.actor_name %} · {{ ev.actor_name }}{% endif %}</small>
+                    {% if ev.note %}<p style="margin:4px 0 0">{{ ev.note }}</p>{% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% endif %}
+    {% else %}
+        <p>Chưa có yêu cầu trả hàng.</p>
+    {% endif %}
+</div>
+<script defer src="{{ url_for('static', filename='js/refund-ui.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/return-request.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/return-processing.js') }}"></script>
+{% endblock %}

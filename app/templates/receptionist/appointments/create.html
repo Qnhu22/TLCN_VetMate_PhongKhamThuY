@@ -30,6 +30,14 @@
       </div>
     </div>
 
+    <div class="vm-booking-field">
+      <label for="intake-mode">Hình thức tiếp nhận *</label>
+      <select id="intake-mode" name="intakeMode" form="booking-form" required>
+        <option value="SCHEDULED" {% if selected_mode != 'WALK_IN' %}selected{% endif %}>Đặt lịch trước</option>
+        <option value="WALK_IN" {% if selected_mode == 'WALK_IN' %}selected{% endif %}>Khách đến khám trực tiếp (Walk-in)</option>
+      </select>
+      <small id="intake-help" aria-live="polite"></small>
+    </div>
     <div class="vm-booking-grid">
       <div class="vm-booking-field">
         <label for="service">
@@ -137,6 +145,9 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  const mode = document.getElementById("intake-mode");
+  const source = document.getElementById("source");
+  const intakeHelp = document.getElementById("intake-help");
   const service = document.getElementById("service");
   const day = document.getElementById("day");
   const vet = document.getElementById("vet");
@@ -196,6 +207,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const parsed = new Date(`${value}T12:00:00Z`);
     if (Number.isNaN(parsed.getTime())) return false;
 
+    if (mode.value === "WALK_IN" && value !== todayVietnam()) return false;
     return parsed.toISOString().slice(0, 10) === value
       && value >= todayVietnam() && value <= maxVietnam();
   }
@@ -336,8 +348,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  day.min = todayVietnam();
-  day.max = maxVietnam();
+  function applyMode() {
+    const walk = mode.value === "WALK_IN";
+    day.min = todayVietnam();
+    day.max = walk ? todayVietnam() : maxVietnam();
+    day.readOnly = walk;
+    source.querySelector('option[value="PHONE"]').disabled = walk;
+    if (walk) { day.value = todayVietnam(); source.value = "RECEPTION"; }
+    intakeHelp.textContent = walk ? "Khách đã có mặt. Chọn giờ còn trống hôm nay; sau khi lưu, xác nhận tiếp nhận. Nếu hết giờ, chuyển sang đặt lịch trước." : "Đặt lịch tại quầy hoặc qua điện thoại.";
+    submit.textContent = walk ? "Tạo lịch khám trực tiếp" : "Xác nhận tạo lịch hẹn";
+  }
+  applyMode();
+  mode.addEventListener("change", () => { applyMode(); loadAvailability(); });
 
   service.addEventListener("change", () => {
     loadAvailability();

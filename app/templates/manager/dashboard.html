@@ -15,6 +15,7 @@
     </article>
 {% endfor %}
 </section>
+{% if stock_overview is not none %}{% include 'manager/_stock_alerts.html' %}{% endif %}
 {% if overview %}
 <section class="manager-panel manager-spaced"><div class="manager-section-heading"><div><h2>Tổng quan theo khoảng thời gian</h2><p>Chỉ số hôm nay phía trên không thay đổi theo bộ lọc này.</p></div><a class="manager-button manager-button-secondary" href="{{ url_for('manager.reports') }}">Tất cả báo cáo →</a></div><form method="get" class="manager-filter">{% set kind='dashboard' %}{% include 'manager/_report_period.html' %}<button class="manager-button manager-button-primary">Xem tổng quan</button></form></section>
 <div class="manager-report-grid manager-spaced">{% for item in overview %}<section class="manager-panel"><h2>{{ item.title }}</h2>{% if item.available %}<dl class="manager-definition">{% for label,value in item.summary[:3] %}<dt>{{ label }}</dt><dd><strong>{{ value|report_value }}</strong></dd>{% endfor %}</dl>{% else %}<p role="status">{{ item.error }}</p>{% endif %}<a class="manager-button manager-button-secondary" href="{{ url_for('manager.report_detail',kind=item.kind,**{'from':filters.first.isoformat(),'to':filters.last.isoformat()}) }}">Xem chi tiết →</a></section>{% endfor %}</div>

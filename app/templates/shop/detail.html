@@ -1,0 +1,351 @@
+
+{% extends 'layouts/public.html' %}
+
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">
+{% endblock %}
+
+{% block content %}
+
+{% set p = item.product %}
+{% set m = item.medicine %}
+
+<section class="page-container shop-page">
+
+    <!-- Quay lại cửa hàng -->
+    <a class="shop-back"
+       href="{{ url_for('shop.index', **back_args) }}#shop-catalog">
+        <i class="bi bi-arrow-left"></i>
+        Quay lại cửa hàng
+    </a>
+
+    <div class="shop-breadcrumb">
+        <a href="{{ url_for('shop.index') }}">Cửa hàng</a>
+        / {{ p.name }}
+    </div>
+
+    <div class="shop-detail">
+
+        <!-- Hình ảnh sản phẩm -->
+        <div class="shop-gallery">
+
+            <div class="shop-photo shop-detail-photo">
+                <img src="{{ shop_image(p) }}"
+                     alt="{{ p.name }}"
+                     width="500"
+                     height="500">
+            </div>
+
+            <!-- Hình ảnh các phiên bản -->
+            {% if variants %}
+            <div class="shop-thumbs">
+
+                {% for v in variants %}
+                <a class="{{ 'vm-selected' if v.product.productID == p.productID else '' }}"
+                   href="{{ url_for('shop.detail', product_id=v.product.productID, **back_args) }}"
+                   aria-label="{{ v.product.variantLabel }}"
+                   {% if v.product.productID == p.productID %}
+                   aria-current="true"
+                   {% endif %}>
+
+                    <img src="{{ shop_image(v.product) }}"
+                         alt="{{ v.product.variantLabel }}">
+
+                    <span>
+                        {{ v.product.variantLabel }}
+                        <small>
+                            {{ ('Còn ' ~ (v.available_stock|int)) if v.in_stock else 'Hết hàng' }} · Đã bán {{ v.sold_count }}
+                        </small>
+                    </span>
+
+                </a>
+                {% endfor %}
+
+            </div>
+            {% endif %}
+
+        </div>
+
+        <!-- Thông tin sản phẩm -->
+        <div class="shop-detail-info">
+
+            <!-- Wishlist: góc trên bên phải -->
+            {% set source = 'detail' %}
+
+            {% if not current_user.is_authenticated
+                  or (current_user.status == 'ACTIVE'
+                  and current_user.has_role('PET_OWNER')) %}
+
+            <div class="shop-detail-heart">
+
+                <form class="shop-heart"
+                      method="post"
+                      action="{{ url_for('shop.wishlist_toggle', product_id=p.productID) }}">
+
+                    <input type="hidden"
+                           name="csrf"
+                           value="{{ wishlist_csrf() }}">
+
+                    <input type="hidden"
+                           name="source"
+                           value="{{ source|default('index') }}">
+
+                    <input type="hidden"
+                           name="action"
+                           value="{{ 'remove' if p.productID in wishlist_ids else 'add' }}">
+
+                    <button type="submit"
+                            aria-label="{{ 'Bỏ yêu thích' if p.productID in wishlist_ids else 'Lưu yêu thích' }}">
+
+                        <i class="bi bi-heart{{ '-fill' if p.productID in wishlist_ids else '' }}"></i>
+
+                    </button>
+
+                </form>
+
+            </div>
+
+            {% endif %}
+
+            <!-- Danh mục và tên sản phẩm -->
+            <span class="shop-kicker">
+                {{ item.category_name }}
+            </span>
+
+            <h1>{{ p.name }}</h1>
+
+            <p class="shop-muted">
+                Mã: {{ p.productCode }}
+            </p>
+
+            <!-- Trạng thái sản phẩm -->
+            {% include 'shop/_status.html' %}
+
+            <div class="vm-product-stats"><span>Đã bán <strong>{{ item.sold_count }}</strong></span>{% if not m and item.effective_policy == 'DIRECT' %}<span>Còn <strong>{{ item.available_stock|int }}</strong> {{ p.unit }}</span>{% endif %}{% if variants %}<span>Toàn bộ phiên bản: đã bán {{ variants|sum(attribute='sold_count') }}</span>{% endif %}</div>
+            <!-- Giá bán -->
+            <p class="shop-price">
+                {{ shop_money(p.salePrice) }}
+                <small>/ {{ p.unit }}</small>
+            </p>
+
+            <!-- Chọn phiên bản sản phẩm -->
+            {% if variants %}
+            <div class="vm-variants">
+
+                <strong>Chọn phiên bản</strong>
+
+                {% for v in variants %}
+
+                <a class="shop-outline{% if v.product.productID == p.productID %} vm-selected{% endif %}"
+                   href="{{ url_for('shop.detail', product_id=v.product.productID, **back_args) }}">
+
+                    {{ v.product.variantLabel }}
+
+
+                </a>
+
+                {% endfor %}
+
+            </div>
+            {% endif %}
+
+            <!-- Mô tả sản phẩm -->
+            <p>
+                {{ p.description or 'Thông tin đang cập nhật.' }}
+            </p>
+
+            <!-- Thông số sản phẩm -->
+            <dl class="shop-specs">
+
+                {% for label, value in [
+                    ('Thương hiệu', p.brand),
+                    ('Nhà sản xuất', p.manufacturer),
+                    ('Xuất xứ', p.countryOfOrigin),
+                    ('Quy cách', p.packageSize),
+                    ('Loài phù hợp', item.species|join(', '))
+                ] %}
+
+                <div>
+                    <dt>{{ label }}</dt>
+                    <dd>{{ value or 'Chưa ghi nhận' }}</dd>
+                </div>
+
+                {% endfor %}
+
+            </dl>
+
+            {% set spec = item.shipping_spec %}
+            <div class="shop-specs" style="margin-block:16px">
+                <strong>Khối lượng và kích thước</strong>
+                <dl class="shop-specs" style="margin-top:4px">
+                    <div>
+                        <dt>Khối lượng</dt>
+                        <dd>{% if spec and spec.weightGram > 0 %}{{ spec.weightGram }} g{% if spec.weightGram >= 1000 %} ({{ '%g'|format(spec.weightGram / 1000) }} kg){% endif %}{% else %}Chưa ghi nhận{% endif %}</dd>
+                    </div>
+                    <div>
+                        <dt>Kích thước (D × R × C)</dt>
+                        <dd>{% if spec and spec.lengthCm > 0 and spec.widthCm > 0 and spec.heightCm > 0 %}{{ spec.lengthCm }} × {{ spec.widthCm }} × {{ spec.heightCm }} cm{% else %}Chưa ghi nhận{% endif %}</dd>
+                    </div>
+                </dl>
+                <p class="shop-muted">Thông số của một {{ p.unit or 'sản phẩm' }}{% if variants %} thuộc phiên bản đang chọn{% endif %}, chưa bao gồm bao bì vận chuyển.</p>
+            </div>
+
+            <!-- Chính sách giao hàng -->
+            <p>
+                {{ 'Hỗ trợ giao tận nơi hoặc nhận tại phòng khám.'
+                   if item.shipping_eligible
+                   else 'Chưa hỗ trợ giao hàng trực tuyến cho sản phẩm này.' }}
+            </p>
+
+            <!-- Chính sách mua thuốc -->
+            {% if item.effective_policy in ['PRESCRIPTION_REQUIRED', 'CONSULTATION_REQUIRED', 'NOT_AVAILABLE'] %}
+                <div class="shop-notice">
+                    <strong>{{ shop_policies[item.effective_policy] }}</strong>
+                    {% if item.effective_policy == 'PRESCRIPTION_REQUIRED' %}
+                    <p>Cần đơn thuốc hợp lệ để được xem xét cấp phát. Không tự ý sử dụng thuốc.</p>
+                    {% elif item.effective_policy == 'CONSULTATION_REQUIRED' %}
+                    <p>Cần bác sĩ đánh giá trước khi sử dụng. Không hỗ trợ đặt mua trực tuyến.</p>
+                    {% else %}
+                    <p>Không hỗ trợ đặt mua trực tuyến. Liên hệ để xác nhận điều kiện mua hoặc sử dụng tại phòng khám.</p>
+                    {% endif %}
+                    {% if not p.isSellable %}<p>Sản phẩm hiện không được bán.</p>{% endif %}
+                    <div class="vm-contact-actions">
+                        {% if item.effective_policy == 'PRESCRIPTION_REQUIRED' %}
+                        <a class="shop-button" href="{{ url_for('booking.create_appointment', product_id=p.productID) }}">Đặt lịch khám</a>
+                        <a class="shop-outline" href="{{ url_for('main.contact', product_id=p.productID) }}">Liên hệ phòng khám</a>
+                        {% else %}
+                        <a class="shop-button" href="{{ url_for('main.contact', product_id=p.productID) }}">{{ 'Liên hệ tư vấn' if item.effective_policy == 'CONSULTATION_REQUIRED' else 'Liên hệ phòng khám' }}</a>
+                        {% if item.effective_policy == 'CONSULTATION_REQUIRED' %}<a class="shop-outline" href="{{ url_for('booking.create_appointment', product_id=p.productID) }}">Đặt lịch khám</a>{% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            {% else %}
+
+                <!-- Thêm sản phẩm vào giỏ hàng -->
+                {% if item.direct_purchase_eligible
+                      and (not current_user.is_authenticated
+                      or current_user.has_role('PET_OWNER')) %}
+
+                <form data-cart-add="{{ p.productID }}">
+
+                    <label>
+                        Số lượng
+
+                        <input type="number"
+                               name="quantity"
+                               min="1"
+                               max="{{ [999, item.available_stock|int]|min }}"
+                               value="1"
+                               required>
+                    </label>
+
+                    <button class="shop-button" type="submit">
+                        Thêm vào giỏ
+                    </button>
+
+                </form>
+
+                {% else %}
+
+                <p class="shop-notice">
+                    Chưa thể mua sản phẩm này.
+                </p>
+
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- Hướng dẫn sử dụng và bảo quản -->
+    <div class="shop-section">
+
+        <h2>Hướng dẫn và bảo quản</h2>
+
+        <dl class="shop-specs">
+
+            {% for label, value in [
+                ('Hướng dẫn sử dụng', p.usageInstructions),
+                ('Bảo quản', p.storageInstructions)
+            ] %}
+
+            <div>
+                <dt>{{ label }}</dt>
+                <dd>{{ value or 'Chưa ghi nhận' }}</dd>
+            </div>
+
+            {% endfor %}
+
+        </dl>
+
+    </div>
+
+    <!-- Thông tin chi tiết thuốc -->
+    {% if m %}
+
+    <div class="shop-section">
+
+        <h2>Thông tin thuốc</h2>
+
+        <dl class="shop-specs">
+
+            {% for label, value in [
+                ('Hoạt chất', m.activeIngredient),
+                ('Hàm lượng', m.strength),
+                ('Dạng bào chế', m.dosageForm),
+                ('Yêu cầu đơn thuốc', 'Có' if m.requiresPrescription else 'Không'),
+                ('Công dụng / chỉ định', m.indications),
+                ('Chống chỉ định', m.contraindications),
+                ('Tác dụng phụ', m.sideEffects),
+                ('Tương tác thuốc', m.drugInteractions),
+                ('Thận trọng', m.precautions),
+                ('Hướng dẫn liều dùng', m.dosageInstructions),
+                ('Đường dùng', m.administrationRoute),
+                ('Số đăng ký', m.registrationNumber),
+                ('Nguồn tham khảo', m.referenceSource)
+            ] %}
+
+            <div>
+                <dt>{{ label }}</dt>
+                <dd>{{ value or 'Chưa ghi nhận' }}</dd>
+            </div>
+
+            {% endfor %}
+
+        </dl>
+
+    </div>
+
+    {% endif %}
+
+    <!-- Sản phẩm liên quan -->
+    <section class="shop-showcase">
+
+        <h2>Sản phẩm liên quan</h2>
+
+        <div class="shop-grid">
+
+            {% for item in related %}
+
+                {% set source = 'index' %}
+                {% include 'shop/_product_card.html' %}
+
+            {% else %}
+
+                <p>Chưa có sản phẩm liên quan.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+</section>
+
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/shop.js') }}" defer></script>
+{% endblock %}

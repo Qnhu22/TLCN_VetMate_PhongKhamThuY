@@ -1,0 +1,6 @@
+{% extends 'layouts/manager.html' %}
+{% block title %}Quản lý voucher | VetMate{% endblock %}
+{% block breadcrumb %}SHOP / VOUCHER{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/manager-voucher.css') }}">{% endblock %}
+{% macro money(n) %}{{ '{:,.0f}'.format(n or 0).replace(',','.') }} đ{% endmacro %}
+{% macro discount(v) %}{% if v.kind.endswith('PERCENT') %}{{ v.value|float|round(2) }}%{% else %}{{ money(v.value) }}{% endif %}{% endmacro %}

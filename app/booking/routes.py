@@ -1,3 +1,4 @@
+from app.auth.decorators import permission_required, permission_if_authenticated
 from app.service_catalog import duration_minutes as configured_duration, bookable_services
 from app.models.clinic import ServiceCategory
 from app import pricing
@@ -59,6 +60,7 @@ def _owned_appointment(owner_id, appointment_id, lock=False):
 
 @booking_bp.get('/appointments')
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def my_appointments():
     owner = _require_pet_owner()
     keyword = request.args.get('q', '').strip()[:100]
@@ -429,6 +431,7 @@ def _duplicate_booking_message(
 
 @booking_bp.get("/appointments/availability")
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def appointment_availability():
 
     owner = _require_pet_owner()
@@ -670,12 +673,14 @@ def appointment_availability():
     methods=["GET", "POST"]
 )
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def create_appointment():
     return _appointment_form()
 
 
 @booking_bp.route("/appointments/<int:appointment_id>/edit", methods=["GET", "POST"])
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def edit_appointment(appointment_id):
     if request.method == "GET":
         return redirect(url_for("booking.appointment_detail", appointment_id=appointment_id, edit=1))
@@ -739,6 +744,12 @@ def _appointment_form(appointment_id=None):
         "reason": "",
         "ownerNote": "",
     }
+
+    if request.method == "GET" and editing is None:
+        from app.shop.consultation import consultation_product, consultation_reason
+        context = consultation_product(request.args.get("product_id"))
+        if context:
+            form_data["reason"] = consultation_reason(context)
 
     if editing is not None:
         form_data = {
@@ -1085,6 +1096,7 @@ def _appointment_form(appointment_id=None):
 
 @booking_bp.get("/appointments/<int:appointment_id>")
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def appointment_detail(appointment_id, draft=None):
 
     owner = _require_pet_owner()
@@ -1506,6 +1518,7 @@ def appointment_detail(appointment_id, draft=None):
 
 @booking_bp.post("/appointments/<int:appointment_id>/cancel")
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def cancel_appointment(appointment_id):
     owner = _require_pet_owner()
     if owner is None or not 0 < appointment_id <= 9223372036854775807:
@@ -1629,12 +1642,14 @@ def _save_inline_edit(appointment_id):
 
 @booking_bp.post("/appointments/<int:appointment_id>/cancel-request")
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def submit_cancel_request(appointment_id):
     return _owner_cancel_request_action(appointment_id, False)
 
 
 @booking_bp.post("/appointments/<int:appointment_id>/cancel-request/withdraw")
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def withdraw_cancel_request(appointment_id):
     return _owner_cancel_request_action(appointment_id, True)
 
@@ -1672,6 +1687,7 @@ def _owner_cancel_request_action(appointment_id, withdraw):
 
 @booking_bp.post("/appointments/<int:appointment_id>/proposal/<int:request_id>/respond/<action>")
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def respond_change_proposal(appointment_id, request_id, action):
     owner = _require_pet_owner()
     if owner is None or not all(0 < x <= 9223372036854775807 for x in (appointment_id, request_id)):
@@ -1698,6 +1714,7 @@ from app.booking.appointment_request_service import reschedule_eligible, resched
 
 @booking_bp.get('/appointments/<int:appointment_id>/reschedule-options')
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def owner_reschedule_options(appointment_id):
     owner = _require_pet_owner()
     if owner is None or not 0 < appointment_id <= 9223372036854775807:
@@ -1716,6 +1733,7 @@ def owner_reschedule_options(appointment_id):
 
 @booking_bp.post('/appointments/<int:appointment_id>/reschedule-request')
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def submit_reschedule_request(appointment_id):
     owner = _require_pet_owner()
     if owner is None or not 0 < appointment_id <= 9223372036854775807:
@@ -1745,6 +1763,7 @@ from app.booking.appointment_request_service import withdraw_change_request, exp
 
 @booking_bp.post('/appointments/<int:appointment_id>/requests/<int:request_id>/withdraw')
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def withdraw_reschedule(appointment_id, request_id):
     if not all(0 < v <= 9223372036854775807 for v in (appointment_id, request_id)):
         abort(404)
@@ -1770,6 +1789,7 @@ def withdraw_reschedule(appointment_id, request_id):
 
 @booking_bp.get("/appointments/price-quote")
 @login_required
+@permission_required("OWNER_APPOINTMENT_MANAGE")
 def price_quote():
     _require_pet_owner()
     try:

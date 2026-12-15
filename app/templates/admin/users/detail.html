@@ -142,6 +142,7 @@ Chi tiết tài khoản | VetMate Admin
         id="accountDetailForm"
         novalidate
     >
+<input type="hidden" name="csrf_token" value="{{ role_csrf_token() }}">
 
         <div class="account-detail-layout">
 
@@ -975,288 +976,13 @@ Chi tiết tài khoản | VetMate Admin
         </div>
 
 
-        <div class="account-role-modal-section">
-
-            <div class="account-role-modal-section-heading">
-
-                <strong>
-                    Vai trò hiện tại
-                </strong>
-
-                <span>
-                    {{ user.roles|length }} vai trò
-                </span>
-
-            </div>
-
-
-            <div class="account-role-manage-list">
-
-                {% for role in user.roles %}
-
-                    <div class="account-role-manage-item">
-
-                        <div class="account-role-manage-info">
-
-                            <span class="account-role-manage-icon">
-                                ✓
-                            </span>
-
-                            <div>
-
-                                <strong>
-                                    {{ role.name }}
-                                </strong>
-
-                                <small>
-                                    {{ role.roleCode }}
-                                </small>
-
-                            </div>
-
-                        </div>
-
-
-                        {% set protected_self_admin =
-                            user.userID
-                            == current_user.userID
-                            and role.roleCode
-                            == "SYSTEM_ADMIN"
-                        %}
-
-                        {% set last_role =
-                            user.roles|length <= 1
-                        %}
-
-
-                        {% if protected_self_admin %}
-
-                            <span class="account-role-protected">
-                                Đang sử dụng
-                            </span>
-
-                        {% elif last_role %}
-
-                            <span class="account-role-protected">
-                                Vai trò duy nhất
-                            </span>
-
-                        {% else %}
-
-                            <form
-                                method="POST"
-                                action="{{ url_for(
-                                    'admin.update_user_roles',
-                                    user_id=user.userID
-                                ) }}"
-                                class="account-role-inline-form"
-                            >
-
-                                <input
-                                    type="hidden"
-                                    name="action"
-                                    value="remove"
-                                >
-
-                                <input
-                                    type="hidden"
-                                    name="roleCode"
-                                    value="{{ role.roleCode }}"
-                                >
-
-                                <button
-                                    type="submit"
-                                    class="account-role-remove-button"
-                                >
-                                    Gỡ
-                                </button>
-
-                            </form>
-
-                        {% endif %}
-
-                    </div>
-
-                {% endfor %}
-
-            </div>
-
-        </div>
-
-
-        <div class="account-role-modal-divider"></div>
-
-
-        <div class="account-role-modal-section">
-
-            <div class="account-role-modal-section-heading">
-
-                <strong>
-                    Thêm vai trò
-                </strong>
-
-                <span>
-                    Chỉ hiển thị vai trò chưa được gán
-                </span>
-
-            </div>
-
-
-            {% set current_role_codes =
-                user.roles
-                | map(attribute='roleCode')
-                | list
-            %}
-
-
-            <div class="account-role-available-list">
-
-                {% for role in available_roles %}
-
-                    {% if
-                        role.roleCode
-                        not in current_role_codes
-                    %}
-
-                        {% set disabled_role =
-                            role.roleCode
-                            == "SYSTEM_ADMIN"
-                            or role.roleCode
-                            == "VETERINARIAN"
-                            or (
-                                "PET_OWNER"
-                                in current_role_codes
-                                and role.roleCode
-                                in [
-                                    "RECEPTIONIST",
-                                    "CLINIC_MANAGER",
-                                    "VETERINARIAN"
-                                ]
-                            )
-                        %}
-
-
-                        <div
-                            class="
-                                account-role-available-item
-                                {% if disabled_role %}
-                                    is-disabled
-                                {% endif %}
-                            "
-                        >
-
-                            <div>
-
-                                <strong>
-                                    {{ role.name }}
-                                </strong>
-
-                                <small>
-                                    {{ role.roleCode }}
-                                </small>
-
-                                {% if
-                                    role.roleCode
-                                    == "SYSTEM_ADMIN"
-                                %}
-
-                                    <p>
-                                        Vai trò quản trị không được
-                                        cấp từ thao tác này.
-                                    </p>
-
-                                {% elif
-                                    role.roleCode
-                                    == "VETERINARIAN"
-                                %}
-
-                                    <p>
-                                        Cần có hồ sơ bác sĩ trước
-                                        khi cấp vai trò này.
-                                    </p>
-
-                                {% elif
-                                    "PET_OWNER"
-                                    in current_role_codes
-                                    and role.roleCode
-                                    in [
-                                        "RECEPTIONIST",
-                                        "CLINIC_MANAGER",
-                                        "VETERINARIAN"
-                                    ]
-                                %}
-
-                                    <p>
-                                        Chủ nuôi không thể chuyển
-                                        trực tiếp thành nhân viên.
-                                    </p>
-
-                                {% endif %}
-
-                            </div>
-
-
-                            <form
-                                method="POST"
-                                action="{{ url_for(
-                                    'admin.update_user_roles',
-                                    user_id=user.userID
-                                ) }}"
-                            >
-
-                                <input
-                                    type="hidden"
-                                    name="action"
-                                    value="add"
-                                >
-
-                                <input
-                                    type="hidden"
-                                    name="roleCode"
-                                    value="{{ role.roleCode }}"
-                                >
-
-                                <button
-                                    type="submit"
-                                    class="account-role-add-button"
-                                    {% if disabled_role %}
-                                        disabled
-                                    {% endif %}
-                                >
-                                    Thêm
-                                </button>
-
-                            </form>
-
-                        </div>
-
-                    {% endif %}
-
-                {% else %}
-
-                    <div class="account-card-empty">
-                        Không còn vai trò nào có thể thêm.
-                    </div>
-
-                {% endfor %}
-
-            </div>
-
-        </div>
-
-
-        <div class="vm-modal-actions">
-
-            <button
-                type="button"
-                class="dashboard-secondary-button"
-                data-role-modal-close
-            >
-                Đóng
-            </button>
-
-        </div>
-
+        {% set codes = user.roles|map(attribute='roleCode')|list %}
+        {% if 'SYSTEM_ADMIN' in codes or 'PET_OWNER' in codes %}<p>Tài khoản quản trị hoặc chủ nuôi được bảo vệ, không cấp vai trò nhân viên tại đây.</p>
+        {% else %}<form method="post" action="{{ url_for('admin.update_user_roles', user_id=user.userID) }}">
+        <input type="hidden" name="csrf_token" value="{{ role_csrf_token() }}"><input type="hidden" name="action" value="replace">
+        {% for role in available_roles if role.roleCode in ['VETERINARIAN','RECEPTIONIST','CLINIC_MANAGER'] %}
+        <label style="display:flex;gap:12px;align-items:center;padding:16px;border:1px solid #ddd;border-radius:10px;margin:8px 0"><input type="checkbox" name="roleCodes" value="{{ role.roleCode }}" {% if role.roleCode in codes %}checked{% endif %}><span><strong>{{ role.name }}</strong><br>{{ role.description or '' }}</span></label>{% endfor %}
+        <p>Chọn ít nhất một vai trò. Quyền thay đổi có hiệu lực ở yêu cầu tiếp theo.</p><div class="vm-modal-actions"><button type="button" class="dashboard-secondary-button" data-role-modal-close>Hủy</button><button type="submit" class="dashboard-primary-button">Lưu phân quyền</button></div></form>{% endif %}
     </div>
 
 </div>
@@ -1366,8 +1092,10 @@ Chi tiết tài khoản | VetMate Admin
             ) }}"
             id="accountStatusForm"
         >
+<input type="hidden" name="csrf_token" value="{{ role_csrf_token() }}">
 
-            <div class="account-status-options">
+            <label for="statusReason">Lý do thay đổi trạng thái</label><textarea id="statusReason" name="reason" required maxlength="500" rows="2" style="width:100%;margin:8px 0" placeholder="Nhập lý do..."></textarea>
+<div class="account-status-options">
 
 
                 <!-- ACTIVE -->
@@ -1691,6 +1419,7 @@ Chi tiết tài khoản | VetMate Admin
             id="accountPasswordForm"
             novalidate
         >
+<input type="hidden" name="csrf_token" value="{{ role_csrf_token() }}">
 
             {% if
                 user.userID
@@ -1981,6 +1710,7 @@ Chi tiết tài khoản | VetMate Admin
             ) }}"
             id="accountAvatarForm"
         >
+<input type="hidden" name="csrf_token" value="{{ role_csrf_token() }}">
 
             <input
                 type="hidden"

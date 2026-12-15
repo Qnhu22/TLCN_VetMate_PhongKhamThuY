@@ -227,7 +227,7 @@
             </div>
 
             <div>
-                <span>Nguồn đặt</span>
+                <span>Nguồn đặt{% if appointment.intakeMode == "WALK_IN" %} · Khám trực tiếp (Walk-in){% endif %}</span>
                 <strong>
                     {% if appointment.bookingSource == 'ONLINE' %}
                         Trực tuyến

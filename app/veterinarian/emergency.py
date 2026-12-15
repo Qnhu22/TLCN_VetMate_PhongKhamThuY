@@ -46,7 +46,7 @@ def emergency_issue(appointment, vet_id, lock=False):
     identity = db.select(Veterinarian).join(ClinicStaff, ClinicStaff.staffID == Veterinarian.staffID)
     identity = identity.join(User, User.userID == ClinicStaff.userID).where(
         Veterinarian.veterinarianID == vet_id, Veterinarian.status == "ACTIVE",
-        ClinicStaff.status == "ACTIVE", ClinicStaff.staffType == "VETERINARIAN", User.status == "ACTIVE")
+        ClinicStaff.status == "ACTIVE", ClinicStaff.has_job_role("VETERINARIAN"), User.status == "ACTIVE")
     if lock:
         identity = identity.with_for_update(of=(Veterinarian, ClinicStaff, User))
     vet = db.session.scalar(identity.execution_options(populate_existing=True))

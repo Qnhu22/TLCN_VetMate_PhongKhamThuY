@@ -1,0 +1,1 @@
+<div class="shop-status"><span class="shop-pill {{ 'available' if item.in_stock else 'unavailable' }}">{{ 'Còn hàng' if item.in_stock else 'Hết hàng' }}</span>{% if item.effective_policy != 'DIRECT' %}<span class="shop-pill">{{ shop_policies[item.effective_policy] }}</span>{% endif %}</div>

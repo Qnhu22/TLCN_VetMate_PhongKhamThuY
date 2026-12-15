@@ -36,7 +36,15 @@ def dashboard():
             try:data=reporting.run(kind,filters)
             except ValueError as exc:data={'available':False,'error':str(exc),'summary':[]}
             overview.append(dict(kind=kind,title=title,**data))
-    return render_template("manager/dashboard.html",day=day,metrics=dashboard_summary(day),audit_available=audit_ready(),
+    stock_overview=None
+    if current_user.has_permission('QLPK_STOCK_VIEW'):
+        from app.inventory import stock
+        from app.manager.stock_overview import snapshot
+        from app.extensions import db
+        from sqlalchemy import inspect
+        if stock.ready() and inspect(db.session.connection()).has_table('orderStockReservations',schema='billing'):
+            stock_overview=snapshot()
+    return render_template("manager/dashboard.html",stock_overview=stock_overview,day=day,metrics=dashboard_summary(day),audit_available=audit_ready(),
         overview=overview,filters=filters)
 
 
@@ -46,6 +54,7 @@ def logout():
     # Allow logout even when a profile has been disabled or not bootstrapped.
     validate_csrf()
     logout_user()
+    session.pop("working_role", None)
     session.pop("manager_csrf", None)
     return redirect(url_for("main.home"), code=303)
 

@@ -1,0 +1,6 @@
+<link rel="stylesheet" href="{{ url_for('static',filename='css/vetmate-toast.css') }}">
+<script defer src="{{ url_for('static',filename='js/vetmate-toast.js') }}"></script>
+<div class="vm-cart-widget" id="vm-cart-widget" data-cart-url="{{ url_for('shop.cart_page') }}" data-api="{{ url_for('shop.cart_api') }}" data-csrf="{{ shop_cart_csrf() }}" data-owner="{{ '1' if current_user.is_authenticated else '0' }}">
+<button type="button" id="vm-cart-toggle" aria-expanded="false" aria-controls="vm-cart-mini" aria-label="Giỏ hàng"><i class="bi bi-cart3"></i> <span data-cart-count>0</span></button>
+<section id="vm-cart-mini" hidden><header><strong>Giỏ hàng của bạn</strong><button type="button" data-cart-close aria-label="Đóng">×</button></header><div data-cart-list></div><p>Tạm tính: <strong data-cart-total>0 ₫</strong></p><a class="vm-cart-primary" href="{{ url_for('shop.cart_page') }}">Xem giỏ hàng</a></section>
+</div>

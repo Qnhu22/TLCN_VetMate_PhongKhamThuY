@@ -19,7 +19,7 @@
       </tr>{% endfor %}</tbody>
     </table></div>
     {% else %}<div class="receptionist-empty-state"><span>🐾</span><strong>Chưa có thú cưng đang hoạt động</strong><p>Thêm hồ sơ thú cưng trước khi đặt lịch.</p></div>{% endif %}
-    <p><a class="receptionist-pet-view-link" href="{{ url_for('receptionist.customer_pet_create', owner_id=owner.ownerID) }}">+ Thêm thú cưng cho khách</a></p>
+    <p><a class="receptionist-pet-view-link" href="{{ url_for('receptionist.customer_pet_create', owner_id=owner.ownerID, from_booking=1) }}">+ Thêm thú cưng cho khách</a></p>
   </section>
 </div>
 {% endblock %}

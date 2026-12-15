@@ -1,0 +1,4 @@
+{% extends 'layouts/public.html' %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/shop.css') }}">{% endblock %}
+{% block content %}<section class="page-container shop-page vm-checkout" data-address-root data-api="{{ url_for('shop.address_api') }}" data-csrf="{{ shop_cart_csrf() }}"><a href="{{ back_url }}">← {{ back_label }}</a><h1>Sổ địa chỉ của tôi</h1>{% include 'shop/_addresses.html' %}</section>{% endblock %}
+{% block page_scripts %}<script defer src="{{ url_for('static',filename='js/checkout.js') }}"></script>{% endblock %}

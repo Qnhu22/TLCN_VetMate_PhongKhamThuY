@@ -35,6 +35,7 @@ class Appointment(db.Model):
         nullable=False,
         server_default="SCHEDULED"
     )
+    intakeMode = db.Column("intakeMode", db.String(20), nullable=False, server_default="SCHEDULED")
     bookingSource = db.Column("bookingSource", db.String(20))
     priority = db.Column("priority", db.String(20), nullable=False, server_default="NORMAL")
     scheduledDate = db.Column("scheduledDate", db.Date, nullable=False)

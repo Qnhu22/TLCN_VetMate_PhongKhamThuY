@@ -13,7 +13,8 @@ from app.models import (Appointment,MedicalVisit,VisitVeterinarian,DiagnosticOrd
 LOCAL=ZoneInfo('Asia/Ho_Chi_Minh')
 LIMIT=5000
 KINDS={'appointments':'Thống kê lịch khám','services':'Thống kê dịch vụ','stock':'Báo cáo tồn kho',
-       'revenue':'Báo cáo doanh thu','visits':'Giám sát ca khám'}
+       'revenue':'Báo cáo doanh thu','reconciliation':'Đối soát thanh toán','visits':'Giám sát ca khám',
+       'shop_revenue':'Shop – Thu chi bán hàng','shop_products':'Shop – Sản phẩm bán ra','shop_vouchers':'Shop – Hiệu quả voucher'}
 STATUSES={'PENDING':'Chờ xác nhận','CONFIRMED':'Đã xác nhận','CHECKED_IN':'Đã đến',
           'IN_PROGRESS':'Đang khám','COMPLETED':'Hoàn tất','CANCELLED':'Đã hủy','NO_SHOW':'Không đến'}
 
@@ -40,8 +41,10 @@ def filters(args,kind=None):
         values['status']=args.get('status','')
         if kind=='appointments' and values['status'] not in ('',*STATUSES):raise ValueError
         if kind=='visits' and values['status'] not in ('','DRAFT','COMPLETED'):raise ValueError
+        values['shop_method']=args.get('shop_method','')
+        if values['shop_method'] not in ('','CASH','TRANSFER','COD'):raise ValueError
         values['method']=args.get('method','')
-        if values['method'] not in ('','CASH','BANK_TRANSFER','CARD','OTHER'):raise ValueError
+        if values['method'] not in ('','CASH','BANK_TRANSFER','CARD','OTHER','COD'):raise ValueError
         values['sort']=args.get('sort','usage')
         if values['sort'] not in ('usage','name'):raise ValueError
         values['product_kind']=args.get('product_kind','')
@@ -148,7 +151,7 @@ def visits(f):
         'Theo ngày khám và bác sĩ PRIMARY. Chỉ hiển thị dữ liệu vận hành, không công bố bệnh án, chẩn đoán hoặc đơn thuốc.')
 
 
-def revenue(f):
+def clinic_revenue(f):
     probe=inspect(db.session.connection())
     required={'paymentID','amount','status','paidAt','paymentMethod','invoiceID'}
     if not probe.has_table('payments',schema='billing'):
@@ -180,6 +183,11 @@ def revenue(f):
         'Chỉ cộng Payment.amount có status SUCCESS theo paidAt, giờ Việt Nam. Bao gồm các lần thanh toán từng phần thực tế; không cộng hóa đơn chưa thu, không lấy giá dịch vụ hiện tại. Chưa trừ hoàn tiền nếu module thanh toán chưa có nghiệp vụ đó.')
 
 
+def revenue(f):
+    from app.manager.billing_reporting import revenue as billing_revenue
+    return billing_revenue(f)
+
+
 def stock(f):
     for model,cols in ((Product,('productID','productCode','name','unit','categoryID','minimumStock','status')),
         (ProductCategory,('productCategoryID','isActive')),(MedicineProfile,('productID',)),
@@ -205,7 +213,7 @@ def stock(f):
     has_medicine=db.exists(db.select(1).where(MedicineProfile.productID==Product.productID))
     if f.product_kind:query=query.where(has_medicine if f.product_kind=='medicine' else ~has_medicine)
     query=query.group_by(Product.productID,Product.productCode,Product.name,Product.unit,Product.minimumStock,Product.status,ProductCategory.isActive).order_by(Product.name,Product.productID)
-    if f.alert=='LOW':query=query.having(Product.status=='ACTIVE',ProductCategory.isActive.is_(True),db.func.coalesce(db.func.sum(usable),0)<Product.minimumStock)
+    if f.alert=='LOW':query=query.having(Product.status=='ACTIVE',ProductCategory.isActive.is_(True),Product.minimumStock>0,db.func.coalesce(db.func.sum(usable),0)<=Product.minimumStock)
     elif f.alert=='EXPIRED':query=query.having(db.func.sum(expired)>0)
     elif f.alert=='SOON':query=query.having(db.func.sum(soon)>0)
     raw=rows(query);data=[];low_count=expired_count=soon_count=0
@@ -242,7 +250,14 @@ def stock(f):
 
 def run(kind,f):
     try:
-        with db.session.begin_nested():return {'appointments':appointments,'services':services,'visits':visits,'stock':stock,'revenue':revenue}[kind](f)
+        with db.session.begin_nested():
+            if kind=='reconciliation':
+                from app.manager.billing_reporting import reconciliation
+                return reconciliation(f)
+            if kind.startswith('shop_'):
+                from app.manager.shop_reporting import run as shop_run
+                return shop_run(kind,f)
+            return {'appointments':appointments,'services':services,'visits':visits,'stock':stock,'revenue':revenue}[kind](f)
     except SourceUnavailable as exc:
         return dict(available=False,headers=[],rows=[],summary=[],series=[],secondary=None,note='',error=str(exc),generated=datetime.now(LOCAL))
     except SQLAlchemyError:

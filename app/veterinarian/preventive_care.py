@@ -49,7 +49,7 @@ def active_doctors_query():
     return db.select(Veterinarian, User.fullName).join(ClinicStaff,
         ClinicStaff.staffID == Veterinarian.staffID).join(User, User.userID == ClinicStaff.userID).where(
         Veterinarian.status == "ACTIVE", ClinicStaff.status == "ACTIVE",
-        ClinicStaff.staffType == "VETERINARIAN", User.status == "ACTIVE")
+        ClinicStaff.has_job_role("VETERINARIAN"), User.status == "ACTIVE")
 
 
 def procedure_allowed(visit_id, vet_id):

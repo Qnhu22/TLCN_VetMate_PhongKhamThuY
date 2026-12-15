@@ -1997,8 +1997,209 @@ and
     .login-submit-button,
     .login-submit-button i,
     .login-input-shell,
-    .login-back-home {
+    .login-back-home,
+    .role-switch-item,
+    .role-switch-arrow,
+    .role-switch-logout {
         transition: none;
     }
 
+}
+
+/* =========================================================
+   WORKING ROLE SWITCHER
+   ========================================================= */
+
+.role-switch-wrap {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+}
+
+.role-switch-card {
+    width: 100%;
+    max-width: 560px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, rgba(137, 77, 91, 0.2));
+    border-radius: 22px;
+    padding: clamp(20px, 3.5vw, 32px);
+    box-shadow: 0 20px 50px rgba(28, 22, 26, 0.08);
+}
+
+.role-switch-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.role-switch-badge {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--magenta, #894d5b), #b56576);
+    color: #ffffff;
+    font-size: 1.35rem;
+    box-shadow: 0 8px 20px rgba(137, 77, 91, 0.25);
+}
+
+.role-switch-eyebrow {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--magenta, #894d5b);
+    margin-bottom: 4px;
+}
+
+.role-switch-head h1 {
+    margin: 0 0 6px;
+    font-size: clamp(1.35rem, 2.6vw, 1.65rem);
+    line-height: 1.25;
+    color: var(--text-primary, #232420);
+}
+
+.role-switch-head p {
+    margin: 0;
+    font-size: 0.94rem;
+    color: var(--text-secondary, #5f615b);
+    line-height: 1.5;
+}
+
+.role-switch-list {
+    display: grid;
+    gap: 12px;
+}
+
+.role-switch-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 16px 18px;
+    border-radius: 15px;
+    border: 1px solid var(--border, rgba(137, 77, 91, 0.22));
+    background: var(--background, #faf8f6);
+    color: var(--text-primary, #232420);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.role-switch-item:hover,
+.role-switch-item:focus-visible {
+    outline: none;
+    border-color: var(--magenta, #894d5b);
+    background: var(--surface, #ffffff);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(137, 77, 91, 0.12);
+}
+
+.role-switch-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--magenta, #894d5b) 12%, transparent);
+    color: var(--magenta, #894d5b);
+    font-size: 1.25rem;
+}
+
+.role-switch-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.role-switch-copy strong {
+    display: block;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 3px;
+}
+
+.role-switch-copy small {
+    display: block;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--text-secondary, #5f615b);
+}
+
+.role-switch-arrow {
+    color: var(--text-secondary, #71717a);
+    font-size: 1.2rem;
+    transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.role-switch-item:hover .role-switch-arrow {
+    color: var(--magenta, #894d5b);
+    transform: translateX(3px);
+}
+
+.role-switch-foot {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border, rgba(137, 77, 91, 0.16));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.role-switch-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--text-secondary, #5f615b);
+}
+
+.role-switch-logout {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, rgba(137, 77, 91, 0.25));
+    background: transparent;
+    color: var(--text-primary, #232420);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.role-switch-logout:hover {
+    border-color: var(--magenta, #894d5b);
+    color: var(--magenta, #894d5b);
+    background: color-mix(in srgb, var(--magenta, #894d5b) 6%, transparent);
+}
+
+@media (max-width: 480px) {
+    .role-switch-head {
+        flex-direction: column;
+        gap: 10px;
+    }
+    .role-switch-item {
+        padding: 14px;
+    }
+    .role-switch-foot {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .role-switch-logout {
+        width: 100%;
+        justify-content: center;
+    }
 }
