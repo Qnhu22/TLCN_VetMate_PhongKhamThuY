@@ -481,20 +481,20 @@
                     <i class="bi bi-geo-alt"></i>
 
                     <span>
-                        Địa chỉ phòng khám sẽ được cập nhật
+                        {{ public_clinic.address }}
                     </span>
                 </li>
 
                 <li>
                     <i class="bi bi-envelope"></i>
 
-                    <span>Email chưa xác nhận</span>
+                    <a href="mailto:{{ public_clinic.email }}">{{ public_clinic.email }}</a>
                 </li>
 
                 <li>
-                    <i class="bi bi-telephone"></i>
+                    <i class="bi bi-clock"></i>
 
-                    <span>Hotline chưa công bố</span>
+                    <span>{% for session in public_clinic.hours %}{{ session.start }}–{{ session.end }}{{ ' · ' if not loop.last else '' }}{% endfor %}</span>
                 </li>
 
             </ul>

@@ -409,6 +409,11 @@ def proposal_options(a, day, now=None, *, browse=False):
         raise RequestError('Lịch không đủ điều kiện đề xuất thay đổi.')
     if not now.date() <= day <= now.date() + timedelta(days=90):
         raise RequestError('Ngày đề xuất phải trong 90 ngày tới.')
+    from app.booking.follow_ups import validate_linked_edit
+    try:
+        validate_linked_edit(a, a.petID, day)
+    except ValueError as exc:
+        raise RequestError(str(exc)) from exc
     if find_duplicate_service_appointment(a.petID, a.serviceID, day, a.appointmentID):
         raise RequestError('Thú cưng đã có lịch hoặc giữ chỗ cùng dịch vụ trong ngày.')
     service = next((s for s in db.session.execute(SERVICES_SQL).mappings() if s['serviceID'] == a.serviceID), None)
@@ -528,10 +533,15 @@ def resolve_change_proposal(appointment_id, request_id, version, actor, action, 
             return 'EXPIRED'
         if not is_active_hold(r, now) or start <= local(now) or not proposal_eligible(a, now):
             return invalidate('Khung giờ đề xuất không còn hợp lệ.')
+        previous_vet_id = a.veterinarianID
         a.scheduledDate, a.startTime, a.endTime = day, r.proposedStartTime, r.proposedEndTime
         a.veterinarianID, a.preferredVeterinarianID = r.proposedVeterinarianID, r.proposedPreferredVeterinarianID
         a.status = 'CONFIRMED'
         a.confirmedByStaffID, a.confirmedAt, a.updatedAt = staff.staffID, now, now
+        from app.manager.leave_service import refresh_appointment_impacts
+        refresh_appointment_impacts(a, "PET_OWNER", None)
+        from app.notifications.services import appointment_coordinated
+        appointment_coordinated(a, previous_vet_id)
     close_request(r, action, actor.userID, note, now)
     message = 'Chủ nuôi đã chấp thuận đề xuất.' if action == 'ACCEPTED' else 'Chủ nuôi đã từ chối đề xuất.'
     notify_reception(a, 'APPOINTMENT_CHANGE_'+action, message, f'Lịch {a.appointmentCode}. '+(note or ''))
@@ -625,9 +635,14 @@ def resolve_reschedule(appointment_id, request_id, version, actor, action, note=
         now = database_now()
         if not is_effectively_pending(r, now) or not reschedule_eligible(a, now) or start <= local(now):
             raise RequestError('Yêu cầu hoặc khung giờ đã hết hiệu lực.')
+        previous_vet_id = a.veterinarianID
         a.scheduledDate, a.startTime, a.endTime = day, r.proposedStartTime, r.proposedEndTime
         a.veterinarianID, a.preferredVeterinarianID = r.proposedVeterinarianID, r.proposedPreferredVeterinarianID
         a.confirmedByStaffID, a.confirmedAt, a.updatedAt = staff.staffID, now, now
+        from app.manager.leave_service import refresh_appointment_impacts
+        refresh_appointment_impacts(a, "RECEPTIONIST", staff.staffID)
+        from app.notifications.services import appointment_coordinated
+        appointment_coordinated(a, previous_vet_id)
     close_request(r, action, actor.userID, note, now)
     title = 'Đã chấp thuận yêu cầu đổi lịch' if action == 'ACCEPTED' else 'Đã từ chối yêu cầu đổi lịch'
     notify(owner_user_id(a), a, 'APPOINTMENT_RESCHEDULE_'+action, title, f'Lịch {a.appointmentCode}. '+(note or ''))

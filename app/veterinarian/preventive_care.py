@@ -1,7 +1,10 @@
-"""Vaccination and follow-up transactions. No booking, inventory or mail writes."""
+"""Vaccination stock transactions and follow-up records."""
+from decimal import Decimal
+from app.inventory import stock
+from app.models import ProductBatch, InventoryTransaction, Product, ProductCategory, MedicineProfile
 import hashlib
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from flask import abort, current_app
 from itsdangerous import BadSignature, URLSafeSerializer
@@ -61,14 +64,28 @@ def procedure_allowed(visit_id, vet_id):
         abort(403, description="Chỉ bác sĩ chính hoặc bác sĩ được phân công PROCEDURE được ghi tiêm.")
 
 
+def vaccination_batches(vaccines):
+    ids = [v.stockProductID for v in vaccines if v.stockProductID]
+    products = {p.productID:p for p in db.session.scalars(db.select(Product).join(ProductCategory, Product.categoryID==ProductCategory.productCategoryID).join(MedicineProfile, MedicineProfile.productID==Product.productID).where(Product.productID.in_(ids), Product.status=="ACTIVE", ProductCategory.isActive.is_(True), Product.onlineSalePolicy!="DIRECT")).all()}
+    ids = list(products)
+    batches = db.session.scalars(db.select(ProductBatch).where(ProductBatch.productID.in_(ids), ProductBatch.status=='ACTIVE', ProductBatch.expiryDate>=stock.today()).order_by(ProductBatch.expiryDate, ProductBatch.receivedAt, ProductBatch.batchID)).all()
+    state = stock.balances([b.batchID for b in batches]); held = stock.reserved_quantities(state)
+    return [dict(id=b.batchID, product=b.productID, lot=b.lotNumber, unit=products[b.productID].unit, expiry=str(b.expiryDate), available=str(state[b.batchID][0]-held.get(b.batchID,0))) for b in batches if state[b.batchID][0]>held.get(b.batchID,0)]
+
+
 def save_vaccination(visit_id, vet_id, form):
+    stock.lock_management()
     visit, _, _ = lock_record(visit_id, vet_id, require_primary=False)
     procedure_allowed(visit_id, vet_id)
     validate_revision(visit, form.get("revision", ""))
     errors = {}
     vaccine_id = form_id(form.get("vaccineID", ""), "Vaccine", errors, "vaccineID")
     day = form_day(form.get("vaccinationDate", ""), "Ngày tiêm", errors, "vaccinationDate")
-    next_day = form_day(form.get("nextDueDate", ""), "Ngày nhắc", errors, "nextDueDate", False)
+    mode = form.get("nextDueMode", "MANUAL")
+    if mode not in ("AUTO", "MANUAL", "NONE"):
+        errors["nextDueMode"] = "Cách xác định ngày tiêm tiếp theo không hợp lệ."
+    next_day = (form_day(form.get("nextDueDate", ""), "Ngày tiêm tiếp theo", errors, "nextDueDate", False)
+                if mode == "MANUAL" else None)
     data = {key: form.get(key, "").strip() or None for key in ("dose", "lotNumber", "reaction", "note")}
     for key, maximum in (("dose", 150), ("lotNumber", 100), ("reaction", 2000), ("note", 2000)):
         if (key == "dose" and not data[key]) or len(data[key] or "") > maximum:
@@ -82,15 +99,40 @@ def save_vaccination(visit_id, vet_id, form):
             .with_for_update().execution_options(populate_existing=True))
         if vaccine is None or not vaccine.isActive:
             errors["vaccineID"] = "Vaccine không tồn tại hoặc đã ngừng hoạt động."
+        elif mode == "AUTO" and vaccine.recommendedIntervalDays:
+            try:
+                next_day = day + timedelta(days=vaccine.recommendedIntervalDays)
+                if next_day.year > 9998:
+                    raise OverflowError
+            except OverflowError:
+                errors["nextDueDate"] = "Khoảng cách tiêm vượt giới hạn ngày. Chọn ngày thủ công hoặc kiểm tra danh mục vaccine."
     if errors:
         db.session.rollback()
         return None, errors
+    try:
+        if not vaccine.stockProductID:
+            raise ValueError('Vaccine chưa liên kết sản phẩm kho. Liên hệ quản lý.')
+        stock.lock_products([vaccine.stockProductID])
+        product = stock.active_product(vaccine.stockProductID)
+        qty = stock.positive_quantity(form.get('stockQuantity',''))
+        batch_id = stock.positive_id(form.get('stockBatchID',''))
+        stock.lock_batches([batch_id])
+        choices = vaccination_batches([vaccine])
+        selected = next((b for b in choices if b['id']==batch_id), None)
+        if not selected or Decimal(selected['available']) < qty:
+            raise ValueError('Lô không hợp lệ hoặc không đủ tồn khả dụng.')
+        data.update(lotNumber=selected['lot'], stockBatchID=batch_id, stockQuantity=qty, stockUnitPrice=product.salePrice, stockName=product.name)
+    except (ValueError, ArithmeticError) as exc:
+        db.session.rollback()
+        return None, {'stockBatchID':str(exc)}
     row = VaccinationRecord(petID=visit.petID, visitID=visit_id, veterinarianID=vet_id,
         vaccineID=vaccine_id, vaccinationDate=day, nextDueDate=next_day, **data)
     db.session.add(row)
     visit.updatedAt = datetime.now(timezone.utc)
     db.session.flush()
     saved = row.vaccinationID
+    vet = db.session.get(Veterinarian, vet_id)
+    db.session.add(InventoryTransaction(batchID=batch_id, transactionType='VACCINATION', quantityChange=-qty, referenceType='VACCINATION', referenceID=saved, reason='Ghi nhận vaccine đã tiêm', performedByStaffID=vet.staffID, operationKey=f'VACCINATION-{saved}'))
     db.session.commit()
     return saved, {}
 
@@ -133,9 +175,11 @@ def validate_follow_form(form, visit, existing=None):
         errors["scheduledDate"] = "Ngày tái khám phải sau ngày ca nguồn, không tạo yêu cầu mới trong quá khứ."
     if status not in FOLLOW_UP_STATUSES:
         errors["status"] = "Trạng thái không hợp lệ."
-    if day and status == "UPCOMING" and day < today():
+    effective_day = (existing.appointment.scheduledDate if existing and existing.appointment
+        and existing.appointment.status not in ("CANCELLED", "NO_SHOW") else day)
+    if effective_day and status == "UPCOMING" and effective_day < today():
         errors["status"] = "Ngày hẹn đã qua; chọn Quá hạn hoặc cập nhật ngày dự kiến."
-    if day and status == "OVERDUE" and day >= today():
+    if effective_day and status == "OVERDUE" and effective_day >= today():
         errors["status"] = "Chỉ ghi Quá hạn khi ngày dự kiến đã qua."
     if visit.status == "COMPLETED" and existing is not None:
         frozen = (day, vet_id, reason, note)
@@ -162,9 +206,11 @@ def link_appointment(visit, row, appointment_id, values):
     appointment = db.session.scalar(db.select(Appointment).where(Appointment.appointmentID == appointment_id,
         Appointment.petID == visit.petID)
         .with_for_update(of=Appointment).execution_options(populate_existing=True))
+    already_linked = row.appointmentID == appointment_id
     if (appointment is None or appointment.petID != visit.petID
-            or appointment.scheduledDate != values["scheduledDate"]
-            or (values["veterinarianID"] is not None and appointment.veterinarianID != values["veterinarianID"])):
+            or appointment.scheduledDate <= visit.visitDate
+            or (not already_linked and (appointment.scheduledDate != values["scheduledDate"]
+                or (values["veterinarianID"] is not None and appointment.veterinarianID != values["veterinarianID"])))):
         abort(422, description="Lịch tái khám phải cùng thú cưng, ngày và bác sĩ dự kiến nếu đã chọn.")
     if appointment.status in ("CANCELLED", "NO_SHOW") and values["status"] != "CANCELLED":
         abort(409, description="Lịch đã hủy/khách không đến. Bỏ liên kết hoặc chọn lịch phù hợp.")
@@ -182,7 +228,7 @@ def link_appointment(visit, row, appointment_id, values):
         target = db.session.scalar(db.select(MedicalVisit).where(MedicalVisit.appointmentID == appointment_id)
             .with_for_update(of=MedicalVisit).execution_options(populate_existing=True))
         if (appointment.status != "COMPLETED" or target is None or target.status != "COMPLETED"
-                or target.petID != visit.petID or target.visitDate != values["scheduledDate"]
+                or target.petID != visit.petID or target.visitDate != appointment.scheduledDate
                 or target.visitDate > today() or target.completedAt is None):
             abort(409, description="Chỉ hoàn tất khi có bệnh án tái khám đã hoàn tất thực tế.")
 
@@ -229,6 +275,10 @@ def save_follow_up(visit_id, vet_id, form, follow_id=None):
                 .with_for_update(of=Appointment).execution_options(populate_existing=True))
             if old is not None and old.status in ("IN_PROGRESS", "COMPLETED"):
                 abort(409, description="Không bỏ/đổi liên kết khi lượt tái khám đã bắt đầu hoặc hoàn tất.")
+        if values["status"] == "CANCELLED" and row.appointmentID:
+            active_target = db.session.get(Appointment, row.appointmentID)
+            if active_target and active_target.status in ("CHECKED_IN", "IN_PROGRESS", "COMPLETED"):
+                abort(409, description="Không hủy đề nghị khi khách đã đến, đang khám hoặc ca tái khám đã hoàn tất.")
         link_appointment(visit, row, appointment_id, values)
         for key, value in values.items():
             setattr(row, key, value)

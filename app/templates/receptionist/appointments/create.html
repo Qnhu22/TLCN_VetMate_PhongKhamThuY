@@ -16,6 +16,8 @@
   </div>
 
   <section class="receptionist-panel receptionist-detail-panel vm-booking-panel">
+    {% if follow_up_choices %}<form method="get" class="vm-booking-grid"><div class="vm-booking-field vm-booking-wide"><label for="follow-up-choice">Đề nghị tái khám</label><select id="follow-up-choice" name="followUpID"><option value="">Lịch khám thông thường</option>{% for item in follow_up_choices %}<option value="{{ item.followUpID }}" {{ 'selected' if follow_up and follow_up.followUpID == item.followUpID else '' }}>#{{ item.followUpID }} · {{ item.scheduledDate.strftime('%d/%m/%Y') }} · {{ item.reason[:80] }}</option>{% endfor %}</select></div><div class="vm-booking-wide"><button class="receptionist-pet-filter-btn" type="submit">Chọn đề nghị</button></div></form>{% endif %}
+    {% if follow_up %}<p>Đặt lịch tái khám #{{ follow_up.followUpID }} · Ngày bác sĩ đề nghị {{ follow_up.scheduledDate.strftime('%d/%m/%Y') }}. Ngày hẹn thực tế được lưu riêng, tự liên kết khi đặt thành công.</p>{% endif %}
     <div id="booking-message" class="vm-booking-alert"
          role="status" aria-live="polite"
          {% if not error %}hidden{% endif %}>
@@ -88,6 +90,7 @@
           class="vm-booking-grid vm-booking-post">
 
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if follow_up %}<input type="hidden" name="followUpID" value="{{ follow_up.followUpID }}">{% endif %}
       <input type="hidden" name="serviceID" id="post-service">
       <input type="hidden" name="scheduledDate" id="post-day">
       <input type="hidden" name="veterinarianID" id="post-vet">

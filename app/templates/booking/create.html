@@ -86,6 +86,8 @@
 
                     {% if pets and services %}
 
+                    {% if follow_up %}<div class="vm-create-alert is-info"><span>Đặt lịch từ đề nghị tái khám #{{ follow_up.followUpID }} · Ngày bác sĩ đề nghị: {{ follow_up.scheduledDate.strftime('%d/%m/%Y') }}. Ngày hẹn thực tế có thể khác; lịch sẽ tự liên kết sau khi đặt thành công.</span></div>{% endif %}
+
                     <form method="POST"
                           action="{{ url_for('booking.create_appointment') }}"
                           class="vm-create-form">
@@ -93,6 +95,7 @@
                         <input type="hidden"
                                name="csrf_token"
                                value="{{ csrf_token }}">
+                        {% if follow_up %}<input type="hidden" name="followUpID" value="{{ follow_up.followUpID }}">{% endif %}
 
                         <div class="vm-create-section-heading">
                             <span>01</span>

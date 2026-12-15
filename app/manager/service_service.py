@@ -22,12 +22,12 @@ from app.service_catalog import eligible_doctor_ids
 def require_schema(write=False):
     for model in (Service, ServiceCategory, ServiceSpecialty, VeterinarianService, Specialty):
         if not table_ready(model.__table__, model.__table__.columns.keys()):
-            abort(503, description="Thiếu cấu trúc dịch vụ. Kiểm tra 07_clinic.sql.")
+            abort(503, description="Thiếu cấu trúc dịch vụ. Kiểm tra database/schema/07_clinic.sql.")
     if not pricing.enabled():
-        abort(503, description="Quản lý bảng giá cần SERVICE_PRICING_ENABLED=true và QLPK_service_pricing.sql.")
+        abort(503, description="Quản lý bảng giá cần SERVICE_PRICING_ENABLED=true và database/migrations/QLPK_05_service_pricing.sql.")
     pricing.require_prices(snapshots=True)
     if write and not audit_ready():
-        abort(503, description="Cần chạy QLPK_shared_audit.sql trước khi ghi nghiệp vụ.")
+        abort(503, description="Cần chạy database/migrations/QLPK_02_shared_audit.sql trước khi ghi nghiệp vụ.")
 
 
 def event(action, kind, row_id, before=None, after=None, reason=None):

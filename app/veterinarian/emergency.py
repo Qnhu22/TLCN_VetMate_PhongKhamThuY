@@ -1,5 +1,7 @@
 """Emergency admission policy using existing clinic/booking tables only."""
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
+
+from flask import current_app
 
 from app.extensions import db
 from app.models import (Appointment, ClinicStaff, Service, ServiceSpecialty, Specialty,
@@ -15,6 +17,14 @@ def aware(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
+def clinic_open(at):
+    clock = aware(at).astimezone(LOCAL_TZ).time().replace(tzinfo=None)
+    from app.booking.appointment_request_policy import WORK_SESSIONS
+    sessions = current_app.config.get("CLINIC_WORK_SESSIONS",
+        tuple((begin.isoformat(),end.isoformat()) for begin,end in WORK_SESSIONS))
+    return any(time.fromisoformat(begin) <= clock < time.fromisoformat(end) for begin, end in sessions)
+
+
 def lock_start_capacity(appointment, vet_id):
     """All new starts coordinate on doctor and pet, including routine cases."""
     from app.models import Pet
@@ -25,7 +35,14 @@ def lock_start_capacity(appointment, vet_id):
         db.or_(Appointment.veterinarianID == vet_id, Appointment.petID == appointment.petID),
         Appointment.status == "IN_PROGRESS", Appointment.appointmentType == "EMERGENCY",
         Appointment.appointmentID != appointment.appointmentID).limit(1))
-    return active_emergency is not None
+    if active_emergency is not None:
+        return True
+    if appointment.appointmentType != "EMERGENCY":
+        return db.session.scalar(db.select(Appointment.appointmentID).where(
+            Appointment.veterinarianID == vet_id, Appointment.status == "CHECKED_IN",
+            Appointment.scheduledDate == utc_now().astimezone(LOCAL_TZ).date(),
+            Appointment.appointmentType == "EMERGENCY", Appointment.appointmentID != appointment.appointmentID).limit(1)) is not None
+    return False
 
 
 def emergency_issue(appointment, vet_id, lock=False):
@@ -37,6 +54,8 @@ def emergency_issue(appointment, vet_id, lock=False):
     """
     now = utc_now()
     local = now.astimezone(LOCAL_TZ)
+    if not clinic_open(now):
+        return "Ngoài giờ hoạt động của phòng khám; không nhận ca cấp cứu mới."
     if (appointment.veterinarianID != vet_id or appointment.bookingSource != "RECEPTION"
             or appointment.priority != "URGENT" or appointment.scheduledDate != local.date()
             or appointment.checkedInAt is None
@@ -69,10 +88,8 @@ def emergency_issue(appointment, vet_id, lock=False):
     if not (schedule.morningStartTime <= clock < schedule.morningEndTime
             or schedule.afternoonStartTime <= clock < schedule.afternoonEndTime):
         return "Chỉ nhận ca cấp cứu mới trong giờ làm việc đã được phân công, không trong giờ nghỉ/ngoài giờ."
-    checkin_clock = aware(appointment.checkedInAt).astimezone(LOCAL_TZ).time().replace(tzinfo=None)
-    if not (schedule.morningStartTime <= checkin_clock < schedule.morningEndTime
-            or schedule.afternoonStartTime <= checkin_clock < schedule.afternoonEndTime):
-        return "Thời điểm tiếp nhận cấp cứu không nằm trong giờ làm; cần lễ tân kiểm tra dữ liệu."
+    if not clinic_open(appointment.checkedInAt):
+        return "Thời điểm tiếp nhận cấp cứu không nằm trong giờ hoạt động; cần lễ tân kiểm tra dữ liệu."
     from app.booking.leave_policy import worker_leave_issue
     if worker_leave_issue(vet.staffID,now):
         return "Bác sĩ đang trong khoảng nghỉ đã duyệt; cần lễ tân/quản lý phân công lại."

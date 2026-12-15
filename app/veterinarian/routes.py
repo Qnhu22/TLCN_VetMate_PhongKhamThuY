@@ -41,13 +41,22 @@ def template_context():
             "leave_effective_status":rules.effective_status,"leave_actual_days":rules.days}
 
 
+def schedule_context(first, last):
+    rows = schedules(g.veterinarian.veterinarianID, first, last)
+    windows = rules.approved_leave_windows([g.vet_staff.staffID], first, last)
+    return {'schedules': rows, 'schedule_states': {
+        (row.veterinarianID, row.workDate): rules.schedule_display_status(g.vet_staff.staffID, row, windows)
+        for row in rows
+    }}
+
+
 @veterinarian_bp.get("/")
 @veterinarian_required("VET_DASHBOARD_VIEW")
 def dashboard():
     day = today()
     return render_template("veterinarian/dashboard.html", day=day,
         stats=daily_stats(g.veterinarian.veterinarianID, day),
-        schedules=schedules(g.veterinarian.veterinarianID, day, day),
+        **schedule_context(day, day),
         specialties=specialties(g.veterinarian.veterinarianID))
 
 
@@ -63,7 +72,7 @@ def working_schedules():
     except (ValueError, OverflowError):
         abort(400, description="Ngày không hợp lệ.")
     return render_template("veterinarian/schedules.html", view=view, selected_date=raw or today().isoformat(),
-        first=first, last=last, schedules=schedules(g.veterinarian.veterinarianID, first, last),
+        first=first, last=last, **schedule_context(first, last),
         specialties=specialties(g.veterinarian.veterinarianID))
 
 

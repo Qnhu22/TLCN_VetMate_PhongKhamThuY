@@ -150,6 +150,10 @@ def ensure_diagnostics_resolved(visit_id):
 
 
 def save_record(visit_id, vet_id, staff_id, form, complete=False):
+    linked_followups = []
+    if complete:
+        from app.booking.follow_ups import lock_completion_followups
+        linked_followups = lock_completion_followups(visit_id, vet_id)
     visit, appointment, queue = lock_record(visit_id, vet_id)
     validate_revision(visit, form.get("revision", ""))
     data, record_weight, errors = validate_record(form, complete)
@@ -171,6 +175,8 @@ def save_record(visit_id, vet_id, staff_id, form, complete=False):
         appointment.status = "COMPLETED"
         queue.status = "DONE"
         queue.completedAt = now
+        from app.booking.follow_ups import visit_completed
+        visit_completed(visit, linked_followups)
     saved_id = visit.visitID
     db.session.commit()
     return saved_id, {}

@@ -146,6 +146,8 @@ def create_order(visit_id, vet_id, form):
     visit.updatedAt = now
     db.session.flush()
     order_id = order.diagnosticOrderID
+    from app.notifications.services import diagnostic_assigned
+    diagnostic_assigned(order)
     db.session.commit()
     return order_id, {}
 

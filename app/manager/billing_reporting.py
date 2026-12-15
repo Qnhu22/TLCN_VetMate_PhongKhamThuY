@@ -10,7 +10,7 @@ EVENTS = '''WITH item_totals AS (
 ), totals AS (SELECT "invoiceID",sum(amount) amount FROM item_totals GROUP BY 1),
 events AS (
  SELECT p."paidAt" at, p."paymentMethod" method,
- CASE t."sourceType" WHEN 'SERVICE' THEN 'Dịch vụ' WHEN 'MEDICINE' THEN 'Thuốc' WHEN 'PRODUCT' THEN 'POS' ELSE 'Chưa phân loại' END category,
+ CASE t."sourceType" WHEN 'SERVICE' THEN 'Dịch vụ' WHEN 'MEDICINE' THEN 'Thuốc' WHEN 'VACCINATION' THEN 'Vaccine' WHEN 'PRODUCT' THEN 'POS' ELSE 'Chưa phân loại' END category,
  CASE WHEN s.amount=p.amount THEN t.amount WHEN s.amount>0 THEN p.amount*t.amount/s.amount ELSE p.amount END received, 0::numeric refunded
  FROM billing.payments p LEFT JOIN totals s USING ("invoiceID") LEFT JOIN item_totals t USING ("invoiceID")
  WHERE p.status='SUCCESS'

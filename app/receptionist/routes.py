@@ -488,18 +488,18 @@ def pets():
 
     query = (
         db.session.query(Pet)
-        .join(
+        .outerjoin(
             OwnerProfile,
             Pet.ownerID == OwnerProfile.ownerID,
         )
-        .join(
+        .outerjoin(
             User,
             OwnerProfile.userID == User.userID,
         )
         .filter(
-            User.roles.any(
+            or_(db.and_(Pet.isTemporary.is_(True),Pet.status=="ACTIVE"),User.roles.any(
                 Role.roleCode == "PET_OWNER"
-            )
+            ))
         )
     )
 
@@ -551,6 +551,8 @@ def pet_detail(pet_id):
 
     if pet is None:
         abort(404)
+    if pet.isTemporary:
+        return redirect(url_for("receptionist.emergency_complete_pet",pet_id=pet_id))
 
     if (
         pet.owner is None
@@ -758,6 +760,8 @@ def pet_edit(pet_id):
         abort(403)
 
     pet = db.session.get(Pet, pet_id)
+    if pet and pet.isTemporary:
+        return redirect(url_for("receptionist.emergency_complete_pet",pet_id=pet_id))
 
     if (
         pet is None
@@ -919,8 +923,8 @@ def appointments():
     query = (
         db.session.query(Appointment)
         .join(Pet, Appointment.petID == Pet.petID)
-        .join(OwnerProfile, Pet.ownerID == OwnerProfile.ownerID)
-        .join(User, OwnerProfile.userID == User.userID)
+        .outerjoin(OwnerProfile, Pet.ownerID == OwnerProfile.ownerID)
+        .outerjoin(User, OwnerProfile.userID == User.userID)
     )
 
     # Thống kê toàn bộ lịch, độc lập với bộ lọc.
@@ -962,7 +966,12 @@ def appointments():
     if selected_status:
         query = query.filter(Appointment.status == selected_status)
     if selected_type:
-        query = query.filter(Appointment.appointmentType == selected_type)
+        if selected_type == "WALK_IN":
+            query = query.filter(or_(Appointment.appointmentType == "WALK_IN", db.and_(Appointment.appointmentType == "SCHEDULED", Appointment.intakeMode == "WALK_IN")))
+        elif selected_type == "SCHEDULED":
+            query = query.filter(Appointment.appointmentType == "SCHEDULED", Appointment.intakeMode != "WALK_IN")
+        else:
+            query = query.filter(Appointment.appointmentType == selected_type)
     if selected_date:
         query = query.filter(Appointment.scheduledDate == selected_date)
 
@@ -1069,8 +1078,25 @@ def appointment_create_form(pet_id):
     if pet is None:
         abort(404)
 
+    from app.booking.follow_ups import booking_context, can_book, pet_recommendations
+    raw_follow_id = (request.form if request.method == "POST" else request.args).get("followUpID")
+    follow_up = booking_context(raw_follow_id, pet_id=pet_id)
+    if follow_up and request.method == "GET" and not can_book(follow_up):
+        if follow_up.appointment and follow_up.appointment.status not in ("CANCELLED", "NO_SHOW"):
+            return redirect(url_for("receptionist.appointment_detail", appointment_id=follow_up.appointmentID))
+        abort(409, description="Đề nghị tái khám đã kết thúc.")
+
     services = bookable_services()
     data = request.form if request.method == "POST" else request.args
+    if follow_up and request.method == "GET":
+        from werkzeug.datastructures import MultiDict
+        from app.models import MedicalVisit
+        source_visit = db.session.get(MedicalVisit, follow_up.visitID)
+        data = MultiDict(request.args)
+        data.setdefault("serviceID", str(source_visit.appointment.serviceID) if source_visit.appointment and any(s["serviceID"] == source_visit.appointment.serviceID for s in services) else "")
+        data.setdefault("scheduledDate", max(follow_up.scheduledDate, datetime.now(LOCAL_TZ).date()).isoformat())
+        data.setdefault("veterinarianID", str(follow_up.veterinarianID or ""))
+        data.setdefault("reason", ("Tái khám: " + follow_up.reason)[:2000])
     mode = data.get("intakeMode", "SCHEDULED")
     service_id = data.get("serviceID", type=int)
     vet_id = data.get("veterinarianID", type=int)
@@ -1162,6 +1188,9 @@ def appointment_create_form(pet_id):
                             db.session.add(appointment)
                             db.session.flush()
                             appointment_id = appointment.appointmentID
+                            if follow_up:
+                                from app.booking.follow_ups import attach
+                                attach(str(follow_up.followUpID), appointment)
                             db.session.commit()
                             if mode == "WALK_IN":
                                 flash("Đã tạo lịch khám trực tiếp. Xác nhận khách có mặt để tiếp nhận vào hàng đợi.", "success")
@@ -1192,6 +1221,7 @@ def appointment_create_form(pet_id):
         selected_source=data.get("bookingSource", "RECEPTION"),
         selected_mode=mode,
         reason=data.get("reason", ""), error=error,
+        follow_up=follow_up, follow_up_choices=pet_recommendations(pet_id),
         today=today, max_date=today + timedelta(days=ONLINE_BOOKING_MAX_DAYS),
         max_booking_days=ONLINE_BOOKING_MAX_DAYS,
         csrf_token=get_customer_csrf_token(),
@@ -1453,8 +1483,11 @@ def appointment_detail(appointment_id):
         db.session.rollback()
         current_app.logger.exception('Request expiry reconciliation failed')
     active_request = pending_request(appointment.appointmentID)
+    from app.receptionist.emergency import services_query as emergency_services_query
+    from app.booking.follow_ups import linked_recommendation
     return render_template(
         "receptionist/appointments/detail.html",
+        linked_follow_up=linked_recommendation(appointment.appointmentID),
         proposal_info=proposal_display(active_request),
         can_propose=proposal_eligible(appointment, now),
         proposal_max_date=now.date() + timedelta(days=90),
@@ -1467,6 +1500,8 @@ def appointment_detail(appointment_id):
         preferred_veterinarian=preferred_veterinarian,
 
         queue_entry=appointment.queueEntry,
+        emergency_services=emergency_services_query().all()
+            if appointment.status=="CHECKED_IN" and appointment.appointmentType!="EMERGENCY" else [],
         reception_options=reception_options(appointment),
 
         policy=policy,
@@ -1533,6 +1568,7 @@ def appointment_queue():
     # Lấy danh sách hàng đợi theo ngày
     query = (
         db.session.query(QueueEntry)
+        .join(Appointment,Appointment.appointmentID==QueueEntry.appointmentID)
         .filter(QueueEntry.queueDate == selected_day)
     )
 
@@ -1543,6 +1579,7 @@ def appointment_queue():
 
     entries = (
         query.order_by(
+            (Appointment.appointmentType=="EMERGENCY").desc(),
             QueueEntry.queueNumber.asc(),
             QueueEntry.queueEntryID.asc()
         ).all()
@@ -1749,6 +1786,7 @@ def appointment_confirm(appointment_id):
         now = datetime.now(timezone.utc)
 
         # Chính thức phân công bác sĩ.
+        previous_vet_id = appointment.veterinarianID
         appointment.veterinarianID = selected_vet_id
 
         appointment.status = "CONFIRMED"
@@ -1756,6 +1794,10 @@ def appointment_confirm(appointment_id):
         appointment.confirmedAt = now
         appointment.updatedAt = now
 
+        from app.manager.leave_service import refresh_appointment_impacts
+        refresh_appointment_impacts(appointment, "RECEPTIONIST", staff_id)
+        from app.notifications.services import appointment_coordinated
+        appointment_coordinated(appointment, previous_vet_id, confirmed=True)
         db.session.commit()
 
         flash(

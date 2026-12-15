@@ -85,8 +85,12 @@ def schedules():
         specialties.setdefault(vet_id, []).append(name)
     leave_windows = service.approved_leave_windows([vet.staffID for vet, _, _, _ in doctors], days[0], days[-1])
     leave_badges = set()
+    schedule_states = {}
     for vet, _, _, _ in doctors:
         for d in days:
+            row = mapping.get((vet.veterinarianID, d))
+            if row is not None:
+                schedule_states[(vet.veterinarianID, d)] = service.schedule_display_status(vet.staffID, row, leave_windows)
             values = {k: getattr(mapping[(vet.veterinarianID, d)], k) if (vet.veterinarianID, d) in mapping else service.times(service.DEFAULTS)[k]
                       for k in service.TIME_KEYS}
             if service.leave_overlaps_windows(vet.staffID, d, values, leave_windows):
@@ -102,7 +106,7 @@ def schedules():
     return render_template("manager/schedules.html", days=days, doctors=doctors, mapping=mapping,
         day=day, mode=mode, previous_url=schedule_url(date=(start-timedelta(days=len(days))).isoformat()),
         next_url=schedule_url(date=(start+timedelta(days=len(days))).isoformat()),
-        specialties=specialties, leave_badges=leave_badges, today=today, pagination=pager,
+        specialties=specialties, leave_badges=leave_badges, schedule_states=schedule_states, today=today, pagination=pager,
         keyword=keyword, selected_status=status, selected_specialty=specialty_id, specialty_options=specialty_options,
         include_past=include_past == '1', warning_groups=grouped_warnings, warning_days=warning_days,
         warning_count=sum(len(items) for items in grouped_warnings.values()),

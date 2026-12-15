@@ -186,3 +186,39 @@ def inventory_supplier_edit(supplier_id=None):
     return render_template('manager/inventory_supplier_form.html',row=row,error=error,
         values=request.form if request.method=='POST' else ({c.name:getattr(row,c.name) for c in row.__table__.columns} if row else {'status':'ACTIVE'}),
         revision=service.revision(row) if row else None)
+
+
+@manager_bp.route('/inventory/vaccine-links', methods=['GET', 'POST'])
+@inventory_required('QLPK_PRODUCT_MANAGE')
+def inventory_vaccine_links():
+    from app.models import Vaccine
+    from app.manager.queries import table_ready
+    from app.manager.audit import append_event
+    from app.inventory import stock
+    if not table_ready(Vaccine.__table__, Vaccine.__table__.columns.keys()):
+        abort(503, description='Cần chạy migration MERGE04B_vaccination_stock.sql.')
+    eligible = db.select(Product).join(ProductCategory, Product.categoryID == ProductCategory.productCategoryID).join(MedicineProfile, MedicineProfile.productID == Product.productID).where(Product.status == 'ACTIVE', ProductCategory.isActive.is_(True), Product.onlineSalePolicy != 'DIRECT')
+    if request.method == 'POST':
+        try:
+            stock.lock_management()
+            vaccine = service.get(Vaccine, service.positive_id(request.form.get('vaccineID')), True)
+            old = vaccine.stockProductID
+            if request.form.get('previous', '') != str(old or ''):
+                raise ValueError('Liên kết đã thay đổi. Vui lòng kiểm tra lại.')
+            raw = request.form.get('productID', '')
+            new = service.positive_id(raw) if raw else None
+            if new is not None:
+                if not vaccine.isActive:
+                    raise ValueError('Vaccine đã ngừng hoạt động.')
+                stock.lock_products([new])
+                if db.session.scalar(eligible.where(Product.productID == new)) is None:
+                    raise ValueError('Chỉ chọn thuốc đang hoạt động, không bán trực tiếp online.')
+            if old != new:
+                vaccine.stockProductID = new
+                append_event('UPDATE', 'VACCINE_STOCK_LINK', vaccine.vaccineID, before={'stockProductID':old}, after={'stockProductID':new})
+            db.session.commit()
+            flash('Đã lưu liên kết vaccine.', 'success')
+        except (ValueError, SQLAlchemyError) as exc:
+            flash(failure(exc), 'error')
+        return redirect(url_for('manager.inventory_vaccine_links'), code=303)
+    return render_template('manager/inventory_vaccine_links.html', vaccines=db.session.scalars(db.select(Vaccine).order_by(Vaccine.name)).all(), products=db.session.scalars(eligible.order_by(Product.name)).all(), all_products={p.productID:p for p in db.session.scalars(db.select(Product)).all()})

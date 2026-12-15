@@ -84,7 +84,7 @@ def make_pdf(invoice, lines, payments, linked=(), online=None):
         ]))
         story.extend([cust_tbl, Spacer(1, 6)])
 
-    for kind, label in [('SERVICE', 'DỊCH VỤ KHÁM'), ('MEDICINE', 'THUỐC ĐÃ CẤP'), ('PRODUCT', 'SẢN PHẨM')]:
+    for kind, label in [('SERVICE', 'DỊCH VỤ KHÁM'), ('MEDICINE', 'THUỐC ĐÃ CẤP'), ('VACCINATION','VACCINE ĐÃ TIÊM'), ('PRODUCT', 'SẢN PHẨM')]:
         group = [l for l in lines if l['sourceType'] == kind]
         if not group:
             continue

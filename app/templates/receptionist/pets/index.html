@@ -126,9 +126,9 @@
                         </td>
 
                         <td>
-                            <strong>{{ pet.owner.user.fullName }}</strong>
+                            <strong>{{ pet.owner.user.fullName if pet.owner and pet.owner.user else pet.temporaryContactName or 'Hồ sơ tạm' }}</strong>
                             <div class="receptionist-pet-muted">
-                                {{ pet.owner.user.email }}
+                                {{ pet.owner.user.email if pet.owner and pet.owner.user else pet.temporaryContactPhone or 'Cần bổ sung thông tin' }}
                             </div>
                         </td>
 

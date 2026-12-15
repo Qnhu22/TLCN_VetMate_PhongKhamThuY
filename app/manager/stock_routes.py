@@ -165,7 +165,7 @@ def document_filter(query,column):
             if request.args.get(field):query=query.where(column==positive_id(request.args[field]))
     except (ValueError,OverflowError):abort(400,description='Bộ lọc ngày/sản phẩm/nhà cung cấp/người lập không hợp lệ.')
     kind=request.args.get('kind','')
-    if kind not in ('','IMPORT','EXPORT','PRESCRIPTION','ADJUSTMENT','SALE','EXPIRED','RETURN'):abort(400)
+    if kind not in ('','IMPORT','EXPORT','PRESCRIPTION','ADJUSTMENT','SALE','EXPIRED','RETURN','VACCINATION'):abort(400)
     if kind:query=query.where(InventoryTransaction.transactionType==kind)
     source=request.args.get('source','')
     if source not in ('','shop','clinic'):abort(400)

@@ -11,10 +11,13 @@ from app.receptionist.overview import require_reception
 from app.receptionist.csrf import get_customer_csrf_token, validate_customer_csrf
 
 BASE = '''SELECT v."visitID", v."visitCode", v."visitDate", p.name AS pet,
- p."ownerID", u."fullName" AS customer, i."invoiceID", i.status AS invoice_status, i.total
+ CASE WHEN i."invoiceID" IS NOT NULL THEN i."ownerID" ELSE p."ownerID" END AS "ownerID",
+ COALESCE(i."customerName", CASE WHEN i."invoiceID" IS NULL THEN COALESCE(u."fullName", NULLIF(p."temporaryContactName",'')) END, 'Khách cấp cứu chưa xác định') AS customer,
+ CASE WHEN i."invoiceID" IS NOT NULL THEN i."customerPhone" ELSE COALESCE(u.phone,p."temporaryContactPhone") END AS "customerPhone",
+ u.email AS "customerEmail", o.address AS "customerAddress", i."invoiceID", i.status AS invoice_status, i.total
  FROM medical."medicalVisits" v JOIN medical.pets p ON p."petID"=v."petID"
- JOIN medical."ownerProfiles" o ON o."ownerID"=p."ownerID"
- JOIN auth.users u ON u."userID"=o."userID"
+ LEFT JOIN medical."ownerProfiles" o ON o."ownerID"=p."ownerID"
+ LEFT JOIN auth.users u ON u."userID"=o."userID"
  LEFT JOIN billing.invoices i ON i."visitID"=v."visitID" WHERE v.status='COMPLETED' '''
 
 def rows(sql, **params):
@@ -31,13 +34,14 @@ def items(visit_id):
       FROM medical.prescriptions r JOIN medical."prescriptionItems" p ON p."prescriptionID"=r."prescriptionID"
       JOIN inventory.products x ON x."productID"=p."productID" WHERE r."visitID"=:v AND r.status='ACTIVE'
       ORDER BY p."prescriptionItemID"''', v=visit_id)
+    vaccines = rows('''SELECT 'VACCINATION' AS kind, "vaccinationID" AS source, "stockName" AS name, "stockQuantity" AS quantity, "stockUnitPrice" AS price FROM medical."vaccinationRecords" WHERE "visitID"=:v AND "stockBatchID" IS NOT NULL''', v=visit_id)
     warnings = []
     if not services:
         warnings.append('Ca khám chưa có dịch vụ và giá chốt. Cần đối chiếu trước khi lập hóa đơn.')
     for m in meds:
         if m['quantity'] != m['prescribed']:
             warnings.append(f"{m['name']}: đã cấp {m['quantity']:g}/{m['prescribed']:g}. Cần hoàn tất cấp phát.")
-    lines = [dict(r, amount=(Decimal(r['quantity'])*r['price']).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)) for r in [*services,*meds] if r['quantity']>0]
+    lines = [dict(r, amount=(Decimal(r['quantity'])*r['price']).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)) for r in [*services,*meds,*vaccines] if r['quantity']>0]
     return lines, warnings
 
 @receptionist_bp.get('/billing')
@@ -128,7 +132,7 @@ def billing_index():
             sql += ' AND i."invoiceType" = :inv_type'
         if status_f in ('DRAFT', 'ISSUED', 'VOIDED'):
             sql += ' AND i.status = :st'
-    phone_clause = ' OR coalesce(x."customerPhone",\'\') ILIKE :q' if mode == 'drafts' else ''
+    phone_clause = ' OR coalesce(x."customerPhone",\'\') ILIKE :q'
     sql='SELECT * FROM ('+sql+''' ) x WHERE (coalesce(x."visitCode",'') ILIKE :q OR coalesce(x.pet,'') ILIKE :q OR x.customer ILIKE :q OR ('HD-'||lpad(x."invoiceID"::text,6,'0')) ILIKE :q''' + phone_clause + ')'
     if day: sql+=' AND x."visitDate"::date=CAST(:day AS date)'
     params=dict(q='%'+q+'%',day=day,inv_type=inv_type,st=status_f)
@@ -146,6 +150,8 @@ def billing_index():
     )
 
 def clinic_orders(owner, invoice):
+    if owner is None:
+        return []
     from app.shop.checkout import order_items, order_total
     from app.shop.sepay import payment_review_required
     candidates = rows('''SELECT o.*, (o."pickupExpiresAt" AT TIME ZONE 'Asia/Ho_Chi_Minh') AS pickup_local
@@ -175,6 +181,10 @@ def billing_visit(visit_id):
     if request.method=='POST':
         validate_customer_csrf(); lock_management()
         db.session.execute(text('SELECT "visitID" FROM medical."medicalVisits" WHERE "visitID"=:v FOR UPDATE'),{'v':visit_id})
+        # Serialize invoice creation with completion of a temporary pet identity.
+        db.session.execute(text('''SELECT p."petID" FROM medical.pets p
+            JOIN medical."medicalVisits" v ON v."petID"=p."petID"
+            WHERE v."visitID"=:v FOR UPDATE OF p'''), {'v':visit_id})
     found=rows(BASE+' AND v."visitID"=:v',v=visit_id)
     if not found: abort(404)
     visit=found[0]; iid=visit['invoiceID']; editable=not iid or visit['invoice_status']=='DRAFT'
@@ -216,7 +226,7 @@ def billing_visit(visit_id):
             total=sum((l['amount'] for l in lines),Decimal(0))+sum((amount-paid for _,amount,paid in chosen),Decimal(0))
             if not iid:
                 staff=rows('''SELECT "staffID" FROM clinic."clinicStaff" WHERE "userID"=:u AND status='ACTIVE' ''',u=current_user.userID)[0]['staffID']
-                iid=db.session.execute(text('''INSERT INTO billing.invoices ("visitID","ownerID","createdByStaffID",total,"customerName","customerPhone","customerEmail","customerAddress") SELECT :v,:o,:s,:t,u."fullName",u.phone,u.email,o.address FROM medical."ownerProfiles" o JOIN auth.users u ON u."userID"=o."userID" WHERE o."ownerID"=:o RETURNING "invoiceID"'''),dict(v=visit_id,o=visit['ownerID'],s=staff,t=total)).scalar_one()
+                iid=db.session.execute(text('''INSERT INTO billing.invoices ("visitID","ownerID","createdByStaffID",total,"customerName","customerPhone","customerEmail","customerAddress") VALUES (:v,:o,:s,:t,:name,:phone,:email,:address) RETURNING "invoiceID"'''),dict(v=visit_id,o=visit['ownerID'],s=staff,t=total,name=visit['customer'],phone=visit['customerPhone'],email=visit['customerEmail'] if visit['ownerID'] else None,address=visit['customerAddress'] if visit['ownerID'] else None)).scalar_one()
             else:
                 locked=rows('SELECT status FROM billing.invoices WHERE "invoiceID"=:i FOR UPDATE',i=iid)
                 if locked[0]['status']!='DRAFT': raise ValueError('Hóa đơn đã khóa.')

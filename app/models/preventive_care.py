@@ -1,4 +1,4 @@
-"""Mappings for database/12_medical_vaccinations_followups.sql."""
+"""Mappings for database/schema/12_medical_vaccinations_followups.sql."""
 from app.extensions import db
 
 
@@ -11,6 +11,7 @@ class Vaccine(db.Model):
         {"schema": "medical"},
     )
     vaccineID = db.Column(db.BigInteger, primary_key=True)
+    stockProductID = db.Column(db.BigInteger, db.ForeignKey("inventory.products.productID", ondelete="RESTRICT"))
     name = db.Column(db.String(200), nullable=False)
     manufacturer = db.Column(db.String(200))
     targetDisease = db.Column(db.Text, nullable=False)
@@ -40,6 +41,10 @@ class VaccinationRecord(db.Model):
     nextDueDate = db.Column(db.Date)
     reaction = db.Column(db.Text)
     note = db.Column(db.Text)
+    stockBatchID = db.Column(db.BigInteger, db.ForeignKey("inventory.productBatches.batchID", ondelete="RESTRICT"))
+    stockQuantity = db.Column(db.Numeric(12,3))
+    stockUnitPrice = db.Column(db.Numeric(14,2))
+    stockName = db.Column(db.String(200))
     vaccine = db.relationship("Vaccine", lazy="selectin")
 
 

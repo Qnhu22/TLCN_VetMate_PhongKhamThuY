@@ -48,7 +48,7 @@
         <div class="receptionist-panel-header">
             <div>
                 <h2>Danh sách hàng đợi</h2>
-                <p>Danh sách được sắp xếp theo số thứ tự tiếp nhận.</p>
+                <p>Cấp cứu được ưu tiên hiển thị; số tiếp nhận dùng để nhận diện lượt, bác sĩ quyết định ưu tiên chuyên môn.</p>
             </div>
         </div>
 
@@ -117,12 +117,13 @@
                         <td>
                             <div class="vm-queue-pet">
                                 <strong>{{ appt.pet.name }}</strong>
+                                {% if appt.appointmentType=='EMERGENCY' %}<span class="receptionist-appointment-tag is-emergency">Cấp cứu</span>{% elif appt.appointmentType == "WALK_IN" or (appt.appointmentType == "SCHEDULED" and appt.intakeMode == "WALK_IN") %}<span>Walk-in</span>{% endif %}
                                 <small>{{ appt.appointmentCode }}</small>
                             </div>
                         </td>
 
                         <td>
-                            {{ appt.pet.owner.user.fullName }}
+                            {{ appt.pet.owner.user.fullName if appt.pet.owner and appt.pet.owner.user else appt.pet.temporaryContactName or 'Hồ sơ tạm' }}
                         </td>
 
                         <td>

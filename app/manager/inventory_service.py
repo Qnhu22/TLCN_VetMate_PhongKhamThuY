@@ -19,8 +19,8 @@ from app.models import ProductCategory,Product,MedicineProfile,Supplier,ProductP
 def require_schema(write=False):
     for model in (ProductCategory,Product,MedicineProfile,Supplier,ProductPriceChange):
         if not table_ready(model.__table__,model.__table__.columns.keys()):
-            abort(503,description='Thiếu danh mục thuốc/nhà cung cấp/lịch sử giá. Kiểm tra SQL 21 rồi chạy QLPK_inventory_catalog.sql.')
-    if write and not audit_ready():abort(503,description='Thiếu audit chung. Kiểm tra QLPK_shared_audit.sql.')
+            abort(503,description='Thiếu danh mục thuốc/nhà cung cấp/lịch sử giá. Kiểm tra SQL 21 rồi chạy database/migrations/QLPK_12_inventory_catalog.sql.')
+    if write and not audit_ready():abort(503,description='Thiếu audit chung. Kiểm tra database/migrations/QLPK_02_shared_audit.sql.')
 
 
 def get(model,key,lock=False):

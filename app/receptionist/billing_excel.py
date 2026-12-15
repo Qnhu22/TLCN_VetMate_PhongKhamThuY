@@ -97,7 +97,7 @@ def make_excel(invoice, lines, payments, linked=(), online=None):
     for idx, text_val in enumerate(('STT', 'Phân loại', 'Tên dịch vụ / sản phẩm', 'Số lượng', 'Đơn giá (đ)', 'Thành tiền (đ)'), 1):
         _text(hdr, idx, text_val, 7)
 
-    group_labels = {'SERVICE': 'Dịch vụ khám', 'MEDICINE': 'Thuốc đã cấp', 'PRODUCT': 'Sản phẩm'}
+    group_labels = {'SERVICE': 'Dịch vụ khám', 'MEDICINE': 'Thuốc đã cấp', 'VACCINATION':'Vaccine đã tiêm', 'PRODUCT': 'Sản phẩm'}
     for stt, item in enumerate(lines, 1):
         _, row = add_row(21)
         _num(row, 1, stt, 8)
