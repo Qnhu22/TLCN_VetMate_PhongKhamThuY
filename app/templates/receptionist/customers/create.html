@@ -10,7 +10,7 @@
     <div class="customer-create-header">
         <div>
             <div class="customer-create-breadcrumb">
-                <a href="{{ url_for('receptionist.customers') }}">
+                <a href="{{ url_for('receptionist.billing_pos', resume=1) if from_pos else url_for('receptionist.customers') }}">
                     Khách hàng
                 </a>
                 <span>/</span>
@@ -26,7 +26,7 @@
         </div>
 
         <a
-            href="{{ url_for('receptionist.customers') }}"
+            href="{{ url_for('receptionist.billing_pos', resume=1) if from_pos else url_for('receptionist.customers') }}"
             class="customer-create-back"
         >
             ← Quay lại
@@ -48,9 +48,10 @@
 
         <form
             method="POST"
-            action="{{ url_for('receptionist.customer_create') }}"
+            action="{{ url_for('receptionist.customer_create', from_booking=1 if from_booking else 0, from_pos=1 if from_pos else 0) }}"
             class="customer-create-form"
         >
+            <input type="hidden" name="from_pos" value="{{ 1 if from_pos else 0 }}">
 
             <input
                 type="hidden"
@@ -207,7 +208,7 @@
             <div class="customer-create-actions">
 
                 <a
-                    href="{{ url_for('receptionist.customers') }}"
+                    href="{{ url_for('receptionist.billing_pos', resume=1) if from_pos else url_for('receptionist.customers') }}"
                     class="customer-create-cancel"
                 >
                     Hủy

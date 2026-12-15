@@ -17,7 +17,7 @@ STAFF_PREFIXES = {
 
 
 def create_staff_identity(user, role_code):
-    if role_code not in STAFF_PREFIXES or user.status not in ("ACTIVE", "INACTIVE"):
+    if role_code not in STAFF_PREFIXES or user.status not in ("ACTIVE", "INACTIVE", "LOCKED"):
         raise ValueError("Unsupported staff account.")
     db.session.flush()
     if db.session.scalar(db.select(ClinicStaff.staffID).where(ClinicStaff.userID == user.userID)):
@@ -27,10 +27,27 @@ def create_staff_identity(user, role_code):
         # Legacy/custom codes can occupy the natural code of a newly allocated user ID.
         code = STAFF_PREFIXES[role_code] + uuid4().hex[:20].upper()
     staff = ClinicStaff(userID=user.userID, staffCode=code,
-                        staffType=role_code, status=user.status)
+                        staffType=role_code, status="ACTIVE" if user.status == "ACTIVE" else "INACTIVE")
     db.session.add(staff)
     db.session.flush()
     if role_code == "VETERINARIAN":
-        db.session.add(Veterinarian(staffID=staff.staffID, status=user.status))
+        db.session.add(Veterinarian(staffID=staff.staffID, status=staff.status))
     db.session.flush()
     return staff
+
+
+def sync_staff_identity(user, codes):
+    codes = set(codes) & STAFF_PREFIXES.keys()
+    if not codes:
+        return
+    staff = db.session.scalar(db.select(ClinicStaff).where(ClinicStaff.userID == user.userID))
+    primary = next(code for code in STAFF_PREFIXES if code in codes)
+    if staff is None:
+        staff = create_staff_identity(user, primary)
+    elif staff.staffType not in codes:
+        staff.staffType = primary
+    if "VETERINARIAN" in codes:
+        vet = db.session.scalar(db.select(Veterinarian).where(Veterinarian.staffID == staff.staffID))
+        if vet is None:
+            db.session.add(Veterinarian(staffID=staff.staffID, status=staff.status))
+    db.session.flush()

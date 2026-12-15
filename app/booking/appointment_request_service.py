@@ -148,7 +148,7 @@ def require_actor(a, actor, role):
         raise RequestError('Bạn không có quyền thao tác.')
     if role == 'PET_OWNER' and owner_user_id(a) != actor.userID:
         raise RequestError('Bạn không có quyền thao tác.')
-    if role == 'RECEPTIONIST' and not ClinicStaff.query.filter_by(userID=actor.userID, status='ACTIVE', staffType='RECEPTIONIST').first():
+    if role == 'RECEPTIONIST' and not ClinicStaff.query.filter_by(userID=actor.userID, status='ACTIVE').filter(ClinicStaff.has_job_role("RECEPTIONIST")).first():
         raise RequestError('Nhân viên không còn hoạt động.')
 
 
@@ -158,7 +158,7 @@ def notify(uid, a, kind, title, content):
 
 
 def notify_reception(a, kind, title, content):
-    users = User.query.join(ClinicStaff, ClinicStaff.userID == User.userID).filter(User.status=='ACTIVE', ClinicStaff.status=='ACTIVE', ClinicStaff.staffType=='RECEPTIONIST', User.roles.any(db.and_(Role.roleCode=='RECEPTIONIST', Role.isActive.is_(True)))).all()
+    users = User.query.join(ClinicStaff, ClinicStaff.userID == User.userID).filter(User.status=='ACTIVE', ClinicStaff.status=='ACTIVE', ClinicStaff.has_job_role("RECEPTIONIST"), User.roles.any(db.and_(Role.roleCode=='RECEPTIONIST', Role.isActive.is_(True)))).all()
     for u in users:
         notify(u.userID, a, kind, title, content)
 
@@ -409,6 +409,11 @@ def proposal_options(a, day, now=None, *, browse=False):
         raise RequestError('Lịch không đủ điều kiện đề xuất thay đổi.')
     if not now.date() <= day <= now.date() + timedelta(days=90):
         raise RequestError('Ngày đề xuất phải trong 90 ngày tới.')
+    from app.booking.follow_ups import validate_linked_edit
+    try:
+        validate_linked_edit(a, a.petID, day)
+    except ValueError as exc:
+        raise RequestError(str(exc)) from exc
     if find_duplicate_service_appointment(a.petID, a.serviceID, day, a.appointmentID):
         raise RequestError('Thú cưng đã có lịch hoặc giữ chỗ cùng dịch vụ trong ngày.')
     service = next((s for s in db.session.execute(SERVICES_SQL).mappings() if s['serviceID'] == a.serviceID), None)
@@ -518,7 +523,7 @@ def resolve_change_proposal(appointment_id, request_id, version, actor, action, 
         end = start + timedelta(minutes=configured_duration(a.serviceID, r.proposedVeterinarianID))
         if not any(v['id'] == str(r.proposedVeterinarianID) and slot in v['slots'] for v in options) or end.date() != day or end.time() != r.proposedEndTime:
             return invalidate('Bác sĩ, khung giờ hoặc thời lượng khám đã thay đổi.')
-        staff = ClinicStaff.query.filter_by(userID=r.requestedByUserID, status='ACTIVE', staffType='RECEPTIONIST').first()
+        staff = ClinicStaff.query.filter_by(userID=r.requestedByUserID, status='ACTIVE').filter(ClinicStaff.has_job_role("RECEPTIONIST")).first()
         sender = db.session.get(User, r.requestedByUserID)
         if not staff or not sender or sender.status != 'ACTIVE' or not sender.has_role('RECEPTIONIST'):
             return invalidate('Nhân viên gửi đề xuất không còn đủ quyền xử lý.')
@@ -624,7 +629,7 @@ def resolve_reschedule(appointment_id, request_id, version, actor, action, note=
         end = start + timedelta(minutes=configured_duration(a.serviceID, r.proposedVeterinarianID))
         if not any(v['id'] == str(r.proposedVeterinarianID) and slot in v['slots'] for v in options) or end.date() != day or end.time() != r.proposedEndTime:
             raise RequestError('Khung giờ hoặc bác sĩ không còn phù hợp. Hãy đề xuất phương án khác hoặc từ chối.')
-        staff = ClinicStaff.query.filter_by(userID=actor.userID, status='ACTIVE', staffType='RECEPTIONIST').first()
+        staff = ClinicStaff.query.filter_by(userID=actor.userID, status='ACTIVE').filter(ClinicStaff.has_job_role("RECEPTIONIST")).first()
         if staff is None:
             raise RequestError('Nhân viên không còn hoạt động.')
         now = database_now()

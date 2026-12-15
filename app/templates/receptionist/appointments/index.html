@@ -169,7 +169,7 @@
                         <td>
                             {% if a.appointmentType == 'EMERGENCY' %}
                                 <span class="receptionist-appointment-tag is-emergency">Cấp cứu</span>
-                            {% elif a.appointmentType == 'WALK_IN' %}
+                            {% elif a.appointmentType == 'WALK_IN' or (a.appointmentType == 'SCHEDULED' and a.intakeMode == 'WALK_IN') %}
                                 <span class="receptionist-appointment-tag is-walkin">Đến trực tiếp</span>
                             {% else %}
                                 <span class="receptionist-appointment-tag">Đặt trước</span>
@@ -177,7 +177,7 @@
                         </td>
                         <td>
                             {% if a.bookingSource == 'ONLINE' %}Trực tuyến
-                            {% elif a.bookingSource == 'RECEPTION' %}Tại quầy
+                            {% elif a.bookingSource == 'RECEPTION' %}Tại quầy{% if a.intakeMode == 'WALK_IN' %} · Walk-in{% endif %}
                             {% elif a.bookingSource == 'PHONE' %}Điện thoại
                             {% else %}—{% endif %}
                         </td>

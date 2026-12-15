@@ -20,7 +20,7 @@ def veterinarian_required(permission):
                 db.select(ClinicStaff, Veterinarian)
                 .join(Veterinarian, Veterinarian.staffID == ClinicStaff.staffID)
                 .where(ClinicStaff.userID == current_user.userID,
-                       ClinicStaff.staffType == "VETERINARIAN",
+                       ClinicStaff.has_job_role("VETERINARIAN"),
                        ClinicStaff.status == "ACTIVE", Veterinarian.status == "ACTIVE")
             ).first()
             if identity is None:

@@ -80,7 +80,12 @@ def appointments():
     query = appointment_query(g.veterinarian.veterinarianID).join(Pet)
     kind = selected_type()
     if kind:
-        query = query.filter(Appointment.appointmentType == kind)
+        if kind == "WALK_IN":
+            query = query.filter(or_(Appointment.appointmentType == "WALK_IN", db.and_(Appointment.appointmentType == "SCHEDULED", Appointment.intakeMode == "WALK_IN")))
+        elif kind == "SCHEDULED":
+            query = query.filter(Appointment.appointmentType == "SCHEDULED", Appointment.intakeMode != "WALK_IN")
+        else:
+            query = query.filter(Appointment.appointmentType == kind)
     if day:
         query = query.filter(Appointment.scheduledDate == day)
     if status:
@@ -134,7 +139,12 @@ def queue():
         QueueEntry.status.in_(("WAITING", "CALLED")))
     kind = selected_type()
     if kind:
-        query = query.filter(Appointment.appointmentType == kind)
+        if kind == "WALK_IN":
+            query = query.filter(or_(Appointment.appointmentType == "WALK_IN", db.and_(Appointment.appointmentType == "SCHEDULED", Appointment.intakeMode == "WALK_IN")))
+        elif kind == "SCHEDULED":
+            query = query.filter(Appointment.appointmentType == "SCHEDULED", Appointment.intakeMode != "WALK_IN")
+        else:
+            query = query.filter(Appointment.appointmentType == kind)
     pagination = paginate(query.order_by((Appointment.appointmentType == "EMERGENCY").desc(), (Appointment.priority == "URGENT").desc(),
         QueueEntry.queueNumber, QueueEntry.checkedInAt))
     return render_template("veterinarian/queue.html", pagination=pagination, day=day, selected_type=kind,

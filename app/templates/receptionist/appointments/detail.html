@@ -27,6 +27,7 @@
             </span>
             <h1>Chi tiết lịch hẹn</h1>
             <p>Mã lịch: {{ appointment.appointmentCode }}</p>
+            {% if linked_follow_up %}<p><strong>Tái khám #{{ linked_follow_up.followUpID }}</strong> · Ngày đề nghị: {{ linked_follow_up.scheduledDate.strftime('%d/%m/%Y') }} · {{ linked_follow_up.reason }}</p>{% endif %}
             {% if appointment.appointmentType=='EMERGENCY' %}<a class="receptionist-pet-filter-btn" href="{{ url_for('receptionist.emergency_detail',appointment_id=appointment.appointmentID) }}">Tiếp nhận / phân công cấp cứu</a>{% endif %}
         </div>
 
@@ -221,7 +222,7 @@
                 <strong>
                     {% if appointment.appointmentType == 'EMERGENCY' %}
                         Cấp cứu
-                    {% elif appointment.appointmentType == 'WALK_IN' %}
+                    {% elif appointment.appointmentType == 'WALK_IN' or (appointment.appointmentType == 'SCHEDULED' and appointment.intakeMode == 'WALK_IN') %}
                         Đến trực tiếp
                     {% else %}
                         Đặt trước
@@ -230,7 +231,7 @@
             </div>
 
             <div>
-                <span>Nguồn đặt</span>
+                <span>Nguồn đặt{% if appointment.intakeMode == "WALK_IN" %} · Khám trực tiếp (Walk-in){% endif %}</span>
                 <strong>
                     {% if appointment.bookingSource == 'ONLINE' %}
                         Trực tuyến

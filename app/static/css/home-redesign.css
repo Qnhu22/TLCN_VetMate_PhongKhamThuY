@@ -1,0 +1,292 @@
+/* =========================================================
+   VETMATE HOMEPAGE POLISH & INTEGRATED SECTIONS
+   Tương thích cả 3 theme: default, light, dark
+   ========================================================= */
+
+.home-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.home-quick-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--public-border, var(--border));
+    background: color-mix(in srgb, var(--public-surface, var(--surface)) 86%, transparent);
+    color: var(--public-text, var(--text-primary));
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.home-quick-pill:hover {
+    transform: translateY(-1px);
+    border-color: var(--public-primary, var(--magenta));
+    background: color-mix(in srgb, var(--public-primary, var(--magenta)) 10%, var(--public-surface, var(--surface)));
+}
+
+.home-quick-pill i {
+    color: var(--public-primary-hover, var(--magenta));
+}
+
+/* Section Header & Action Bar */
+.home-section-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+.home-section-top .home-section-heading {
+    margin-bottom: 0;
+}
+
+.home-view-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--public-border, var(--border));
+    background: var(--public-surface, var(--surface));
+    color: var(--public-text, var(--text-primary));
+    font-weight: 650;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.home-view-all:hover {
+    border-color: var(--public-primary, var(--magenta));
+    transform: translateY(-1px);
+}
+
+/* Upgraded Service Cards */
+.home-service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+}
+
+.home-service-card {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding: 20px;
+    border-radius: 18px;
+    border: 1px solid var(--public-border, var(--border));
+    background: var(--public-surface, var(--surface));
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.home-service-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--public-primary, var(--magenta));
+    box-shadow: 0 12px 26px rgba(137, 77, 91, 0.12);
+}
+
+.home-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.home-cat-badge {
+    font-size: 0.76rem;
+    font-weight: 650;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--public-primary, var(--magenta)) 11%, transparent);
+    color: var(--public-primary-hover, var(--magenta));
+}
+
+/* Doctor Cards */
+.home-doctors-section {
+    padding-top: 10px;
+}
+
+.home-doctor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+}
+
+.home-doctor-card {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    padding: 20px;
+    border-radius: 18px;
+    border: 1px solid var(--public-border, var(--border));
+    background: var(--public-surface, var(--surface));
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.home-doctor-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--public-primary, var(--magenta));
+    box-shadow: 0 12px 26px rgba(137, 77, 91, 0.12);
+}
+
+.home-doctor-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.home-doctor-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    background: color-mix(in srgb, var(--public-primary, var(--magenta)) 14%, transparent);
+    color: var(--public-primary-hover, var(--magenta));
+    flex: none;
+}
+
+.home-doctor-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.home-doctor-head small {
+    color: var(--public-text-soft, var(--text-secondary));
+    font-size: 0.82rem;
+}
+
+.home-doctor-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.home-doctor-tags span {
+    font-size: 0.78rem;
+    padding: 4px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--public-border, var(--border));
+    background: var(--public-bg, var(--background));
+}
+
+.home-doctor-bio {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--public-text-soft, var(--text-secondary));
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Integrated Shop Showcase */
+.home-shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.home-shop-card {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 18px;
+    border: 1px solid var(--public-border, var(--border));
+    background: var(--public-surface, var(--surface));
+    text-decoration: none;
+    color: var(--public-text, var(--text-primary));
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.home-shop-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--public-primary, var(--magenta));
+    box-shadow: 0 12px 26px rgba(137, 77, 91, 0.12);
+}
+
+.home-shop-img-wrap {
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--public-bg, var(--background));
+    border: 1px solid var(--public-border, var(--border));
+}
+
+.home-shop-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.home-shop-info {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+}
+
+.home-shop-info small {
+    color: var(--public-text-soft, var(--text-secondary));
+    font-size: 0.8rem;
+}
+
+.home-shop-info h3 {
+    margin: 0;
+    font-size: 0.98rem;
+    line-height: 1.35;
+}
+
+.home-shop-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--public-border, var(--border));
+}
+
+.home-shop-foot strong {
+    color: var(--public-primary-hover, var(--magenta));
+    font-size: 1.02rem;
+}
+
+.home-shop-foot span {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--public-text-soft, var(--text-secondary));
+}
+
+@media (max-width: 600px) {
+    .home-section-top {
+        align-items: flex-start;
+    }
+    .home-view-all {
+        width: 100%;
+        justify-content: center;
+    }
+    .home-shop-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .home-shop-card {
+        padding: 10px;
+    }
+}
+
+@media (max-width: 390px) {
+    .home-shop-grid {
+        grid-template-columns: 1fr;
+    }
+}

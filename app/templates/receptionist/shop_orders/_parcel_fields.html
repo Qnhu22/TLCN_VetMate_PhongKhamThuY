@@ -1,0 +1,12 @@
+{% if parcel %}
+<fieldset class="rs-parcel-fields">
+  <legend>Thông số đóng gói thực tế</legend>
+  <div class="rs-parcel-inputs">
+  {% for k,label in [('weight','Khối lượng (g)'),('length','Dài (cm)'),('width','Rộng (cm)'),('height','Cao (cm)')] %}
+    <label>{{ label }}<input type="number" name="parcel_{{ k }}" min="1" max="{{ 20000 if k=='weight' else 100 }}" value="{{ (order.actualShippingParcel or parcel)[k] }}" required></label>
+  {% endfor %}
+  </div>
+  <label class="rs-parcel-check"><input type="checkbox" name="parcel_confirm" value="yes" required><span>Đã kiểm tra kiện đóng gói</span></label>
+  <small>Phí khách đã chốt không tự thay đổi.</small>
+</fieldset>
+{% else %}<p>Chưa đủ thông số sản phẩm để tạo vận đơn.</p>{% endif %}

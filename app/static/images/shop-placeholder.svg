@@ -1,0 +1,41 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 320 280"
+     role="img"
+     aria-labelledby="title">
+
+    <title id="title">VetMate - Chưa có ảnh sản phẩm</title>
+
+    <rect width="320" height="280"
+          rx="20" fill="#f7e9ee"/>
+
+    <g fill="#b46f9e">
+
+        <ellipse cx="91" cy="102" rx="17" ry="24"
+                 transform="rotate(-28 91 102)"/>
+
+        <ellipse cx="135" cy="73" rx="19" ry="27"
+                 transform="rotate(-10 135 73)"/>
+
+        <ellipse cx="185" cy="73" rx="19" ry="27"
+                 transform="rotate(10 185 73)"/>
+
+        <ellipse cx="229" cy="102" rx="17" ry="24"
+                 transform="rotate(28 229 102)"/>
+
+        <path d="M160 117
+                 C130 117 99 151 99 175
+                 C99 204 132 207 160 189
+                 C188 207 221 204 221 175
+                 C221 151 190 117 160 117 Z"/>
+
+    </g>
+
+    <text x="160" y="243"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="23"
+          font-weight="600"
+          fill="#794660">VetMate</text>
+
+</svg>

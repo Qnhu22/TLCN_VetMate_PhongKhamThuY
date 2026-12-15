@@ -9,6 +9,12 @@ class ClinicStaff(db.Model):
         db.CheckConstraint('"status" IN (\'ACTIVE\', \'INACTIVE\')'),
         {"schema": "clinic"},
     )
+    @classmethod
+    def has_job_role(cls, code):
+        from app.models import UserRole, Role
+        return db.exists(db.select(UserRole.userID).join(Role, Role.roleID == UserRole.roleID).where(
+            UserRole.userID == cls.userID, Role.roleCode == code, Role.isActive.is_(True)))
+
     staffID = db.Column(db.BigInteger, primary_key=True)
     userID = db.Column(db.BigInteger, db.ForeignKey("auth.users.userID", ondelete="RESTRICT"), nullable=False, unique=True)
     staffCode = db.Column(db.String(30), nullable=False, unique=True)

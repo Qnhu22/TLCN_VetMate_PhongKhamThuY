@@ -1,0 +1,136 @@
+{% extends 'layouts/receptionist.html' %}
+{% block title %}Tạo yêu cầu trả hàng | VetMate{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reception-billing.css') }}">{% endblock %}
+{% macro money(n) %}{{ '{:,.0f}'.format(n or 0).replace(',','.') }} đ{% endmacro %}
+{% block content %}<div class="bill">
+<header class="receptionist-page-header">
+    <div>
+        <a href="{{ url_for('receptionist.billing_visit', visit_id=invoice.visitID) if invoice.visitID else url_for('receptionist.billing_pos_detail', invoice_id=invoice.invoiceID) }}">← Quay lại hóa đơn HD-{{ '%06d'|format(invoice.invoiceID) }}</a>
+        <h1>Trả hàng tại quầy · HD-{{ '%06d'|format(invoice.invoiceID) }}</h1>
+        <p>Thời hạn trả hàng: 7 ngày kể từ ngày phát hành (đến {{ deadline.strftime('%d/%m/%Y %H:%M') }}).</p>
+    </div>
+    <span class="bill-tag {{ 'bill-paid' if within_window else 'bill-draft' }}">{{ 'Trong thời hạn trả hàng' if within_window else 'Đã quá hạn 7 ngày' }}</span>
+</header>
+
+{% if not within_window %}
+<section class="bill-panel">
+    <p class="bill-warning">Hóa đơn HD-{{ '%06d'|format(invoice.invoiceID) }} đã quá thời hạn trả hàng 7 ngày kể từ thời điểm phát hành ({{ (invoice.issuedAt or invoice.createdAt).strftime('%d/%m/%Y %H:%M') }}). Không thể tạo yêu cầu trả hàng mới.</p>
+</section>
+{% else %}
+<form method="post" id="pos-return-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <input type="hidden" name="idempotency_key" value="{{ idem_key }}">
+    <div class="bill-columns">
+        <section class="bill-panel">
+            <h2>Sản phẩm đủ điều kiện trả</h2>
+            <div class="bill-customer" style="margin-bottom:16px">
+                <div>
+                    <small>Khách hàng</small>
+                    <strong>{{ invoice.customer }}</strong>
+                    <small>{{ invoice.customerPhone or '' }}</small>
+                    <small>{{ invoice.customerEmail or '' }}</small>
+                </div>
+                <div>
+                    <small>Hóa đơn gốc</small>
+                    <strong>HD-{{ '%06d'|format(invoice.invoiceID) }}</strong>
+                    <small>Còn có thể hoàn tối đa: {{ money(summary.refundable_remaining) }}</small>
+                </div>
+            </div>
+
+            {% for ln in lines %}
+            {% set key = ln.invoiceItemID ~ '_' ~ ln.batchID %}
+            <div class="bill-line" style="align-items:center;flex-wrap:wrap">
+                <div style="flex:1;min-width:220px">
+                    <strong>{{ ln.itemName }}</strong>
+                    <small>{{ ln.productCode }} · Lô: {{ ln.lotNumber }}{% if ln.expiryDate %} (HSD: {{ ln.expiryDate.strftime('%d/%m/%Y') }}){% endif %}</small>
+                    <small>Đã mua: {{ ln.purchasedQty|int }} · Đã trả: {{ ln.returnedQty|int }} · Còn được trả: <strong>{{ ln.remainingQty|int }}</strong> · Đơn giá: {{ money(ln.unitPrice) }}</small>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                    <label class="pos-qty">SL trả
+                        <input type="number" class="ret-qty" name="qty_{{ key }}" min="0" max="{{ ln.remainingQty|int }}" step="1"
+                               value="{{ form.get('qty_' ~ key, 0) }}" data-price="{{ ln.unitPrice }}" {% if ln.remainingQty <= 0 %}disabled{% endif %}>
+                    </label>
+                    <label style="min-width:210px">Tình trạng dự kiến
+                        <select name="cond_{{ key }}" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:9px;background:var(--background);color:var(--text-primary);font:inherit" {% if ln.remainingQty <= 0 %}disabled{% endif %}>
+                            <option value="ELIGIBLE" {% if form.get('cond_' ~ key) == 'ELIGIBLE' %}selected{% endif %}>Đủ điều kiện bán lại (nhập lô gốc)</option>
+                            <option value="DAMAGED" {% if form.get('cond_' ~ key) == 'DAMAGED' %}selected{% endif %}>Hư hỏng (không nhập kho)</option>
+                            <option value="EXPIRED" {% if form.get('cond_' ~ key) == 'EXPIRED' %}selected{% endif %}>Hết hạn (không nhập kho)</option>
+                            <option value="UNSELLABLE" {% if form.get('cond_' ~ key) == 'UNSELLABLE' %}selected{% endif %}>Không bán lại được</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            {% else %}
+            <p class="bill-empty">Hóa đơn này không có sản phẩm vật lý đủ điều kiện trả hàng.</p>
+            {% endfor %}
+        </section>
+
+        <aside class="bill-panel bill-summary">
+            <h2>Thông tin trả hàng &amp; hoàn tiền</h2>
+            <small>Số tiền dự kiến hoàn</small>
+            <div class="bill-total" id="ret-preview-total">0 đ</div>
+
+            <label class="pos-label" style="margin-top:14px">Lý do trả hàng *
+                <input name="reason" required minlength="3" maxlength="300" value="{{ form.get('reason', '') }}" placeholder="Ví dụ: Đổi ý, lỗi bao bì...">
+            </label>
+            <label class="pos-label">Ghi chú
+                <input name="note" maxlength="300" value="{{ form.get('note', '') }}" placeholder="Ghi chú thêm tại quầy (nếu có)">
+            </label>
+            <label class="pos-label">Phương thức hoàn tiền
+                <select name="method" id="ret-method">
+                    <option value="CASH" {% if pref_method=='CASH' %}selected{% endif %}>Tiền mặt tại quầy</option>
+                    <option value="BANK_TRANSFER" {% if pref_method=='BANK_TRANSFER' %}selected{% endif %}>Chuyển khoản (QR)</option>
+                </select>
+            </label>
+
+            <div id="ret-bank-fields" {% if pref_method!='BANK_TRANSFER' %}hidden{% endif %}>
+                <label class="pos-label">Ngân hàng nhận hoàn tiền
+                    <select name="bank">
+                        <option value="">-- Chọn ngân hàng --</option>
+                        {% for code, bname in banks.items() %}
+                        <option value="{{ code }}" {% if form.get('bank')==code %}selected{% endif %}>{{ bname }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="pos-label">Số tài khoản
+                    <input name="account" value="{{ form.get('account', '') }}" placeholder="Nhập số tài khoản nhận">
+                </label>
+                <label class="pos-label">Tên chủ tài khoản
+                    <input name="holder" value="{{ form.get('holder', '') }}" placeholder="NGUYEN VAN A">
+                </label>
+            </div>
+
+            <button type="submit" class="bill-primary" id="ret-submit-btn">Tạo phiếu trả hàng</button>
+        </aside>
+    </div>
+</form>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const methodSel = document.getElementById('ret-method');
+    const bankBox = document.getElementById('ret-bank-fields');
+    const totalEl = document.getElementById('ret-preview-total');
+    const qtyInputs = document.querySelectorAll('.ret-qty');
+    const form = document.getElementById('pos-return-form');
+    const btn = document.getElementById('ret-submit-btn');
+
+    const syncMethod = () => {
+        const isBank = methodSel.value === 'BANK_TRANSFER';
+        bankBox.hidden = !isBank;
+    };
+    const syncTotal = () => {
+        let sum = 0;
+        qtyInputs.forEach(inp => {
+            const q = Math.max(0, Number(inp.value) || 0);
+            sum += q * Number(inp.dataset.price || 0);
+        });
+        totalEl.textContent = sum.toLocaleString('vi-VN') + ' đ';
+    };
+    methodSel.addEventListener('change', syncMethod);
+    qtyInputs.forEach(i => i.addEventListener('input', syncTotal));
+    form.addEventListener('submit', () => { btn.disabled = true; });
+    syncMethod();
+    syncTotal();
+});
+</script>
+{% endif %}
+</div>{% endblock %}

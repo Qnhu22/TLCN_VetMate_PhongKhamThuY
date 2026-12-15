@@ -1,3 +1,4 @@
+from app.audit import record_auth_event
 import re
 from datetime import datetime, timezone, timedelta
 
@@ -109,8 +110,30 @@ def get_default_route(user):
     return url_for("main.home")
 
 
+@auth_bp.route("/working-role", methods=["GET", "POST"])
+def choose_working_role():
+    from app.auth.csrf import get_activation_csrf_token, validate_activation_csrf
+    if not current_user.is_authenticated or current_user.status != "ACTIVE":
+        return redirect(url_for("auth.login"))
+    codes = current_user.assigned_role_codes()
+    if request.method == "POST":
+        validate_activation_csrf()
+        code = request.form.get("role")
+        if code not in codes:
+            abort(403)
+        previous = current_user.working_role()
+        session["working_role"] = code
+        if previous != code:
+            record_auth_event(current_user, "ROLE_SWITCH", before={"roleCode": previous}, after={"roleCode": code})
+            db.session.commit()
+        return redirect(get_default_route(current_user), code=303)
+    return render_template("auth/working_role.html", roles=[r for r in current_user.roles if r.isActive], csrf_token=get_activation_csrf_token())
+
+
 def get_login_route(user):
     """Open the role overview at sign-in; its route still enforces all RBAC checks."""
+    if len(user.assigned_role_codes()) > 1 and not user.working_role():
+        return url_for("auth.choose_working_role")
     if not user.has_role("SYSTEM_ADMIN"):
         if user.has_role("VETERINARIAN"):
             return url_for("veterinarian.dashboard")
@@ -176,6 +199,22 @@ def login():
         return redirect(
             get_login_route(current_user)
         )
+
+    if request.method == "GET":
+        from urllib.parse import urlsplit, parse_qs
+        from app.shop.catalog import positive_id
+        session.pop("shop_booking_return", None)
+        try:
+            target = urlsplit(request.args.get("next", ""))
+            if not target.scheme and not target.netloc and target.path == url_for("booking.create_appointment"):
+                raw = parse_qs(target.query).get("product_id", [None])[0]
+                if raw:
+                    session["shop_booking_return"] = positive_id(raw)
+        except ValueError:
+            pass
+
+    if request.args.get("shop_cart") == "1":
+        session["shop_cart_return"] = True
 
     if request.method == "POST":
         email = (
@@ -255,11 +294,19 @@ def login():
                 "auth/login.html"
             )
 
+        session.pop("working_role", None)
         login_user(user, remember=remember)
 
         user.lastLoginAt = datetime.now(timezone.utc)
+        record_auth_event(user, "LOGIN")
         db.session.commit()
 
+        booking_product = session.pop("shop_booking_return", None)
+        cart_return = session.pop("shop_cart_return", False)
+        if booking_product and user.has_role("PET_OWNER"):
+            return redirect(url_for("booking.create_appointment", product_id=booking_product))
+        if cart_return and user.has_role("PET_OWNER"):
+            return redirect(url_for("shop.cart_page"))
         return redirect(get_login_route(user))
 
     return render_template(
@@ -1549,7 +1596,10 @@ def logout():
     """Đăng xuất khỏi VetMate."""
 
     if current_user.is_authenticated:
+        record_auth_event(current_user, "LOGOUT")
+        db.session.commit()
         logout_user()
+        session.pop("working_role", None)
 
     return redirect(
         url_for("main.home")

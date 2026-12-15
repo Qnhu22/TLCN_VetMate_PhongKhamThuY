@@ -1,0 +1,40 @@
+.vm-refund-summary{display:grid;gap:16px;min-width:0}.vm-refund-summary h2,.vm-refund-summary p{margin:0}.vm-refund-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.vm-refund-badge{font-size:.85rem;font-weight:600;border-radius:999px;padding:6px 12px;background:#b58a3020;color:inherit;border:1px solid #b58a3060}.vm-refund-badge.is-done{background:#27865e18;border-color:#27865e60}.vm-refund-amount{display:grid;gap:5px;padding:16px;border-radius:12px;background:#99517f12}.vm-refund-amount strong{font-size:1.6rem;color:var(--accent,#99517f)}.vm-refund-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin:0;flex:1}.vm-refund-grid>div{border-bottom:1px solid var(--public-border,var(--border-color,#a0809033));padding:8px 0;min-width:0}.vm-refund-grid dt{font-size:.85rem;opacity:.8;margin-bottom:6px}.vm-refund-grid dd{margin:0;font-weight:600;overflow-wrap:anywhere}.vm-refund-transfer{display:flex;align-items:center;gap:24px;flex-wrap:wrap}.vm-refund-transfer img{object-fit:contain;background:white;border-radius:12px;max-width:100%;height:auto}.vm-refund-message{padding:12px 14px;border-radius:10px;background:#99517f10;line-height:1.5}.vm-refund-confirm{border:1px solid var(--border-color,#a0809033);border-radius:12px;padding:14px}.vm-refund-confirm summary{cursor:pointer;font-weight:600}.vm-refund-confirm form{margin-top:14px;display:grid;gap:12px}.vm-refund-confirm input:not([type=checkbox]):not([type=hidden]),.vm-refund-confirm textarea{width:100%;padding:10px;border:1px solid var(--border-color,#a0809060);border-radius:9px;background:var(--surface,transparent);color:inherit;font:inherit}.vm-refund-actions{display:flex;justify-content:flex-end}.vm-refund-copy{font-size:.8rem!important;min-height:30px!important;padding:4px 8px!important}.vm-refund-fields [data-refund-lookup]{justify-self:start}.vm-refund-fields [data-lookup-status]{line-height:1.4}@media(max-width:600px){.vm-refund-grid{grid-template-columns:1fr;flex-basis:100%}.vm-refund-transfer{justify-content:center}}
+
+.vm-cancel-dialog .vm-refund-fields{display:grid;gap:12px;padding:16px;margin:12px 0;border:1px solid var(--public-border,#a0809033);border-radius:14px;background:#99517f08;min-width:0}.vm-cancel-dialog .vm-refund-fields h3,.vm-cancel-dialog .vm-refund-fields p{margin:0}.vm-refund-form-head{display:grid;gap:10px}.vm-refund-form-amount{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:9px;background:#99517f12}.vm-refund-form-amount strong{color:var(--accent,#99517f);font-size:1.15rem}.vm-cancel-dialog .vm-refund-fields label{display:grid;gap:6px;margin:0;font-size:.9rem;font-weight:600;min-width:0}.vm-cancel-dialog .vm-refund-fields input,.vm-cancel-dialog .vm-refund-fields select{box-sizing:border-box;width:100%;min-width:0;height:44px;margin:0;font-weight:400}.vm-refund-account-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}.vm-cancel-dialog .vm-refund-fields [data-refund-lookup]{height:44px;min-height:44px;padding:0 12px;white-space:nowrap;color:var(--accent,#99517f);border:1px solid #99517f55;border-radius:9px;font-size:.85rem}.vm-cancel-dialog .vm-refund-fields small{font-size:.8rem;line-height:1.45;opacity:.85;margin:0}.vm-cancel-dialog .vm-refund-fields [data-lookup-status]{margin-top:-5px}.vm-cancel-dialog .vm-refund-fields :focus-visible{outline:2px solid #99517f;outline-offset:2px}@media(max-width:380px){.vm-refund-account-row{grid-template-columns:1fr}.vm-cancel-dialog .vm-refund-fields [data-refund-lookup]{justify-self:stretch}}
+
+.rs-cancel-refund-box{display:grid;gap:12px;margin:12px 0 16px;padding:14px;border:1px solid var(--border-color,var(--border,#a0809033));border-radius:12px;background:var(--surface,transparent)}
+
+/* Cancellation result: use existing public theme tokens and responsive grid. */
+.vm-cancel-result summary{cursor:pointer;font-weight:650;line-height:1.5;color:var(--shop-ink,var(--public-text));overflow-wrap:anywhere}
+.vm-cancel-result summary i{margin-inline-end:6px}
+.vm-cancel-result-body{display:grid;gap:12px;margin-top:14px;min-width:0}
+.vm-cancel-result-body .vm-refund-grid{margin:0;min-width:0}
+.vm-cancel-result-body dd{overflow-wrap:anywhere;white-space:pre-wrap}
+.vm-cancel-support{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--public-border);border-radius:12px;background:var(--public-surface);line-height:1.55;overflow-wrap:anywhere}
+.vm-cancel-support p{margin:0;font-size:.9rem}
+.vm-cancel-support i{margin-inline-end:5px}
+@media(max-width:600px){.vm-cancel-result-body .vm-refund-grid{grid-template-columns:minmax(0,1fr)}.vm-cancel-support{padding:10px 12px}}
+
+/* Compact pending cancellation card, shared by COD and SePay. */
+.shop-page .vm-pending-cancel{display:grid;gap:14px;padding:clamp(14px,2vw,20px);min-width:0}
+.vm-pending-head{display:flex;align-items:center;gap:12px;min-width:0}
+.vm-pending-head>div{min-width:0}
+.vm-pending-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--accent,#99517f) 12%,transparent);color:var(--accent,#99517f);font-size:1.25rem}
+.shop-page .vm-pending-head h2{margin:0 0 3px;font-size:1.05rem;line-height:1.4;color:var(--shop-ink,var(--public-text,inherit))}
+.vm-pending-head small{font-size:.82rem;line-height:1.4}
+.vm-pending-reason{display:grid;gap:4px;border-top:1px solid var(--public-border);padding-top:12px;min-width:0}
+.vm-pending-reason>span{font-size:.85rem}
+.shop-page .vm-pending-reason p{margin:0;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.vm-pending-refund{border-top:1px solid var(--public-border);padding-top:12px;min-width:0}
+.vm-pending-refund h3{font-size:.95rem;margin:0 0 6px;font-weight:600}
+.vm-pending-refund-grid{gap:4px 24px;margin:0}
+.vm-pending-refund-grid>div{padding:6px 0}
+.shop-page .vm-pending-help{display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 12px;border-radius:9px;background:color-mix(in srgb,var(--accent,#99517f) 6%,transparent);font-size:.85rem;line-height:1.5}
+.vm-pending-help i{flex:none;margin-top:2px}
+@media(max-width:600px){.shop-page .vm-pending-cancel{gap:12px}.vm-pending-refund-grid{grid-template-columns:minmax(0,1fr)}.vm-pending-icon{flex-basis:38px;height:38px}}
+
+.vm-cancel-staff-line { display:flex; flex-wrap:wrap; align-items:center; gap: 4px 12px; }
+.vm-cancel-staff-phone { display:inline-flex; align-items:center; gap:6px; color:inherit; font-weight:500; white-space:nowrap; text-decoration:none; }
+.vm-cancel-staff-phone:hover, .vm-cancel-staff-phone:focus-visible { text-decoration:underline; }
+
+.vm-refund-prerequisites{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--public-border,var(--border-color,#a0809033));border-radius:10px}.vm-refund-prerequisites p{display:flex;align-items:baseline;gap:8px}.vm-refund-prerequisites .bi-check-circle{color:#27865e}

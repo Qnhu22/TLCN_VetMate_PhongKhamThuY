@@ -11,4 +11,4 @@
 {% if visit.status == 'COMPLETED' %}<p class="vet-muted">Bệnh án đã hoàn tất và được khóa chỉnh sửa. Thanh toán được theo dõi riêng.</p>{% endif %}</section>
 {% include 'veterinarian/_emergency_visit.html' %}
 {% if not can_update_record %}{% include 'veterinarian/_record_care_menu.html' %}{% endif %}
-{% set pet = visit.pet %}{% include 'veterinarian/_pet_information.html' %}{% include 'veterinarian/_record_summary.html' %}{% endblock %}
+{% set pet = visit.pet %}{% include 'veterinarian/_pet_information.html' %}{% include 'veterinarian/_record_summary.html' %}{% if current_user.has_permission('PRESCRIPTION_VIEW') %}<section class="receptionist-panel"><h2>Đơn thuốc và cấp phát</h2><p class="vet-muted">Theo dõi đơn thuốc và số lượng đã cấp tại kho.</p><a class="dashboard-secondary-button" href="{{ url_for('veterinarian.prescription_list',visit_id=visit.visitID) }}">Xem đơn thuốc</a></section>{% endif %}{% endblock %}

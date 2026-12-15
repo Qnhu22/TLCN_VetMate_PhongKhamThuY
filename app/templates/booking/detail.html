@@ -50,6 +50,7 @@ Chi tiết lịch hẹn | VetMate
 <section class="vm-booking-page vm-booking-detail-page">
 
     <div class="page-container">
+        {% if linked_follow_up %}<div class="vm-create-alert is-info">Lịch tái khám theo đề nghị #{{ linked_follow_up.followUpID }} · Ngày bác sĩ đề nghị: {{ linked_follow_up.scheduledDate.strftime('%d/%m/%Y') }}. <a href="{{ url_for('pets.health', pet_id=appointment.petID) }}#follow-up-{{ linked_follow_up.followUpID }}">Xem hồ sơ tái khám</a>. Không đổi thú cưng của lịch liên kết.</div>{% endif %}
 
         <!-- BACK LINK -->
 
@@ -338,7 +339,7 @@ Chi tiết lịch hẹn | VetMate
                             <dd>
 
                                 {{ type_labels.get(
-                                    a.appointmentType,
+                                    'WALK_IN' if a.appointmentType == 'SCHEDULED' and a.intakeMode == 'WALK_IN' else a.appointmentType,
                                     'Chưa xác định'
                                 ) }}
 

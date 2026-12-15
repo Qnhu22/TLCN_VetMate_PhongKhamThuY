@@ -1,0 +1,161 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Ma trận phân quyền | VetMate{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-access.css') }}">{% endblock %}
+{% block content %}
+<section class="access-page">
+    <header class="access-heading">
+        <div class="access-heading-main">
+            <a href="{{ url_for('admin.roles') }}" class="access-back-link">
+                <span aria-hidden="true">←</span>
+                Vai trò &amp; quyền
+            </a>
+            <div>
+                <p class="access-eyebrow">PHÂN QUYỀN HỆ THỐNG</p>
+                <h1>Ma trận phân quyền</h1>
+                <p class="access-heading-description">Tra cứu nhanh quyền nghiệp vụ theo từng vai trò (chế độ chỉ xem, cấp hoặc thu hồi vai trò tại chi tiết tài khoản).</p>
+            </div>
+        </div>
+    </header>
+
+    <section class="matrix-panel">
+        <div class="matrix-guide-head">
+            <div>
+                <h2>Phân quyền hoạt động như thế nào?</h2>
+                <p>Tài khoản → Vai trò được cấp → Quyền của vai trò đang làm việc.</p>
+            </div>
+            <div class="matrix-quick-links">
+                <a class="matrix-link-pill" href="{{ url_for('admin.users') }}">
+                    <i class="bi bi-people" aria-hidden="true"></i> Quản lý tài khoản
+                </a>
+                <a class="matrix-link-pill" href="{{ url_for('admin.permissions') }}">
+                    <i class="bi bi-key" aria-hidden="true"></i> Danh mục quyền chi tiết
+                </a>
+            </div>
+        </div>
+
+        <div class="matrix-legend">
+            <span class="matrix-legend-item">
+                <span class="matrix-dot is-granted"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+                Được cấp và đang hoạt động
+            </span>
+            <span class="matrix-legend-item">
+                <span class="matrix-dot is-off">Tạm tắt</span>
+                Quyền hoặc vai trò đang tạm ngừng
+            </span>
+            <span class="matrix-legend-item">
+                <span class="matrix-dot is-none">—</span>
+                Chưa được cấp
+            </span>
+        </div>
+
+        <p class="matrix-note">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            “Có tham chiếu backend” cho biết mã quyền xuất hiện trong kiểm tra Python đã rà soát; các quyền khác có thể được kiểm tra gián tiếp hoặc theo vai trò.
+        </p>
+    </section>
+
+    <section class="matrix-panel">
+        <div class="matrix-toolbar">
+            <div class="matrix-search-field">
+                <label for="matrix-search">Tìm quyền theo tên, mã hoặc mô tả</label>
+                <div class="matrix-search-wrap">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="matrix-search" type="search" placeholder="Ví dụ: lịch hẹn, BILLING, USER_VIEW...">
+                </div>
+            </div>
+            <div class="matrix-toolbar-btns">
+                <button type="button" class="matrix-link-pill" id="matrixExpandAll">
+                    <i class="bi bi-arrows-expand" aria-hidden="true"></i> Mở tất cả
+                </button>
+                <button type="button" class="matrix-link-pill" id="matrixCollapseAll">
+                    <i class="bi bi-arrows-collapse" aria-hidden="true"></i> Thu gọn
+                </button>
+            </div>
+        </div>
+
+        {% for module, permissions in groups.items() %}
+        <details class="matrix-group" {% if loop.first %}open{% endif %}>
+            <summary class="matrix-group-summary">
+                <span class="matrix-group-left">
+                    <i class="bi bi-layers" aria-hidden="true"></i>
+                    <span>{{ {"AUTH": "Quản trị tài khoản", "CLINIC_MANAGER": "Quản lý phòng khám", "VETERINARIAN": "Bác sĩ thú y", "RECEPTIONIST": "Lễ tân", "PET_OWNER": "Chủ nuôi"}.get(module, module) }}</span>
+                    <span class="matrix-group-count">{{ permissions|length }} quyền</span>
+                </span>
+                <i class="bi bi-chevron-down matrix-group-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="matrix-table-wrap">
+                <table class="matrix-table">
+                    <thead>
+                        <tr>
+                            <th>Quyền nghiệp vụ</th>
+                            {% for role in roles %}
+                            <th>{{ role.name }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in permissions %}
+                        <tr class="matrix-row" data-search="{{ p.name }} {{ p.permissionCode }} {{ p.description or '' }}">
+                            <td>
+                                <a class="matrix-perm-link" href="{{ url_for('admin.permission_detail', permission_id=p.permissionID) }}">{{ p.name }}</a>
+                                <div class="matrix-perm-meta">
+                                    <span class="matrix-code">{{ p.permissionCode }}</span>
+                                    <span class="matrix-ref-badge {{ '' if p.permissionCode in checked_codes else 'is-unverified' }}">
+                                        {{ 'Có tham chiếu backend' if p.permissionCode in checked_codes else 'Chưa xác định kiểm tra trực tiếp' }}
+                                    </span>
+                                </div>
+                            </td>
+                            {% for role in roles %}
+                            <td class="matrix-cell">
+                                {% if p.permissionID in assigned[role.roleID] %}
+                                    {% if p.isActive and role.isActive %}
+                                        <span class="matrix-dot is-granted" aria-label="Được cấp"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+                                    {% else %}
+                                        <span class="matrix-dot is-off">Tạm tắt</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="matrix-dot is-none">—</span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        {% endfor %}
+        <p id="matrix-empty" class="matrix-empty" hidden>Không tìm thấy quyền phù hợp với từ khóa.</p>
+    </section>
+</section>
+
+<script>
+(() => {
+    const search = document.getElementById('matrix-search');
+    const groups = document.querySelectorAll('.matrix-group');
+    const empty = document.getElementById('matrix-empty');
+    if (search) {
+        search.addEventListener('input', function () {
+            const q = this.value.toLocaleLowerCase('vi').trim();
+            let total = 0;
+            groups.forEach(g => {
+                let count = 0;
+                g.querySelectorAll('.matrix-row').forEach(r => {
+                    const match = r.dataset.search.toLocaleLowerCase('vi').includes(q);
+                    r.hidden = !match;
+                    if (match) count++;
+                });
+                g.hidden = !count;
+                if (q && count) g.open = true;
+                total += count;
+            });
+            empty.hidden = total !== 0;
+        });
+    }
+    const exp = document.getElementById('matrixExpandAll');
+    const col = document.getElementById('matrixCollapseAll');
+    if (exp) exp.addEventListener('click', () => groups.forEach(g => { if (!g.hidden) g.open = true; }));
+    if (col) col.addEventListener('click', () => groups.forEach(g => { g.open = false; }));
+})();
+</script>
+{% endblock %}

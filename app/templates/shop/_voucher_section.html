@@ -1,0 +1,5 @@
+<section class="vm-voucher-section {{ 'vm-voucher-home' if voucher_origin|default('') == 'home' else 'vm-voucher-catalog' }}" id="shop-vouchers"><div class="page-container">
+<div class="vm-voucher-banner"><div class="vm-voucher-banner-copy"><span class="vm-voucher-eyebrow"><i class="bi bi-bag-heart"></i> VETMATE SHOP</span><h2>Ưu đãi dành cho người bạn nhỏ</h2><p>Tiết kiệm khi mua thức ăn, vật dụng và sản phẩm chăm sóc thú cưng.</p><p class="vm-voucher-scope"><i class="bi bi-info-circle"></i> Chỉ áp dụng tại Shop, không áp dụng đặt lịch khám hoặc dịch vụ thú y.</p></div><div class="vm-voucher-links"><a class="vm-voucher-primary" href="{{ url_for('shop.index') }}">Mua sắm ngay <i class="bi bi-arrow-right"></i></a>{% if voucher_owner %}<a href="{{ url_for('shop.my_vouchers') }}">Voucher của tôi</a>{% endif %}</div></div>
+<div class="vm-voucher-heading"><h3>Voucher nổi bật</h3><span>Chọn ưu đãi dành cho bạn</span></div>{% include 'shop/_voucher_cards.html' %}
+{% if voucher_origin == 'home' %}<div class="vm-voucher-more"><a href="{{ url_for('shop.vouchers') }}">Xem tất cả voucher <i class="bi bi-arrow-right"></i></a></div>{% endif %}
+</div></section>

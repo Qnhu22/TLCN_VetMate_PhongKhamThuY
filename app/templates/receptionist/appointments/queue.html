@@ -120,7 +120,7 @@
                         <td>
                             <div class="vm-queue-pet">
                                 <strong>{{ appt.pet.name }}</strong>
-                                {% if appt.appointmentType=='EMERGENCY' %}<span class="receptionist-appointment-tag is-emergency">Cấp cứu</span>{% endif %}
+                                {% if appt.appointmentType=='EMERGENCY' %}<span class="receptionist-appointment-tag is-emergency">Cấp cứu</span>{% elif appt.appointmentType == "WALK_IN" or (appt.appointmentType == "SCHEDULED" and appt.intakeMode == "WALK_IN") %}<span>Walk-in</span>{% endif %}
                                 <small>{{ appt.appointmentCode }}</small>
                             </div>
                         </td>

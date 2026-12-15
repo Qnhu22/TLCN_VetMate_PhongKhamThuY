@@ -1,4 +1,7 @@
-"""Vaccination and follow-up transactions. No booking, inventory or mail writes."""
+"""Vaccination stock transactions and follow-up records."""
+from decimal import Decimal
+from app.inventory import stock
+from app.models import ProductBatch, InventoryTransaction, Product, ProductCategory, MedicineProfile
 import hashlib
 import json
 from datetime import date, datetime, timedelta, timezone
@@ -49,7 +52,7 @@ def active_doctors_query():
     return db.select(Veterinarian, User.fullName).join(ClinicStaff,
         ClinicStaff.staffID == Veterinarian.staffID).join(User, User.userID == ClinicStaff.userID).where(
         Veterinarian.status == "ACTIVE", ClinicStaff.status == "ACTIVE",
-        ClinicStaff.staffType == "VETERINARIAN", User.status == "ACTIVE")
+        ClinicStaff.has_job_role("VETERINARIAN"), User.status == "ACTIVE")
 
 
 def procedure_allowed(visit_id, vet_id):
@@ -61,7 +64,17 @@ def procedure_allowed(visit_id, vet_id):
         abort(403, description="Chỉ bác sĩ chính hoặc bác sĩ được phân công PROCEDURE được ghi tiêm.")
 
 
+def vaccination_batches(vaccines):
+    ids = [v.stockProductID for v in vaccines if v.stockProductID]
+    products = {p.productID:p for p in db.session.scalars(db.select(Product).join(ProductCategory, Product.categoryID==ProductCategory.productCategoryID).join(MedicineProfile, MedicineProfile.productID==Product.productID).where(Product.productID.in_(ids), Product.status=="ACTIVE", ProductCategory.isActive.is_(True), Product.onlineSalePolicy!="DIRECT")).all()}
+    ids = list(products)
+    batches = db.session.scalars(db.select(ProductBatch).where(ProductBatch.productID.in_(ids), ProductBatch.status=='ACTIVE', ProductBatch.expiryDate>=stock.today()).order_by(ProductBatch.expiryDate, ProductBatch.receivedAt, ProductBatch.batchID)).all()
+    state = stock.balances([b.batchID for b in batches]); held = stock.reserved_quantities(state)
+    return [dict(id=b.batchID, product=b.productID, lot=b.lotNumber, unit=products[b.productID].unit, expiry=str(b.expiryDate), available=str(state[b.batchID][0]-held.get(b.batchID,0))) for b in batches if state[b.batchID][0]>held.get(b.batchID,0)]
+
+
 def save_vaccination(visit_id, vet_id, form):
+    stock.lock_management()
     visit, _, _ = lock_record(visit_id, vet_id, require_primary=False)
     procedure_allowed(visit_id, vet_id)
     validate_revision(visit, form.get("revision", ""))
@@ -96,12 +109,30 @@ def save_vaccination(visit_id, vet_id, form):
     if errors:
         db.session.rollback()
         return None, errors
+    try:
+        if not vaccine.stockProductID:
+            raise ValueError('Vaccine chưa liên kết sản phẩm kho. Liên hệ quản lý.')
+        stock.lock_products([vaccine.stockProductID])
+        product = stock.active_product(vaccine.stockProductID)
+        qty = stock.positive_quantity(form.get('stockQuantity',''))
+        batch_id = stock.positive_id(form.get('stockBatchID',''))
+        stock.lock_batches([batch_id])
+        choices = vaccination_batches([vaccine])
+        selected = next((b for b in choices if b['id']==batch_id), None)
+        if not selected or Decimal(selected['available']) < qty:
+            raise ValueError('Lô không hợp lệ hoặc không đủ tồn khả dụng.')
+        data.update(lotNumber=selected['lot'], stockBatchID=batch_id, stockQuantity=qty, stockUnitPrice=product.salePrice, stockName=product.name)
+    except (ValueError, ArithmeticError) as exc:
+        db.session.rollback()
+        return None, {'stockBatchID':str(exc)}
     row = VaccinationRecord(petID=visit.petID, visitID=visit_id, veterinarianID=vet_id,
         vaccineID=vaccine_id, vaccinationDate=day, nextDueDate=next_day, **data)
     db.session.add(row)
     visit.updatedAt = datetime.now(timezone.utc)
     db.session.flush()
     saved = row.vaccinationID
+    vet = db.session.get(Veterinarian, vet_id)
+    db.session.add(InventoryTransaction(batchID=batch_id, transactionType='VACCINATION', quantityChange=-qty, referenceType='VACCINATION', referenceID=saved, reason='Ghi nhận vaccine đã tiêm', performedByStaffID=vet.staffID, operationKey=f'VACCINATION-{saved}'))
     db.session.commit()
     return saved, {}
 

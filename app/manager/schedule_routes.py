@@ -58,7 +58,7 @@ def schedules():
     if specialty_id and specialty_id not in {row.specialtyID for row in specialty_options}:
         abort(400)
     operational = db.and_(Veterinarian.status == 'ACTIVE', ClinicStaff.status == 'ACTIVE',
-        ClinicStaff.staffType == 'VETERINARIAN', User.status == 'ACTIVE',
+        ClinicStaff.has_job_role("VETERINARIAN"), User.status == 'ACTIVE',
         User.roles.any(db.and_(Role.roleCode == 'VETERINARIAN', Role.isActive.is_(True))))
     query = db.select(Veterinarian, User.fullName, ClinicStaff.staffCode, operational.label('operational'))\
         .join(ClinicStaff, ClinicStaff.staffID == Veterinarian.staffID).join(User, User.userID == ClinicStaff.userID)

@@ -1,0 +1,144 @@
+{% if ret and ret.status in ['NEED_REFUND', 'REFUNDED'] %}
+{% set actual_method = ret.actualRefundMethod or ret.refundMethod %}
+{% set observed = return_refund and return_refund.outTxId %}
+<section class="vm-rr-panel vm-refund-summary"
+         id="rsReturnRefundPanel"
+         data-return-refund-status="{{ url_for('receptionist.return_refund_status', oid=order.orderID) }}"
+         data-return-refund-sync="{{ url_for('receptionist.return_refund_sync', oid=order.orderID) }}"
+         data-refund-state="{{ ret.status }}"
+         data-refund-method="{{ actual_method }}"
+         data-refund-observed="{{ 1 if observed else 0 }}"
+         data-refund-reference="{{ return_refund.bankReference or '' if return_refund else '' }}"
+         data-csrf="{{ csrf }}">
+    <div class="vm-refund-head">
+        <div>
+            <h2>Hoàn tiền trả hàng</h2>
+            <small>Phương thức đăng ký: {{ 'Tiền mặt' if ret.refundMethod == 'CASH' else 'Chuyển khoản' }} · Thực tế: <strong>{{ 'Tiền mặt' if actual_method == 'CASH' else 'Chuyển khoản' }}</strong></small>
+        </div>
+        <span class="vm-refund-badge {{ 'is-done' if ret.status == 'REFUNDED' else '' }}">
+            {{ 'Đã hoàn tiền' if ret.status == 'REFUNDED' else ('SePay đã ghi nhận tiền ra' if observed else 'Chờ hoàn tiền') }}
+        </span>
+    </div>
+
+    <div class="vm-refund-amount">
+        <small>Số tiền hoàn chính thức</small>
+        <strong>{{ money(ret.finalRefundAmount or 0) }}</strong>
+    </div>
+
+    {% if ret.status == 'NEED_REFUND' and actual_method == 'BANK' and return_refund %}
+    <div class="vm-refund-transfer">
+        {% if not observed %}
+        <div class="vm-rr-qr-wrap">
+            <img src="{{ return_refund.qr }}" alt="VietQR hoàn tiền trả hàng" width="200" height="200">
+        </div>
+        {% endif %}
+        <dl class="vm-refund-grid">
+            <div><dt>Ngân hàng</dt><dd>{{ return_refund.bank_name }}</dd></div>
+            <div><dt>Số tài khoản</dt><dd>{{ return_refund.account }}</dd></div>
+            <div><dt>Chủ tài khoản</dt><dd>{{ return_refund.holder }}</dd></div>
+            <div>
+                <dt>Nội dung chuyển khoản</dt>
+                <dd>{{ return_refund.ref }}
+                    {% if not observed %}
+                    <button type="button" class="rs-link vm-refund-copy" data-refund-copy="{{ return_refund.ref }}">Sao chép</button>
+                    {% endif %}
+                </dd>
+            </div>
+            {% if return_refund.bankReference %}
+            <div><dt>Mã giao dịch SePay ghi nhận</dt><dd>{{ return_refund.bankReference }}</dd></div>
+            {% endif %}
+        </dl>
+    </div>
+    {% endif %}
+
+    {% if ret.status == 'NEED_REFUND' %}
+        {% if actual_method == 'CASH' %}
+        <p class="vm-refund-message">Giao trực tiếp tiền mặt tại quầy phòng khám cho chủ nuôi và xác nhận bên dưới.</p>
+        <form method="post" action="{{ url_for('receptionist.return_refund_confirm', oid=order.orderID) }}" class="rs-pay-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <label class="rs-check-row">
+                <input type="checkbox" name="cash_verified" value="1" required>
+                <span>Đã giao đủ {{ money(ret.finalRefundAmount or 0) }} tiền mặt cho khách hàng</span>
+            </label>
+            <div class="vm-refund-actions">
+                <button class="rs-primary">Xác nhận đã hoàn tiền</button>
+            </div>
+        </form>
+        {% else %}
+        <p class="vm-refund-message">
+            {% if observed %}
+            SePay đã ghi nhận giao dịch tiền ra hợp lệ. QR đã được ẩn để tránh chuyển tiền hai lần. Kiểm tra đúng người nhận và xác nhận hoàn tất.
+            {% else %}
+            Quét QR chuyển khoản đúng số tiền và nội dung <strong>{{ return_refund.ref if return_refund else ('TR VM' ~ order.orderID) }}</strong>. Hệ thống tự kiểm tra mỗi 3 giây.
+            {% endif %}
+        </p>
+        {% if not observed %}
+        <div class="vm-refund-head">
+            <button type="button" class="rs-link" data-return-refund-refresh>Kiểm tra giao dịch</button>
+        </div>
+        {% endif %}
+        <details id="return-refund-confirm" class="vm-refund-confirm" {% if observed %}open{% endif %}>
+            <summary>{{ 'Đối soát và xác nhận hoàn tiền' if observed else 'Xác nhận hoàn tiền thủ công' }}</summary>
+            <form method="post" action="{{ url_for('receptionist.return_refund_confirm', oid=order.orderID) }}" class="rs-pay-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <small>Thời gian và nhân viên xác nhận được hệ thống lưu tự động.</small>
+                {% if not (observed and return_refund and return_refund.bankReference) %}
+                <label>Mã giao dịch ngân hàng *
+                    <input name="refund_reference" required maxlength="120" placeholder="Nhập mã tham chiếu trên chứng từ">
+                </label>
+                {% endif %}
+                <label class="rs-check-row">
+                    <input type="checkbox" name="refund_verified" value="1" required>
+                    <span>Đã kiểm tra đúng tài khoản người nhận và chứng từ chuyển khoản</span>
+                </label>
+                <div class="vm-refund-actions">
+                    <button class="rs-primary">Xác nhận đã hoàn tiền</button>
+                </div>
+            </form>
+        </details>
+        {% endif %}
+
+        {% if actual_method == 'CASH' and not return_refund %}
+        <details class="vm-rr-switch-box">
+            <summary>Đổi sang hoàn tiền chuyển khoản (khi khách đồng ý)</summary>
+            <form method="post"
+                  action="{{ url_for('receptionist.return_switch_refund', oid=order.orderID) }}"
+                  class="rs-pay-form"
+                  data-csrf="{{ csrf }}"
+                  data-switch-refund-form>
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <input type="hidden" name="target_method" value="BANK">
+                <label>Ngân hàng
+                    <select name="bank" required>
+                        <option value="">Chọn ngân hàng</option>
+                        {% for k, v in banks.items() %}
+                        <option value="{{ k }}" {% if ret.bank == k %}selected{% endif %}>{{ v }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <div class="vm-rr-lookup">
+                    <label>Số tài khoản
+                        <input name="account" value="{{ ret.account or '' }}" pattern="[0-9]{6,24}" maxlength="24" inputmode="numeric" required>
+                    </label>
+                    <button type="button" class="rs-link" data-refund-lookup data-url="{{ url_for('receptionist.return_refund_lookup_staff', oid=order.orderID) }}">Tra cứu tên</button>
+                </div>
+                <small data-lookup-status role="status">Có thể nhập tên thủ công nếu không tra cứu được.</small>
+                <label>Tên chủ tài khoản
+                    <input name="holder" value="{{ ret.holder or '' }}" maxlength="100" required>
+                </label>
+                <label class="rs-check-row"><input type="checkbox" name="owner_consent" value="yes" required><span>Chủ nuôi đồng ý chuyển sang hoàn chuyển khoản và chưa nhận tiền mặt.</span></label>
+                <div><button class="rs-link">Chuyển sang hoàn chuyển khoản</button></div>
+            </form>
+        </details>
+        {% endif %}
+    {% else %}
+    <p class="vm-refund-message">
+        Đã hoàn tiền thành công cho khách hàng
+        {% if ret.refundedAt %}lúc {{ ret.refundedAt.strftime('%H:%M · %d/%m/%Y') }}{% endif %}
+        {% if ret.refunded_by_name %}bởi {{ ret.refunded_by_name }}{% endif %}.
+        {% if ret.refundReference and ret.refundReference != 'CASH' %} Mã giao dịch: <strong>{{ ret.refundReference }}</strong>.{% endif %}
+    </p>
+    {% endif %}
+    <small data-return-poll-message role="status" aria-live="polite"></small>
+</section>
+{% endif %}

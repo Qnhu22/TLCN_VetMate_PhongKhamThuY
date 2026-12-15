@@ -8,4 +8,10 @@ receptionist_bp = Blueprint(
 )
 
 from app.receptionist import routes
+
+from app.receptionist import shop_orders
+
+from app.shop import return_requests
+
+from app.receptionist import billing
 from app.receptionist import emergency

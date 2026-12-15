@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user
 from itsdangerous import BadSignature, URLSafeTimedSerializer
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -460,6 +460,7 @@ def emergency_complete_pet(pet_id):
             record_event("UPDATE","PET",pet.petID,actor_role="RECEPTIONIST",before=before,
                 after={"ownerID":pet.ownerID,"speciesID":pet.speciesID,"isTemporary":pet.isTemporary})
             if not pet.isTemporary:
+                link_emergency_invoices(pet.petID, pet.ownerID)
                 publish_care_recommendations(pet.petID)
             db.session.commit(); flash("Đã bổ sung hồ sơ." if pet.isTemporary else "Đã hoàn thiện hồ sơ thú cưng.","success")
             return redirect(url_for("receptionist.emergency_index"),code=303)
@@ -514,6 +515,7 @@ def merge_pet(source,form):
     if inspector.has_table("appointmentRequests",schema="booking") and AppointmentRequest.query.filter_by(originalPetID=source.petID).first():
         raise ValueError("Hồ sơ có lịch sử yêu cầu đổi/hủy; cần đối chiếu riêng, không sửa snapshot cũ.")
     source_id=source.petID
+    link_emergency_invoices(source_id, target.ownerID)
     for model in (Appointment,MedicalVisit,PetWeightHistory,VaccinationRecord,FollowUp):
         if inspector.has_table(model.__tablename__,schema=model.__table__.schema):
             db.session.query(model).filter(model.petID==source_id).update({model.petID:target_id},synchronize_session="fetch")
@@ -522,6 +524,32 @@ def merge_pet(source,form):
         after={"isTemporary":True,"linkedPetID":target_id},reason="Đã đối chiếu cùng thú cưng; chuyển liên kết hành chính, giữ nội dung bệnh án.")
     publish_care_recommendations(target_id)
     return target_id
+
+
+def link_emergency_invoices(pet_id, owner_id):
+    """Link only previously unowned clinical invoices, in the identity transaction."""
+    if not owner_id:
+        raise ValueError("Cần xác định chủ nuôi trước khi liên kết hóa đơn.")
+    if not inspect(db.session.connection()).has_table("invoices", schema="billing"):
+        return
+    invoices = db.session.execute(text('''
+        SELECT i."invoiceID", i."ownerID"
+        FROM billing.invoices i
+        JOIN medical."medicalVisits" v ON v."visitID"=i."visitID"
+        WHERE v."petID"=:pet AND i."invoiceType"='CLINIC'
+        ORDER BY i."invoiceID" FOR UPDATE OF i
+    '''), {"pet": pet_id}).mappings().all()
+    for invoice in invoices:
+        if invoice["ownerID"] is not None:
+            if invoice["ownerID"] != owner_id:
+                raise ValueError("Hóa đơn đã liên kết chủ nuôi khác; cần đối chiếu riêng.")
+            continue
+        db.session.execute(text('''UPDATE billing.invoices SET "ownerID"=:owner
+            WHERE "invoiceID"=:invoice AND "ownerID" IS NULL'''),
+            {"owner": owner_id, "invoice": invoice["invoiceID"]})
+        record_event("UPDATE", "INVOICE", invoice["invoiceID"], actor_role="RECEPTIONIST",
+            before={"ownerID": None}, after={"ownerID": owner_id},
+            reason="Liên kết hóa đơn cấp cứu sau khi đối chiếu hồ sơ thú cưng; giữ nguyên snapshot và thanh toán.")
 
 
 def publish_care_recommendations(pet_id):

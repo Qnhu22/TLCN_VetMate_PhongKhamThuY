@@ -13,7 +13,7 @@ from app.veterinarian.phase2_routes import paginate, phase2_ready
 from app.veterinarian.phase3_routes import accessible_visit, phase3_page, primary_editable
 from app.veterinarian.policies import veterinarian_required
 from app.veterinarian.preventive_care import (FOLLOW_UP_STATUSES, active_doctors_query,
-    follow_token, follow_values, procedure_allowed, save_follow_up, save_vaccination)
+    follow_token, follow_values, procedure_allowed, save_follow_up, save_vaccination, vaccination_batches)
 from app.veterinarian.validation import today
 from app.veterinarian.visits import visit_scope
 
@@ -102,8 +102,9 @@ def vaccination_create(visit_id):
         values, revision = request.form, request.form.get("revision", "")
     else:
         values, revision = {"vaccinationDate": visit.visitDate.isoformat()}, revision_token(visit)
+    vaccines = Vaccine.query.filter_by(isActive=True).order_by(Vaccine.name).all()
     return render_template("veterinarian/vaccination_create.html", visit=visit, errors=errors,
-        form_data=values, revision=revision, vaccines=Vaccine.query.filter_by(isActive=True).order_by(Vaccine.name).all()), (422 if errors else 200)
+        form_data=values, revision=revision, vaccines=vaccines, stock_batches=vaccination_batches(vaccines)), (422 if errors else 200)
 
 
 @veterinarian_bp.get("/visits/<int:visit_id>/follow-ups")

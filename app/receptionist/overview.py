@@ -17,7 +17,7 @@ COLORS = dict(zip(LABELS, ["#c58b35", "#7185d4", "#9674c7", "#388eae", "#339b78"
 
 
 def require_reception():
-    if current_user.status != "ACTIVE" or not ClinicStaff.query.filter_by(userID=current_user.userID, staffType="RECEPTIONIST", status="ACTIVE").first():
+    if current_user.status != "ACTIVE" or not ClinicStaff.query.filter_by(userID=current_user.userID,  status="ACTIVE").filter(ClinicStaff.has_job_role("RECEPTIONIST")).first():
         abort(403)
 
 

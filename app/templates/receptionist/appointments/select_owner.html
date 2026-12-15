@@ -7,6 +7,7 @@
     <a class="receptionist-pet-view-link" href="{{ url_for('receptionist.appointments') }}">← Danh sách lịch hẹn</a>
   </div>
   <section class="receptionist-panel receptionist-detail-panel">
+    <p><a class="receptionist-pet-view-link" href="{{ url_for('receptionist.customer_create', from_booking=1) }}">+ Thêm khách hàng mới</a></p>
     <div class="receptionist-panel-header"><h2>Chọn chủ nuôi</h2><p>Có {{ pagination.total }} khách hàng phù hợp.</p></div>
     <form method="GET" action="{{ url_for('receptionist.appointment_create_select_owner') }}" class="receptionist-pet-filters">
       <div class="receptionist-pet-search"><label for="owner-search">Tìm khách hàng</label>
@@ -30,7 +31,7 @@
     </nav>{% endif %}
     {% else %}
     <div class="receptionist-empty-state"><span>👤</span><strong>Chưa tìm thấy chủ nuôi</strong><p>Thử tìm với thông tin khác hoặc tạo hồ sơ khách hàng mới.</p>
-      <a class="receptionist-pet-view-link" href="{{ url_for('receptionist.customer_create') }}">+ Thêm khách hàng</a></div>
+      <a class="receptionist-pet-view-link" href="{{ url_for('receptionist.customer_create', from_booking=1) }}">+ Thêm khách hàng</a></div>
     {% endif %}
   </section>
 </div>

@@ -1,0 +1,13 @@
+{% set failures=history|selectattr('status','equalto','delivery_fail')|list|length %}
+{% set labels=ghn_status_labels if ghn_status_labels is defined else labels %}
+<section class="rs-journey-inline">
+<header class="rs-journey-head"><h3>Hành trình vận chuyển</h3><span class="rs-journey-pill">{{ labels.get(o.ghnStatus,o.ghnStatus) }}</span></header>
+<p><small>Kiểm thử · Không giao hàng thực tế</small></p>
+<p><strong>Số lần giao thất bại: {{ failures }}</strong> · Tối đa 2 lần giao</p>
+<details class="rs-fold"><summary>Lịch sử vận chuyển · {{ history|length }} cập nhật</summary><ol class="rs-journey-timeline">{% for e in history %}<li class="{% if e.status in ['delivery_fail','returned','returning'] %}is-problem{% endif %}"><strong>{{ labels.get(e.status,e.status) }}</strong><small>{{ e.createdAt.strftime('%H:%M · %d/%m/%Y') }}</small></li>{% endfor %}</ol></details>
+{% if o.status=='SHIPPING' %}<form method="post" action="{{ url_for('receptionist.ghn_simulator') }}" class="rs-journey-actions"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="order_id" value="{{ o.orderID }}">{% if inline %}<input type="hidden" name="inline" value="1">{% endif %}
+{% if o.ghnStatus=='delivery_fail' %}<p>Hàng chưa nhập lại kho. {{ 'Còn một lần giao lại.' if failures < 2 else 'Đã hết số lần giao lại.' }}</p>{% if failures < 2 %}<button class="rs-journey-action" name="target" value="delivering">Yêu cầu giao lại →</button>{% endif %}<button class="rs-journey-action is-return" name="target" value="returning">Hoàn hàng về phòng khám →</button>
+{% elif o.ghnStatus=='returning' %}<p>Chờ hàng về phòng khám, chưa nhập kho.</p><button class="rs-journey-action is-return" name="target" value="returned" onclick="return confirm('Ghi nhận hàng đã về trong môi trường kiểm thử?')">Xác nhận đã hoàn hàng →</button>
+{% elif o.ghnStatus in ['picked','transporting','delivering'] and failures < 2 %}<p>{{ 'Giao lại lần 2' if failures else 'Giao hàng lần 1' }} · Chọn kết quả kiểm thử.</p><button class="rs-journey-action is-success" name="target" value="attempt_success">Giao thành công →</button><button class="rs-journey-action is-danger" name="target" value="attempt_failed">Giao thất bại →</button>
+{% elif o.ghnStatus=='delivered' %}<p>Đã giao thành công. Vui lòng đối soát thanh toán.</p>{% endif %}</form>{% endif %}
+</section>

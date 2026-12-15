@@ -5,7 +5,7 @@
 <td>{{ row.appointmentCode }}{% if request.endpoint == 'veterinarian.queue' %}<br>Số thứ tự: {{ row.queueEntry.queueNumber }}<br>Đến: {{ row.queueEntry.checkedInAt|vet_local }}{% endif %}</td>
 <td>{{ row.pet.name }} · {{ row.pet.petCode }}<br>{{ row.pet.owner.user.fullName if row.pet.owner and row.pet.owner.user else row.pet.temporaryContactName or 'Hồ sơ tạm' }}</td>
 <td>{{ service_names.get(row.serviceID, 'Chưa xác định') }}</td>
-<td>{{ appointment_types.get(row.appointmentType, row.appointmentType) }}{% if row.priority == 'URGENT' %}<br><strong class="vet-urgent">Ưu tiên khẩn cấp</strong>{% endif %}</td>
+<td>{{ appointment_types.get('WALK_IN' if row.appointmentType == 'SCHEDULED' and row.intakeMode == 'WALK_IN' else row.appointmentType, row.appointmentType) }}{% if row.priority == 'URGENT' %}<br><strong class="vet-urgent">Ưu tiên khẩn cấp</strong>{% endif %}</td>
 <td>{{ row.scheduledDate.strftime('%d/%m/%Y') }}<br>{{ row.startTime.strftime('%H:%M') }}{% if row.endTime %}–{{ row.endTime.strftime('%H:%M') }}{% endif %}</td>
 <td>{{ appointment_statuses.get(row.status, row.status) }}</td>
 <td>{% if current_user.has_permission('APPOINTMENT_VIEW_ASSIGNED') %}<a class="dashboard-secondary-button" href="{{ url_for('veterinarian.appointment_detail', appointment_id=row.appointmentID) }}">Chi tiết</a>{% else %}—{% endif %}</td>

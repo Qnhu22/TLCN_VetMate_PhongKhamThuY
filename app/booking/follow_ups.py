@@ -40,6 +40,23 @@ def booking_context(raw_id, *, owner_id=None, pet_id=None, lock=False):
     return query.first_or_404()
 
 
+def linked_recommendation(appointment_id):
+    if not ready():
+        return None
+    return published_query().filter(FollowUp.appointmentID == appointment_id,
+        FollowUp.status != "CANCELLED").first()
+
+
+def validate_linked_edit(appointment, pet_id, day):
+    # Caller holds the appointment lock; clinical linking also locks it.
+    row = linked_recommendation(appointment.appointmentID)
+    if row is None:
+        return
+    source = db.session.get(MedicalVisit, row.visitID)
+    if pet_id != row.petID or source is None or day <= source.visitDate:
+        raise ValueError("Lịch tái khám phải giữ đúng thú cưng và sau ngày khám nguồn.")
+
+
 def can_book(row):
     return row.status in ("UPCOMING", "OVERDUE") and (
         row.appointment is None or row.appointment.status in TERMINAL_APPOINTMENTS)
@@ -109,9 +126,9 @@ def display_status(row):
 def pet_recommendations(pet_id):
     if not ready():
         return []
-    return published_query().filter(FollowUp.petID == pet_id,
+    return [row for row in published_query().filter(FollowUp.petID == pet_id,
         FollowUp.status.in_(("UPCOMING", "OVERDUE"))).order_by(FollowUp.scheduledDate,
-        FollowUp.followUpID).all()
+        FollowUp.followUpID).all() if can_book(row)]
 
 
 def status_filter(code):

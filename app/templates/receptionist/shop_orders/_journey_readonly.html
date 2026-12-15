@@ -1,0 +1,7 @@
+<section class="rs-journey-preview">
+<header class="rs-journey-head"><h3>Hành trình vận chuyển</h3><span class="rs-journey-pill">{{ labels.get(o.ghnStatus,o.ghnStatus or 'Chưa cập nhật') }}</span></header>
+{% if o.shippingSource == 'GHN_DEMO' %}<small>Vận đơn kiểm thử · Không giao hàng thực tế</small>{% endif %}
+{% if history %}<ol class="rs-journey-timeline">{% for e in history[:1] %}<li class="{% if e.status in ['delivery_fail','returned','returning','cancel','lost','damage'] %}is-problem{% endif %}"><strong>{{ labels.get(e.status,e.status) }}</strong><small>{% if e.trackingCode %}{{ e.trackingCode }} · {% endif %}{{ e.createdAt.strftime('%H:%M · %d/%m/%Y') }}</small></li>{% endfor %}</ol>
+{% if history|length > 1 %}<details class="rs-fold"><summary>Xem lịch sử trước đó · {{ history|length - 1 }} cập nhật</summary><ol class="rs-journey-timeline">{% for e in history[1:] %}<li class="{% if e.status in ['delivery_fail','returned','returning','cancel','lost','damage'] %}is-problem{% endif %}"><strong>{{ labels.get(e.status,e.status) }}</strong><small>{% if e.trackingCode %}{{ e.trackingCode }} · {% endif %}{{ e.createdAt.strftime('%H:%M · %d/%m/%Y') }}</small></li>{% endfor %}</ol></details>{% endif %}
+{% else %}<small>Chưa có lịch sử vận chuyển.</small>{% endif %}
+</section>

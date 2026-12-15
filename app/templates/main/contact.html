@@ -1,0 +1,33 @@
+{% extends "layouts/public.html" %}
+{% block title %}Liên hệ phòng khám | VetMate{% endblock %}
+{% block content %}
+<section class="page-container vm-page vm-contact-page">
+  <span class="vm-kicker">VetMate Veterinary Clinic</span>
+  <h1>Liên hệ phòng khám</h1>
+  <p>Đồng hành cùng bạn trong quá trình chăm sóc sức khỏe thú cưng.</p>
+  {% if context_missing %}<p class="vm-panel" role="status">Sản phẩm không còn hiển thị hoặc điều kiện bán đã thay đổi. Bạn vẫn có thể liên hệ hoặc đặt lịch thông thường.</p>{% endif %}
+  {% if product_context %}
+  <article class="vm-panel vm-contact-product">
+    <span class="vm-kicker">Sản phẩm bạn đang quan tâm</span>
+    <h2>{{ product_context.name }}</h2>
+    <p>{{ product_context.code }} · {{ product_context.label }}</p>
+    <p>{{ product_context.guidance }}</p>
+    {% if not product_context.sellable %}<p>Sản phẩm hiện không được bán.</p>{% endif %}
+    <div class="vm-contact-actions">
+      <a class="vm-button" href="{{ url_for('booking.create_appointment', product_id=product_context.id) }}">Đặt lịch khám</a>
+      <a class="vm-contact-secondary" href="{{ url_for('shop.detail', product_id=product_context.id) }}">Quay lại chi tiết sản phẩm</a>
+    </div>
+  </article>
+  {% endif %}
+  <article class="vm-panel">
+    <h2>Thông tin phòng khám</h2>
+    <div class="vm-contact-grid">
+      {% for icon, label, value in [('telephone','Hotline','Đang cập nhật'),('envelope','Email','Đang cập nhật'),('geo-alt','Địa chỉ','Khu vực Thủ Đức, TP. Hồ Chí Minh (minh họa, chưa xác nhận)'),('clock','Giờ tiếp nhận','Vui lòng kiểm tra khung giờ khi đặt lịch')] %}
+      <div class="vm-contact-tile"><i class="bi bi-{{ icon }} vm-symbol" aria-hidden="true"></i><h3>{{ label }}</h3><p>{{ value }}</p></div>
+      {% endfor %}
+    </div>
+    {% if not product_context %}<a class="vm-button" href="{{ url_for('booking.create_appointment') }}">Đặt lịch khám</a>{% endif %}
+  </article>
+  <article class="vm-panel"><h2>Bản đồ khu vực minh họa</h2><p>Không phải vị trí xác nhận của VetMate.</p><iframe title="Bản đồ minh họa Thủ Đức" loading="lazy" referrerpolicy="no-referrer" src="https://maps.google.com/maps?q=Thu%20Duc%20Ho%20Chi%20Minh%20Vietnam&amp;output=embed" class="vm-map"></iframe><a class="vm-link" href="https://www.google.com/maps/search/?api=1&amp;query=Thu+Duc+Ho+Chi+Minh+Vietnam" target="_blank" rel="noopener noreferrer">Mở bản đồ khu vực</a></article>
+</section>
+{% endblock %}

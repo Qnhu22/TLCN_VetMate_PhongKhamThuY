@@ -35,7 +35,7 @@ class InventoryTransaction(db.Model):
     __tablename__='inventoryTransactions'
     __table_args__=(
         db.CheckConstraint('"quantityChange"<>0'),
-        db.CheckConstraint("\"transactionType\" IN ('IMPORT','SALE','PRESCRIPTION','ADJUSTMENT','EXPIRED','RETURN','EXPORT')"),
+        db.CheckConstraint("\"transactionType\" IN ('IMPORT','SALE','PRESCRIPTION','ADJUSTMENT','EXPIRED','RETURN','EXPORT','VACCINATION')"),
         db.CheckConstraint("(\"transactionType\"='PRESCRIPTION') = (\"prescriptionItemID\" IS NOT NULL)"),
         db.CheckConstraint('length(trim("operationKey"))>0 AND length(trim("referenceType"))>0'),
         {'schema':'inventory'})

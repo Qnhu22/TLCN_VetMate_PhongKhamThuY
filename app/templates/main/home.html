@@ -1,34 +1,24 @@
 {% extends "layouts/public.html" %}
 
-
 {% block title %}
 VetMate - Đồng hành cùng sức khỏe thú cưng
 {% endblock %}
 
 {% block page_styles %}
-<link
-    rel="stylesheet"
-    href="{{ url_for('static', filename='css/home.css') }}"
->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home-redesign.css') }}">
 {% endblock %}
 
 {% block content %}
 
-<section
-    class="home-hero"
-    aria-label="Giới thiệu VetMate"
->
+<section class="home-hero" aria-label="Giới thiệu VetMate">
     <div class="page-container">
-
         <div class="home-hero-shell">
-
             <div class="home-hero-content">
-
                 <div class="home-hero-copy">
-
                     <span class="home-eyebrow">
-                        <i class="bi bi-heart-pulse"></i>
-                        Chăm sóc bằng cả trái tim
+                        <i class="bi bi-stars" aria-hidden="true"></i>
+                        Chăm sóc bằng cả trái tim · Mùa lễ ấm áp
                     </span>
 
                     <h1>
@@ -37,486 +27,361 @@ VetMate - Đồng hành cùng sức khỏe thú cưng
                     </h1>
 
                     <p>
-                        VetMate giúp bạn quản lý
-                        sức khỏe thú cưng, theo dõi
-                        lịch khám và tiếp cận các
-                        dịch vụ chăm sóc thuận tiện
-                        tại một nơi.
+                        VetMate giúp bạn quản lý sức khỏe thú cưng, đặt lịch khám nhanh chóng,
+                        theo dõi hồ sơ điều trị và mua sắm sản phẩm chính hãng tại một nơi.
                     </p>
 
                     <div class="home-hero-actions">
-                        <a
-                            href="{{ url_for('booking.create_appointment') }}"
-                            class="home-primary-button"
-                        >
+                        <a href="{{ url_for('booking.create_appointment') }}" class="home-primary-button">
                             <i class="bi bi-calendar2-heart"></i>
                             Đặt lịch khám
                         </a>
-                        <a
-                            href="{{ url_for('main.services') }}"
-                            class="home-secondary-button"
-                        >
-                            Xem dịch vụ
+                        <a href="{{ url_for('shop.index') }}" class="home-secondary-button">
+                            <i class="bi bi-bag-heart"></i>
+                            Cửa hàng thú cưng
                             <i class="bi bi-arrow-right"></i>
                         </a>
-
                     </div>
 
+                    <div class="home-quick-links" aria-label="Lối tắt nhanh">
+                        <a class="home-quick-pill" href="{{ url_for('main.services') }}">
+                            <i class="bi bi-clipboard2-pulse"></i>
+                            <span>{{ total_services }} dịch vụ</span>
+                        </a>
+                        <a class="home-quick-pill" href="{{ url_for('main.doctors') }}">
+                            <i class="bi bi-person-badge"></i>
+                            <span>{{ total_doctors }} bác sĩ</span>
+                        </a>
+                        {% if current_user.is_authenticated %}
+                        <a class="home-quick-pill" href="{{ url_for('pets.index') }}">
+                            <i class="bi bi-heart-pulse"></i>
+                            <span>Thú cưng của tôi</span>
+                        </a>
+                        <a class="home-quick-pill" href="{{ url_for('shop.orders') }}">
+                            <i class="bi bi-box-seam"></i>
+                            <span>Đơn hàng</span>
+                        </a>
+                        {% else %}
+                        <a class="home-quick-pill" href="{{ url_for('main.about') }}">
+                            <i class="bi bi-info-circle"></i>
+                            <span>Về VetMate</span>
+                        </a>
+                        {% endif %}
+                    </div>
                 </div>
-
 
                 <div class="home-hero-visual">
-
                     <div class="home-hero-slides">
-
-                        <article
-                            class="home-hero-slide is-active"
-                            style="
-                                --slide-image:
-                                url('{{ url_for(
-                                    'static',
-                                    filename='images/home/hero-01.jpg'
-                                ) }}');
-                            "
-                        ></article>
-
-                        <article
-                            class="home-hero-slide"
-                            style="
-                                --slide-image:
-                                url('{{ url_for(
-                                    'static',
-                                    filename='images/home/hero-02.jpg'
-                                ) }}');
-                            "
-                        ></article>
-
-                        <article
-                            class="home-hero-slide"
-                            style="
-                                --slide-image:
-                                url('{{ url_for(
-                                    'static',
-                                    filename='images/home/hero-03.jpg'
-                                ) }}');
-                            "
-                        ></article>
-
+                        <article class="home-hero-slide is-active" style="--slide-image: url('{{ url_for('static', filename='images/home/hero-01.jpg') }}');"></article>
+                        <article class="home-hero-slide" style="--slide-image: url('{{ url_for('static', filename='images/home/hero-02.jpg') }}');"></article>
+                        <article class="home-hero-slide" style="--slide-image: url('{{ url_for('static', filename='images/home/hero-03.jpg') }}');"></article>
                     </div>
-
 
                     <div class="home-hero-badge">
-                        <span>
-                            <i class="bi bi-shield-check"></i>
-                        </span>
-
+                        <span><i class="bi bi-shield-check"></i></span>
                         <div>
-                            <strong>
-                                Đồng hành cùng thú cưng
-                            </strong>
-
-                            <small>
-                                Từ lần khám đầu tiên
-                            </small>
+                            <strong>Đồng hành cùng thú cưng</strong>
+                            <small>Từ lần khám đầu tiên</small>
                         </div>
                     </div>
-
 
                     <div class="home-hero-controls">
-
-                        <button
-                            type="button"
-                            id="heroPrevious"
-                            aria-label="Ảnh trước"
-                        >
+                        <button type="button" id="heroPrevious" aria-label="Ảnh trước">
                             <i class="bi bi-arrow-left"></i>
                         </button>
-
-                        <div
-                            class="home-hero-dots"
-                            id="heroDots"
-                        >
-                            <button
-                                type="button"
-                                class="is-active"
-                                data-slide="0"
-                                aria-label="Ảnh 1"
-                            ></button>
-
-                            <button
-                                type="button"
-                                data-slide="1"
-                                aria-label="Ảnh 2"
-                            ></button>
-
-                            <button
-                                type="button"
-                                data-slide="2"
-                                aria-label="Ảnh 3"
-                            ></button>
+                        <div class="home-hero-dots" id="heroDots">
+                            <button type="button" class="is-active" data-slide="0" aria-label="Ảnh 1"></button>
+                            <button type="button" data-slide="1" aria-label="Ảnh 2"></button>
+                            <button type="button" data-slide="2" aria-label="Ảnh 3"></button>
                         </div>
-
-                        <button
-                            type="button"
-                            id="heroNext"
-                            aria-label="Ảnh tiếp theo"
-                        >
+                        <button type="button" id="heroNext" aria-label="Ảnh tiếp theo">
                             <i class="bi bi-arrow-right"></i>
                         </button>
-
                     </div>
-
                 </div>
-
             </div>
-
 
             <div class="home-trust-bar">
-
                 <div>
-                    <span>
-                        <i class="bi bi-heart-pulse"></i>
-                    </span>
-
+                    <span><i class="bi bi-heart-pulse-fill"></i></span>
                     <p>
                         <strong>Chăm sóc toàn diện</strong>
-                        <small>
-                            Từ khám đến theo dõi sức khỏe
-                        </small>
+                        <small>Khám bệnh, tiêm phòng &amp; theo dõi lâu dài</small>
                     </p>
                 </div>
-
                 <div>
-                    <span>
-                        <i class="bi bi-journal-medical"></i>
-                    </span>
-
+                    <span><i class="bi bi-journal-medical"></i></span>
                     <p>
                         <strong>Hồ sơ tập trung</strong>
-                        <small>
-                            Lịch sử khám dễ dàng theo dõi
-                        </small>
+                        <small>Lịch sử khám &amp; đơn thuốc dễ dàng tra cứu</small>
                     </p>
                 </div>
-
                 <div>
-                    <span>
-                        <i class="bi bi-calendar2-check"></i>
-                    </span>
-
+                    <span><i class="bi bi-bag-check-fill"></i></span>
                     <p>
-                        <strong>Đặt lịch thuận tiện</strong>
-                        <small>
-                            Chủ động chọn dịch vụ phù hợp
-                        </small>
+                        <strong>Đặt lịch &amp; mua sắm</strong>
+                        <small>Thanh toán linh hoạt COD hoặc VietQR SePay</small>
                     </p>
                 </div>
-
             </div>
-
         </div>
-
     </div>
 </section>
 
+<!-- Giữ nguyên hoàn toàn khu vực Voucher -->
+{% set voucher_origin = "home" %}{% include "shop/_voucher_section.html" %}
 
-<section
-    class="home-section home-services"
-    id="services"
->
+<!-- Dịch vụ VetMate -->
+<section class="home-section home-services" id="services">
     <div class="page-container">
-
-        <div class="home-section-heading">
-
-            <span class="home-section-eyebrow">
-                Dịch vụ VetMate
-            </span>
-
-            <h2>
-                Chăm sóc phù hợp cho
-                từng nhu cầu
-            </h2>
-
-            <p>
-                Các dịch vụ cơ bản giúp theo dõi,
-                phòng ngừa và chăm sóc sức khỏe
-                thú cưng trong từng giai đoạn.
-            </p>
-
+        <div class="home-section-top">
+            <div class="home-section-heading">
+                <span class="home-section-eyebrow">
+                    <i class="bi bi-clipboard2-heart"></i> Dịch vụ VetMate
+                </span>
+                <h2>Chăm sóc phù hợp cho từng nhu cầu</h2>
+                <p>Các dịch vụ giúp theo dõi, phòng ngừa và chăm sóc sức khỏe thú cưng trong từng giai đoạn.</p>
+            </div>
+            <a class="home-view-all" href="{{ url_for('main.services') }}">
+                Xem tất cả dịch vụ <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
-
 
         <div class="home-service-grid">
-            {% for item in services %}<article class="home-service-card"><span class="home-service-icon"><i class="bi bi-heart-pulse"></i></span><h3>{{ item.name }}</h3><p>{{ item.description or item.category }}</p><a href="{{ url_for('main.services', q=item.name) }}">Xem dịch vụ <i class="bi bi-arrow-up-right"></i></a></article>
-            {% else %}<p>Danh mục dịch vụ đang được cập nhật.</p>{% endfor %}
+            {% set svc_icons = ['bi-heart-pulse-fill', 'bi-shield-plus', 'bi-capsule-pill', 'bi-bandaid-fill'] %}
+            {% for item in services %}
+            <article class="home-service-card">
+                <div class="home-card-top">
+                    <span class="home-service-icon"><i class="bi {{ svc_icons[loop.index0 % 4] }}"></i></span>
+                    <span class="home-cat-badge"><i class="bi bi-bookmark-heart"></i> {{ item.category }}</span>
+                </div>
+                <h3>{{ item.name }}</h3>
+                <p>{{ item.description or item.category }}</p>
+                <a href="{{ url_for('main.services', q=item.name) }}">
+                    Xem chi tiết <i class="bi bi-arrow-up-right"></i>
+                </a>
+            </article>
+            {% else %}
+            <p>Danh mục dịch vụ đang được cập nhật.</p>
+            {% endfor %}
         </div>
-        <p><a class="vm-link" href="{{ url_for('main.services') }}">Xem tất cả dịch vụ →</a></p>
-        <h2>Đội ngũ bác sĩ</h2><div class="vm-grid">{% for item in doctors %}<article class="vm-panel"><h3>{{ item.name }}</h3><p>{{ item.specialties|join(', ') or 'Chuyên môn đang cập nhật' }}</p><a class="vm-link" href="{{ url_for('main.doctors', q=item.name) }}">Xem thông tin →</a></article>{% else %}<p>Đội ngũ đang cập nhật.</p>{% endfor %}</div>
-
     </div>
 </section>
 
-
-<section class="home-section home-benefits">
-
-    <div class="page-container home-benefits-layout">
-
-        <div class="home-benefits-card">
-
-            <span class="home-section-eyebrow">
-                Trải nghiệm VetMate
-            </span>
-
-            <h2>
-                Mọi thông tin chăm sóc
-                ở cùng một nơi
-            </h2>
-
-            <p class="home-benefits-intro">
-                Không chỉ hỗ trợ đặt lịch,
-                VetMate giúp chủ nuôi theo dõi
-                hành trình sức khỏe của thú cưng
-                một cách rõ ràng hơn.
-            </p>
-
-
-            <div class="home-benefit-list">
-
-                <div>
-                    <span>
-                        <i class="bi bi-check-lg"></i>
-                    </span>
-
-                    <p>
-                        <strong>
-                            Quản lý hồ sơ thú cưng
-                        </strong>
-
-                        <small>
-                            Thông tin cơ bản, cân nặng
-                            và lịch sử chăm sóc.
-                        </small>
-                    </p>
-                </div>
-
-
-                <div>
-                    <span>
-                        <i class="bi bi-check-lg"></i>
-                    </span>
-
-                    <p>
-                        <strong>
-                            Theo dõi lịch sử khám
-                        </strong>
-
-                        <small>
-                            Các lần khám và thông tin
-                            điều trị được lưu tập trung.
-                        </small>
-                    </p>
-                </div>
-
-
-                <div>
-                    <span>
-                        <i class="bi bi-check-lg"></i>
-                    </span>
-
-                    <p>
-                        <strong>
-                            Chủ động lịch hẹn
-                        </strong>
-
-                        <small>
-                            Dễ dàng gửi yêu cầu đặt
-                            lịch theo thú cưng và dịch vụ.
-                        </small>
-                    </p>
-                </div>
-
+<!-- Đội ngũ bác sĩ -->
+<section class="home-section home-doctors-section" id="doctors">
+    <div class="page-container">
+        <div class="home-section-top">
+            <div class="home-section-heading">
+                <span class="home-section-eyebrow">
+                    <i class="bi bi-award"></i> Đội ngũ chuyên môn
+                </span>
+                <h2>Bác sĩ thú y tận tâm</h2>
+                <p>Đội ngũ bác sĩ giàu kinh nghiệm, luôn lắng nghe và đồng hành cùng chủ nuôi.</p>
             </div>
-
+            <a class="home-view-all" href="{{ url_for('main.doctors') }}">
+                Xem tất cả bác sĩ <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
 
+        <div class="home-doctor-grid">
+            {% for item in doctors %}
+            <article class="home-doctor-card">
+                <div class="home-doctor-head">
+                    <span class="home-doctor-avatar" aria-hidden="true">
+                        <i class="bi bi-person-hearts"></i>
+                    </span>
+                    <div>
+                        <h3>{{ item.name }}</h3>
+                        <small>
+                            <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
+                            {% if item.years %}{{ item.years }} năm kinh nghiệm{% else %}Bác sĩ thú y VetMate{% endif %}
+                        </small>
+                    </div>
+                </div>
+                <div class="home-doctor-tags">
+                    {% for sp in item.specialties[:3] %}
+                    <span><i class="bi bi-star-fill" aria-hidden="true"></i> {{ sp }}</span>
+                    {% else %}
+                    <span><i class="bi bi-heart-pulse" aria-hidden="true"></i> Khám &amp; chăm sóc tổng quát</span>
+                    {% endfor %}
+                </div>
+                {% if item.bio %}
+                <p class="home-doctor-bio">{{ item.bio }}</p>
+                {% endif %}
+                <a class="vm-link" href="{{ url_for('main.doctors', q=item.name) }}">
+                    Xem hồ sơ bác sĩ <i class="bi bi-arrow-right"></i>
+                </a>
+            </article>
+            {% else %}
+            <p>Đội ngũ đang cập nhật.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Tích hợp Cửa hàng thú cưng VetMate -->
+{% if featured_products %}
+<section class="home-section" id="shop-featured">
+    <div class="page-container">
+        <div class="home-section-top">
+            <div class="home-section-heading">
+                <span class="home-section-eyebrow">
+                    <i class="bi bi-shop"></i> Cửa hàng VetMate
+                </span>
+                <h2>Sản phẩm chăm sóc nổi bật</h2>
+                <p>Thức ăn, phụ kiện và sản phẩm chăm sóc thú cưng chính hãng tại phòng khám.</p>
+            </div>
+            <a class="home-view-all" href="{{ url_for('shop.index') }}">
+                Khám phá cửa hàng <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="home-shop-grid">
+            {% for item in featured_products %}
+            {% set p = item.product %}
+            <a class="home-shop-card" href="{{ url_for('shop.detail', product_id=p.productID) }}">
+                <div class="home-shop-img-wrap">
+                    <img src="{{ shop_image(p) }}" alt="{{ p.name }}" loading="lazy">
+                </div>
+                <div class="home-shop-info">
+                    <small><i class="bi bi-tag-fill" aria-hidden="true"></i> {{ p.brand or item.category_name or 'VetMate Shop' }}</small>
+                    <h3>{{ p.name }}</h3>
+                    {% if p.variantLabel %}<small><i class="bi bi-box2-heart" aria-hidden="true"></i> {{ p.variantLabel }}</small>{% endif %}
+                </div>
+                <div class="home-shop-foot">
+                    <strong>{{ shop_money(p.salePrice) }}</strong>
+                    <span><i class="bi bi-bag-plus" aria-hidden="true"></i> Xem ngay →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="home-section home-benefits">
+    <div class="page-container home-benefits-layout">
+        <div class="home-benefits-card">
+            <span class="home-section-eyebrow">
+                <i class="bi bi-stars"></i> Trải nghiệm VetMate
+            </span>
+            <h2>Mọi thông tin chăm sóc ở cùng một nơi</h2>
+            <p class="home-benefits-intro">
+                Không chỉ hỗ trợ đặt lịch, VetMate giúp chủ nuôi theo dõi hành trình sức khỏe của thú cưng một cách rõ ràng hơn.
+            </p>
+
+            <div class="home-benefit-list">
+                <div>
+                    <span><i class="bi bi-heart-pulse-fill"></i></span>
+                    <p>
+                        <strong>Quản lý hồ sơ thú cưng</strong>
+                        <small>Thông tin cơ bản, cân nặng và lịch sử chăm sóc.</small>
+                    </p>
+                </div>
+                <div>
+                    <span><i class="bi bi-journal-medical"></i></span>
+                    <p>
+                        <strong>Theo dõi lịch sử khám</strong>
+                        <small>Các lần khám và thông tin điều trị được lưu tập trung.</small>
+                    </p>
+                </div>
+                <div>
+                    <span><i class="bi bi-bag-heart-fill"></i></span>
+                    <p>
+                        <strong>Chủ động lịch hẹn &amp; mua sắm</strong>
+                        <small>Đặt lịch khám theo bác sĩ hoặc mua sản phẩm trực tuyến tiện lợi.</small>
+                    </p>
+                </div>
+            </div>
+        </div>
 
         <div class="home-mascot-card">
-
             <div class="home-mascot-orb"></div>
-
             <div class="home-mascot">
                 {% with mascot_id='homeMascot' %}
                     {% include "components/vetmate_mascot.html" %}
                 {% endwith %}
             </div>
-
             <span class="home-mascot-message">
-                Mình sẽ cùng bạn chăm sóc
-                người bạn nhỏ nhé!
+                <i class="bi bi-chat-heart-fill" aria-hidden="true"></i>
+                Mình sẽ cùng bạn chăm sóc người bạn nhỏ nhé!
             </span>
-
         </div>
-
     </div>
-
 </section>
-
 
 <section class="home-section home-process">
-
     <div class="page-container">
-
         <div class="home-section-heading">
-
             <span class="home-section-eyebrow">
-                Đặt lịch dễ dàng
+                <i class="bi bi-magic"></i> Đặt lịch dễ dàng
             </span>
-
-            <h2>
-                Ba bước để bắt đầu
-            </h2>
-
-            <p>
-                Quy trình đơn giản giúp chủ nuôi
-                gửi yêu cầu đặt lịch nhanh chóng.
-            </p>
-
+            <h2>Ba bước để bắt đầu</h2>
+            <p>Quy trình đơn giản giúp chủ nuôi gửi yêu cầu đặt lịch nhanh chóng.</p>
         </div>
-
 
         <div class="home-process-grid">
-
             <article>
                 <span>01</span>
-
                 <div>
-                    <i class="bi bi-heart"></i>
-
-                    <h3>
-                        Chọn thú cưng
-                    </h3>
-
-                    <p>
-                        Chọn hồ sơ thú cưng
-                        cần được chăm sóc.
-                    </p>
+                    <i class="bi bi-heart-fill"></i>
+                    <h3>Chọn thú cưng</h3>
+                    <p>Chọn hồ sơ thú cưng cần được chăm sóc.</p>
                 </div>
             </article>
-
-
             <article>
                 <span>02</span>
-
                 <div>
-                    <i class="bi bi-clipboard2-heart"></i>
-
-                    <h3>
-                        Chọn dịch vụ
-                    </h3>
-
-                    <p>
-                        Lựa chọn dịch vụ phù hợp
-                        với nhu cầu hiện tại.
-                    </p>
+                    <i class="bi bi-clipboard2-heart-fill"></i>
+                    <h3>Chọn dịch vụ</h3>
+                    <p>Lựa chọn dịch vụ và bác sĩ phù hợp với nhu cầu hiện tại.</p>
                 </div>
             </article>
-
-
             <article>
                 <span>03</span>
-
                 <div>
-                    <i class="bi bi-calendar2-check"></i>
-
-                    <h3>
-                        Gửi yêu cầu
-                    </h3>
-
-                    <p>
-                        Chọn thời gian và gửi
-                        yêu cầu đến phòng khám.
-                    </p>
+                    <i class="bi bi-calendar2-check-fill"></i>
+                    <h3>Gửi yêu cầu</h3>
+                    <p>Chọn thời gian và gửi yêu cầu đến phòng khám.</p>
                 </div>
             </article>
-
         </div>
-
     </div>
-
 </section>
 
-
 <section class="home-cta">
-
     <div class="page-container">
-
         <div class="home-cta-card">
-
             <div>
-                <span>
-                    VetMate luôn sẵn sàng
-                </span>
-
-                <h2>
-                    Bắt đầu chăm sóc
-                    người bạn nhỏ hôm nay.
-                </h2>
-
-                <p>
-                    Tạo hồ sơ thú cưng và chủ động
-                    theo dõi hành trình chăm sóc
-                    cùng VetMate.
-                </p>
+                <span><i class="bi bi-balloon-heart-fill" aria-hidden="true"></i> VetMate luôn sẵn sàng</span>
+                <h2>Bắt đầu chăm sóc người bạn nhỏ hôm nay.</h2>
+                <p>Tạo hồ sơ thú cưng và chủ động theo dõi hành trình chăm sóc cùng VetMate.</p>
             </div>
-
 
             <div class="home-cta-actions">
-
                 {% if current_user.is_authenticated %}
-
-                    <a
-                        href="{{ url_for('booking.create_appointment') }}"
-                        class="home-cta-primary"
-                    >
-                        Đặt lịch khám
-                        <i class="bi bi-arrow-right"></i>
+                    <a href="{{ url_for('booking.create_appointment') }}" class="home-cta-primary">
+                        <i class="bi bi-calendar2-heart" aria-hidden="true"></i>
+                        Đặt lịch khám <i class="bi bi-arrow-right"></i>
                     </a>
-
                 {% else %}
-
-                    <a
-                        href="{{ url_for('auth.register') }}"
-                        class="home-cta-primary"
-                    >
-                        Tạo tài khoản
-                        <i class="bi bi-arrow-right"></i>
+                    <a href="{{ url_for('auth.register') }}" class="home-cta-primary">
+                        <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                        Tạo tài khoản <i class="bi bi-arrow-right"></i>
                     </a>
-
-                    <a
-                        href="{{ url_for('auth.login') }}"
-                        class="home-cta-secondary"
-                    >
+                    <a href="{{ url_for('auth.login') }}" class="home-cta-secondary">
+                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
                         Đăng nhập
                     </a>
-
                 {% endif %}
-
             </div>
-
         </div>
-
     </div>
-
 </section>
 
 {% endblock %}
 
-
 {% block page_scripts %}
-<script
-    src="{{ url_for(
-        'static',
-        filename='js/home.js'
-    ) }}"
-></script>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
 {% endblock %}

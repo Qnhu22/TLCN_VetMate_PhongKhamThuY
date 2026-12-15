@@ -35,7 +35,7 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/receptionist.css') }}">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/veterinarian.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/veterinarian.css', v=5) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
     {% block head %}{% endblock %}
 </head>
@@ -134,7 +134,8 @@
  ('VET_LEAVE_VIEW_SELF', 'veterinarian.leaves', '◷', 'Yêu cầu nghỉ'),
  ('APPOINTMENT_VIEW_ASSIGNED', 'veterinarian.appointments', '▦', 'Lịch khám'),
  ('QUEUE_VIEW_ASSIGNED', 'veterinarian.queue', '◷', 'Chờ khám'),
- ('VISIT_VIEW_ASSIGNED', 'veterinarian.visits', '▤', 'Ca khám')
+ ('VISIT_VIEW_ASSIGNED', 'veterinarian.visits', '▤', 'Ca khám'),
+ ('PRESCRIPTION_VIEW', 'veterinarian.medicine_lookup', '✚', 'Tra cứu thuốc')
 ] %}
 {% if current_user.has_permission(permission) %}
 {% set active = request.endpoint == endpoint
@@ -288,5 +289,6 @@
 
     {% block scripts %}{% endblock %}
 
+{% if current_user.is_authenticated and current_user.assigned_role_codes()|length > 1 %}<a href="{{ url_for('auth.choose_working_role') }}" style="position:fixed;bottom:18px;right:20px;z-index:100;background:#854b59;color:white;padding:10px 16px;border-radius:10px;text-decoration:none">Chuyển vai trò</a>{% endif %}
 </body>
 </html>

@@ -1,0 +1,9 @@
+<ol class="vm-checkout-progress" aria-label="Quy trình đặt hàng">
+    {% set steps = [('Giỏ hàng & giao nhận', 'cart3'), ('Thanh toán & ưu đãi', 'wallet2'), ('Kiểm tra & đặt hàng', 'clipboard-check'), ('Hoàn tất', 'check-lg')] %}
+    {% for label, icon in steps %}
+    <li{% if loop.index0 < progress %} class="done"{% elif loop.index0 == progress %} aria-current="step"{% endif %}>
+        <span class="vm-progress-icon" aria-hidden="true"><i class="bi bi-{{ icon }}"></i></span>
+        <span>{{ label }}</span>
+    </li>
+    {% endfor %}
+</ol>

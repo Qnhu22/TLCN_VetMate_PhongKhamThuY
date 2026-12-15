@@ -121,6 +121,8 @@
 <a href="{{ url_for('receptionist.appointments') }}" class="sidebar-item {% if request.endpoint and (request.endpoint.startswith('receptionist.appointment') and request.endpoint != 'receptionist.appointment_queue') %}is-active{% endif %}" title="Lịch hẹn"><span class="sidebar-icon" aria-hidden="true">▦</span><span>Lịch hẹn</span></a>
 <a href="{{ url_for('receptionist.appointment_queue') }}" class="sidebar-item {% if request.endpoint and (request.endpoint == 'receptionist.appointment_queue') %}is-active{% endif %}" title="Hàng đợi khám"><span class="sidebar-icon" aria-hidden="true">☷</span><span>Hàng đợi khám</span></a>
 <p class="sidebar-label">HỒ SƠ KHÁCH HÀNG</p>
+<a href="{{ url_for('receptionist.shop_orders') }}" class="sidebar-item {% if request.endpoint and request.endpoint.startswith('receptionist.shop_order') %}is-active{% endif %}" title="Đơn hàng cửa hàng"><span class="sidebar-icon" aria-hidden="true">▣</span><span>Đơn hàng cửa hàng</span></a>
+<a href="{{ url_for('receptionist.billing_index') }}" class="sidebar-item {% if request.endpoint and request.endpoint.startswith('receptionist.billing_') %}is-active{% endif %}" title="Thanh toán và hóa đơn"><span class="sidebar-icon" aria-hidden="true">▤</span><span>Thanh toán và hóa đơn</span></a>
 <a href="{{ url_for('receptionist.customers') }}" class="sidebar-item {% if request.endpoint and (request.endpoint.startswith('receptionist.customer') and request.endpoint != 'receptionist.customer_pet_create') %}is-active{% endif %}" title="Khách hàng"><span class="sidebar-icon" aria-hidden="true">♙</span><span>Khách hàng</span></a>
 <a href="{{ url_for('receptionist.pets') }}" class="sidebar-item {% if request.endpoint and (request.endpoint.startswith('receptionist.pet') or request.endpoint == 'receptionist.customer_pet_create') %}is-active{% endif %}" title="Thú cưng"><span class="sidebar-icon" aria-hidden="true">🐾</span><span>Thú cưng</span></a>
 <p class="sidebar-label">TRA CỨU</p>
@@ -262,5 +264,6 @@
     <script defer src="{{ url_for('static', filename='js/notifications.js') }}"></script>
 {% block scripts %}{% endblock %}
 
+{% if current_user.is_authenticated and current_user.assigned_role_codes()|length > 1 %}<a href="{{ url_for('auth.choose_working_role') }}" style="position:fixed;bottom:18px;right:20px;z-index:100;background:#854b59;color:white;padding:10px 16px;border-radius:10px;text-decoration:none">Chuyển vai trò</a>{% endif %}
 </body>
 </html>

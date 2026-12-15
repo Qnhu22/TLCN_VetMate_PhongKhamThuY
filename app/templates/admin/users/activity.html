@@ -1,79 +1,161 @@
 {% extends "layouts/dashboard.html" %}
-
-
-{% block title %}
-Nhật ký hoạt động | VetMate Admin
-{% endblock %}
-
-
+{% block title %}{{ 'Nhật ký hoạt động' if user else 'Nhật ký hệ thống' }} | VetMate Admin{% endblock %}
 {% block content %}
+{% set labels = {
+    'CREATE':'Tạo mới','UPDATE':'Cập nhật','STATUS_CHANGE':'Đổi trạng thái','ASSIGN':'Cập nhật phân quyền',
+    'LOGIN':'Đăng nhập','LOGIN_FAILED':'Đăng nhập thất bại','LOGOUT':'Đăng xuất','ROLE_SWITCH':'Chọn / chuyển vai trò',
+    'PASSWORD_CHANGE':'Đổi mật khẩu','PASSWORD_RESET':'Đặt lại mật khẩu','APPROVE':'Duyệt','REJECT':'Từ chối',
+    'CANCEL':'Hủy','IMPORT':'Nhập','EXPORT':'Xuất','ADJUST':'Điều chỉnh'
+} %}
+{% set roles = {
+    'SYSTEM_ADMIN':'Quản trị hệ thống','VETERINARIAN':'Bác sĩ thú y','RECEPTIONIST':'Lễ tân',
+    'CLINIC_MANAGER':'Quản lý phòng khám','PET_OWNER':'Chủ nuôi','UNSELECTED':'Chưa chọn vai trò'
+} %}
+{% set tones = {
+    'CREATE':'is-success','APPROVE':'is-success','IMPORT':'is-success',
+    'UPDATE':'is-info','ASSIGN':'is-info','ROLE_SWITCH':'is-info','EXPORT':'is-info',
+    'STATUS_CHANGE':'is-warn','ADJUST':'is-warn','PASSWORD_CHANGE':'is-warn','PASSWORD_RESET':'is-warn',
+    'LOGIN_FAILED':'is-danger','REJECT':'is-danger','CANCEL':'is-danger'
+} %}
 
 <section class="user-activity-page">
-
     <div class="user-activity-heading">
-
         <div>
-
-            <a
-                href="{{ url_for(
-                    'admin.users'
-                ) }}"
-                class="user-activity-back"
-            >
-                <span>←</span>
-                Tài khoản
-            </a>
-
-            <p class="dashboard-eyebrow">
-                USER ACTIVITY
-            </p>
-
-            <h1>
-                Nhật ký hoạt động
-            </h1>
-
-            <p>
-                Theo dõi các thay đổi liên quan đến
-                tài khoản {{ user.fullName }}.
-            </p>
-
+            <p class="dashboard-eyebrow">AUDIT LOG</p>
+            <h1>{{ 'Nhật ký hoạt động' if user else 'Nhật ký hệ thống' }}</h1>
+            <p>{{ ('Theo dõi tài khoản ' ~ user.fullName) if user else 'Theo dõi toàn bộ hoạt động được ghi nhận trong hệ thống VetMate.' }}</p>
         </div>
-
-
-        <a
-            href="{{ url_for(
-                'admin.user_detail',
-                user_id=user.userID
-            ) }}"
-            class="dashboard-secondary-button"
-        >
+        {% if user %}
+        <a class="dashboard-secondary-button" href="{{ url_for('admin.user_detail', user_id=user.userID) }}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
             Xem chi tiết tài khoản
         </a>
-
+        {% endif %}
     </div>
 
+    <section class="audit-panel">
+        <form method="get" class="audit-filter-form">
+            <label class="audit-field audit-field-search">
+                <span>Tìm kiếm</span>
+                <div class="audit-input-wrap">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input name="q" value="{{ keyword }}" placeholder="Tên, email hoặc loại đối tượng" maxlength="100">
+                </div>
+            </label>
+            <label class="audit-field audit-field-select">
+                <span>Module</span>
+                <select name="module">
+                    <option value="">Tất cả module</option>
+                    {% for m in ['AUTH','CLINIC','SERVICE','SCHEDULE','BOOKING','MEDICAL','INVENTORY','BILLING'] %}
+                    <option value="{{ m }}" {% if module==m %}selected{% endif %}>{{ m }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="audit-field audit-field-select">
+                <span>Hoạt động</span>
+                <select name="action">
+                    <option value="">Tất cả hoạt động</option>
+                    {% for k,v in labels.items() %}
+                    <option value="{{ k }}" {% if action==k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="audit-filter-actions">
+                <button class="audit-filter-submit" type="submit">
+                    <i class="bi bi-funnel-fill" aria-hidden="true"></i> Lọc
+                </button>
+                <a class="audit-filter-reset" href="{{ request.path }}">
+                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Đặt lại
+                </a>
+            </div>
+        </form>
 
-    <section class="user-activity-empty-card">
-
-        <div class="user-activity-empty-icon">
-            ◷
+        <div class="audit-meta-bar">
+            <span><i class="bi bi-clock-history" aria-hidden="true"></i> <strong>{{ page.total }}</strong> hoạt động · Giờ Việt Nam</span>
         </div>
 
-        <div>
-            <h2>
-                Chưa có hoạt động nào được ghi nhận
-            </h2>
+        {% if page.items %}
+        <div class="audit-list">
+            {% for e in page.items %}
+            <article class="audit-item">
+                <div class="audit-item-top">
+                    <div class="audit-badges">
+                        <span class="audit-action-badge {{ tones.get(e.action, 'is-neutral') }}">
+                            {{ labels.get(e.action, e.action) }}
+                        </span>
+                        <span class="audit-module-pill">{{ e.module }}</span>
+                    </div>
+                    <time class="audit-time">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        {{ local_time(e.createdAt) }}
+                    </time>
+                </div>
 
-            <p>
-                Nhật ký thay đổi vai trò, trạng thái,
-                thông tin tài khoản và các thao tác quản trị
-                sẽ được hiển thị tại đây khi Audit Log
-                được kết nối.
-            </p>
+                <div class="audit-item-meta">
+                    <span>
+                        <i class="bi bi-person-badge" aria-hidden="true"></i>
+                        <strong>{{ names.get(e.actorUserID, '#' ~ e.actorUserID) }}</strong>
+                        · {{ roles.get(e.actorRoleCode, e.actorRoleCode) }}
+                    </span>
+                    <span>
+                        <i class="bi bi-box" aria-hidden="true"></i>
+                        Đối tượng: <strong>{{ e.entityType }} #{{ e.entityID }}</strong>
+                        {% if e.entityType in ['USER','USER_ROLE'] and names.get(e.entityID) %} · {{ names.get(e.entityID) }}{% endif %}
+                    </span>
+                </div>
+
+                {% if e.reason %}
+                <p class="audit-reason"><i class="bi bi-chat-left-text" aria-hidden="true"></i> Lý do: {{ e.reason }}</p>
+                {% endif %}
+
+                {% if e.beforeData or e.afterData %}
+                <details class="audit-diff">
+                    <summary><i class="bi bi-code-square" aria-hidden="true"></i> Xem thay đổi dữ liệu</summary>
+                    <div class="audit-diff-grid">
+                        {% for title,data in [('Trước thay đổi',e.beforeData),('Sau thay đổi',e.afterData)] %}
+                        {% if data %}
+                        <div class="audit-diff-col">
+                            <strong>{{ title }}</strong>
+                            {% for k,v in data.items() %}
+                            <div class="audit-diff-row">
+                                <span>{{ k }}</span>
+                                <code>{{ v if v is not none else '—' }}</code>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </details>
+                {% endif %}
+            </article>
+            {% endfor %}
         </div>
+        {% else %}
+        <div class="audit-empty">
+            <span class="audit-empty-icon" aria-hidden="true"><i class="bi bi-journal-x"></i></span>
+            <strong>Chưa có hoạt động phù hợp</strong>
+            <p>Chưa có bản ghi khớp bộ lọc hiện tại. Các thao tác chưa từng ghi nhật ký không thể khôi phục.</p>
+        </div>
+        {% endif %}
 
+        <nav class="audit-pagination" aria-label="Phân trang nhật ký">
+            {% if page.has_prev %}
+            <a class="audit-page-btn" href="?{{ {'page':page.prev_num,'q':keyword,'module':module,'action':action}|urlencode }}">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> Trang trước
+            </a>
+            {% else %}
+            <span class="audit-page-btn is-disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i> Trang trước</span>
+            {% endif %}
+            <span class="audit-page-info">Trang <strong>{{ page.page }}</strong> / {{ page.pages or 1 }}</span>
+            {% if page.has_next %}
+            <a class="audit-page-btn" href="?{{ {'page':page.next_num,'q':keyword,'module':module,'action':action}|urlencode }}">
+                Trang sau <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+            {% else %}
+            <span class="audit-page-btn is-disabled">Trang sau <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+            {% endif %}
+        </nav>
     </section>
-
 </section>
-
 {% endblock %}

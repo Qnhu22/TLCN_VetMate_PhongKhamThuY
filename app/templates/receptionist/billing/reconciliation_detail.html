@@ -1,0 +1,94 @@
+{% extends 'layouts/receptionist.html' %}
+{% block title %}Đối soát giao dịch #{{ rec.sepayTxId }} | VetMate{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reception-billing.css') }}">{% endblock %}
+{% macro money(n) %}{{ '{:,.0f}'.format(n or 0).replace(',','.') }} đ{% endmacro %}
+{% block content %}<div class="bill">
+<header class="receptionist-page-header">
+    <div>
+        <a href="{{ url_for('receptionist.billing_index', mode='reconciliations') }}">← Danh sách đối soát giao dịch</a>
+        <h1>Giao dịch SePay #{{ rec.sepayTxId }}</h1>
+        <p>{{ reason_labels.get(rec.reason, rec.reason) }} · {{ rec.createdAt.strftime('%d/%m/%Y %H:%M') }}</p>
+    </div>
+    <span class="bill-tag {{ 'bill-paid' if rec.status in ('ALLOCATED','REFUND_CREATED','VERIFIED') else 'bill-draft' }}">{{ 'Đã hoàn tiền' if rec.linkedRefundStatus == 'REFUNDED' else 'Chờ hoàn tiền' if rec.linkedRefundStatus == 'NEED_REFUND' else status_labels.get(rec.status, rec.status) }}</span>
+</header>
+
+<div class="bill-columns">
+    <section class="bill-panel">
+        <h2>Thông tin đối soát</h2>
+        <div class="bill-line"><span>Mã hóa đơn</span><strong>{{ 'HD-%06d'|format(rec.invoiceID) if rec.invoiceID else 'Chưa gắn hóa đơn' }}</strong></div>
+        <div class="bill-line"><span>Mã chuyển khoản</span><strong>{{ rec.paymentRef or '—' }}</strong></div>
+        <div class="bill-line"><span>Khách hàng</span><strong>{{ rec.customer or '—' }}{% if rec.customerPhone %} · {{ rec.customerPhone }}{% endif %}</strong></div>
+        <div class="bill-line"><span>Số tiền QR dự kiến</span><strong>{{ money(rec.expectedAmount) }}</strong></div>
+        <div class="bill-line"><span>Tiền chuyển khoản thực nhận</span><strong>{{ money(rec.receivedAmount) }}</strong></div>
+        <div class="bill-line"><span>Chênh lệch so với QR</span><strong>{{ money(rec.differenceAmount) }}</strong></div>
+        <div class="bill-line"><span>Lý do cần đối soát</span><strong>{{ reason_labels.get(rec.reason, rec.reason) }}</strong></div>
+        {% if rec.invoiceID %}
+        <div class="bill-line"><span>Giá trị hóa đơn</span><strong>{{ money(rec.invoiceTotal) }}</strong></div>
+        {% endif %}
+        {% if rec.reason == 'PAID_CASH_THEN_BANK' %}
+        <div class="bill-line"><span>Đã thu tiền mặt</span><strong>{{ money(rec.cashPaid) }}</strong></div>
+        <div class="bill-line"><span>Tổng tiền mặt và khoản chuyển này</span><strong>{{ money(rec.cashPaid + rec.receivedAmount) }}</strong></div>
+        <p class="bill-warning">Khoản chuyển này bị trùng thanh toán. Chênh lệch so với QR bằng 0 không có nghĩa là không cần hoàn tiền.</p>
+        {% endif %}
+        {% if rec.linkedRefundAmount is not none %}
+        <div class="bill-customer"><div><small>{{ 'Đã hoàn lại' if rec.linkedRefundStatus == 'REFUNDED' else 'Số tiền chờ hoàn' }}</small><div class="bill-total">{{ money(rec.linkedRefundAmount) }}</div></div></div>
+        {% elif rec.status in ('PENDING','VERIFIED') and rec.invoiceID and rec.receivedAmount > 0 %}
+        <div class="bill-customer"><div><small>{{ 'Số tiền cần hoàn lại' if rec.invoiceStatus in ('ISSUED','VOIDED') else 'Số tiền hoàn nếu không phân bổ' }}</small><div class="bill-total">{{ money(rec.receivedAmount) }}</div></div></div>
+        {% endif %}
+        {% if rec.resolutionNote %}<div class="bill-line"><span>Ghi chú xử lý</span><strong>{{ rec.resolutionNote }}</strong></div>{% endif %}
+        {% if rec.resolvedAdjustmentID %}<div class="bill-line"><span>Chứng từ hoàn tiền</span><a class="vm-link" href="{{ url_for('receptionist.billing_return_detail', adjustment_id=rec.resolvedAdjustmentID) }}">Xem DC-{{ '%06d'|format(rec.resolvedAdjustmentID) }}</a></div>{% endif %}
+    </section>
+
+    <aside class="bill-panel bill-summary">
+        <h2>Xử lý đối soát</h2>
+        {% if rec.status in ('PENDING', 'VERIFIED') %}
+            {% if rec.invoiceID and rec.invoiceStatus == 'DRAFT' and rec.transferStatus != 'PAID' and rec.receivedAmount >= rec.expectedAmount %}
+            <form method="post" action="{{ url_for('receptionist.billing_reconciliation_resolve', recon_id=rec.reconciliationID) }}" style="margin-bottom:14px">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <input type="hidden" name="action" value="allocate">
+                <label class="pos-label">Ghi chú phân bổ<input name="resolution_note" placeholder="Xác minh khớp hóa đơn"></label>
+                <button class="bill-primary" onclick="return confirm('Phân bổ khoản tiền vào nghĩa vụ thanh toán của bản nháp này?')">Phân bổ vào hóa đơn{% if rec.receivedAmount > rec.expectedAmount %} (kèm hoàn tiền thừa){% endif %}</button>
+            </form>
+            {% endif %}
+
+            {% if rec.invoiceID %}
+            <form id="recon-refund-form" method="post" action="{{ url_for('receptionist.billing_reconciliation_resolve', recon_id=rec.reconciliationID) }}" style="margin-bottom:14px">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <input type="hidden" name="action" value="create_refund">
+                <label class="pos-label">Phương thức hoàn tiền thừa / đến muộn
+                    <select name="method">
+                        <option value="BANK_TRANSFER">Chuyển khoản (VietQR)</option>
+                        <option value="CASH">Tiền mặt tại quầy</option>
+                    </select>
+                </label>
+                <div id="recon-bank-fields"><label class="pos-label">Ngân hàng
+                    <select name="bank">
+                        <option value="">-- Chọn ngân hàng --</option>
+                        {% for code, bname in banks.items() %}<option value="{{ code }}">{{ bname }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="pos-label">Số tài khoản<input name="account" placeholder="Nếu hoàn chuyển khoản"></label>
+                <label class="pos-label">Tên chủ tài khoản<input name="holder" placeholder="Nếu hoàn chuyển khoản"></label></div>
+                <label class="pos-label">Ghi chú<input name="resolution_note" placeholder="Lý do tạo yêu cầu hoàn tiền"></label>
+                <button class="bill-primary pos-action" onclick="return confirm('Tạo yêu cầu hoàn tiền cho giao dịch đối soát này?')">Tạo yêu cầu hoàn tiền</button>
+            </form>
+            {% endif %}
+
+            {% if rec.status == 'PENDING' %}
+            <form method="post" action="{{ url_for('receptionist.billing_reconciliation_resolve', recon_id=rec.reconciliationID) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <label class="pos-label">Ghi chú xác minh *
+                    <input name="resolution_note" required minlength="3" placeholder="Nhập kết quả kiểm tra thực tế">
+                </label>
+                <button class="bill-tab pos-action" name="action" value="verify">Đánh dấu đã xác minh</button>
+            </form>
+            {% endif %}
+        {% else %}
+            <p>Đã xử lý lúc {{ rec.resolvedAt.strftime('%d/%m/%Y %H:%M') if rec.resolvedAt else '' }}{% if rec.resolved_by_name %} bởi {{ rec.resolved_by_name }}{% endif %}.</p>
+        {% endif %}
+    </aside>
+</div>
+</div><script>
+const rf=document.getElementById('recon-refund-form');
+if(rf){const fields=document.getElementById('recon-bank-fields');const sync=()=>{const bank=rf.elements.method.value==='BANK_TRANSFER';fields.hidden=!bank;fields.querySelectorAll('input,select').forEach(e=>{e.disabled=!bank;e.required=bank;});};rf.elements.method.addEventListener('change',sync);sync();}
+</script>{% endblock %}

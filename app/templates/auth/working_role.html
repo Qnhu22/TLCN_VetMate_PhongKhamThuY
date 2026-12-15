@@ -1,0 +1,57 @@
+{% extends "layouts/auth.html" %}
+
+{% block title %}Chọn khu vực làm việc | VetMate{% endblock %}
+
+{% block auth_content %}
+<section class="role-switch-wrap">
+    <div class="role-switch-card">
+        <div class="role-switch-head">
+            <span class="role-switch-badge" aria-hidden="true">
+                <i class="bi bi-stars"></i>
+            </span>
+            <div>
+                <span class="role-switch-eyebrow">VETMATE · KHU VỰC LÀM VIỆC</span>
+                <h1>Chọn khu vực làm việc</h1>
+                <p>Xin chào <strong>{{ current_user.fullName }}</strong>, chọn vai trò bạn muốn sử dụng.</p>
+            </div>
+        </div>
+
+        <form method="post" class="role-switch-list">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            {% set role_icons = {
+                'VETERINARIAN': 'bi-heart-pulse-fill',
+                'RECEPTIONIST': 'bi-person-workspace',
+                'CLINIC_MANAGER': 'bi-shield-check',
+                'PET_OWNER': 'bi-house-heart-fill'
+            } %}
+            {% for role in roles %}
+            <button type="submit" name="role" value="{{ role.roleCode }}" class="role-switch-item">
+                <span class="role-switch-icon" aria-hidden="true">
+                    <i class="bi {{ role_icons.get(role.roleCode, 'bi-person-badge-fill') }}"></i>
+                </span>
+                <span class="role-switch-copy">
+                    <strong>{{ role.name }}</strong>
+                    <small>{{ role.description or 'Truy cập khu vực làm việc theo vai trò này.' }}</small>
+                </span>
+                <span class="role-switch-arrow" aria-hidden="true">
+                    <i class="bi bi-arrow-right-circle"></i>
+                </span>
+            </button>
+            {% endfor %}
+        </form>
+
+        <div class="role-switch-foot">
+            <span class="role-switch-hint">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                Bạn có thể chuyển đổi vai trò bất cứ lúc nào.
+            </span>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+                <button type="submit" class="role-switch-logout">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    Đăng xuất
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

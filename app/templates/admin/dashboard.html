@@ -48,9 +48,7 @@ Tổng quan | VetMate Admin
 
     <div class="dashboard-heading-actions">
 
-        <button class="dashboard-secondary-button">
-            Xuất báo cáo
-        </button>
+        <a class="dashboard-secondary-button" href="{{ url_for('admin.system_audit') }}">Nhật ký hệ thống</a>
 
         <a
             href="{{ url_for('admin.users') }}"
@@ -117,7 +115,7 @@ Tổng quan | VetMate Admin
         </span>
 
         <small>
-            Tài khoản trạng thái Active
+            Tài khoản đang hoạt động
         </small>
 
     </article>
@@ -175,6 +173,11 @@ Tổng quan | VetMate Admin
 </section>
 
 
+<section class="stats-grid" style="margin-top:16px">
+{% for label, value, status in [('Chờ xác minh', dashboard_stats.pending_users, 'PENDING_VERIFICATION'), ('Nhiều vai trò', dashboard_stats.multi_role_users, ''), ('Trạng thái khác', dashboard_stats.other_users, '')] %}
+<article class="stat-card"><strong class="stat-value">{{ value }}</strong><span class="stat-title">{{ label }}</span>{% if status %}<a href="{{ url_for('admin.users', status=status) }}">Xem tài khoản</a>{% endif %}</article>
+{% endfor %}
+</section>
 <section class="dashboard-grid">
 
     <article class="dashboard-panel dashboard-chart-panel">
@@ -182,10 +185,10 @@ Tổng quan | VetMate Admin
         <div class="panel-heading">
 
             <div>
-                <h2>Hoạt động tài khoản</h2>
+                <h2>Tài khoản mới</h2>
 
                 <p>
-                    Thống kê tài khoản theo thời gian
+                    Số tài khoản được tạo theo ngày · Giờ Việt Nam
                 </p>
             </div>
 
@@ -228,7 +231,7 @@ Tổng quan | VetMate Admin
                 <h2>Phân bố vai trò</h2>
 
                 <p>
-                    Tài khoản đang sử dụng
+                    Số tài khoản được cấp từng vai trò (có thể trùng giữa các vai trò)
                 </p>
             </div>
 
@@ -286,7 +289,7 @@ Tổng quan | VetMate Admin
                 </p>
             </div>
 
-            <a href="#">
+            <a href="{{ url_for('admin.system_audit') }}">
                 Xem tất cả
             </a>
 
@@ -295,27 +298,10 @@ Tổng quan | VetMate Admin
 
         <div class="activity-list">
 
-            <div class="activity-item">
-
-                <div class="activity-icon">
-                    +
-                </div>
-
-                <div>
-                    <strong>
-                        Hệ thống quản trị đã sẵn sàng
-                    </strong>
-
-                    <p>
-                        Các role và permission đã được thiết lập.
-                    </p>
-
-                    <small>
-                        Gần đây
-                    </small>
-                </div>
-
-            </div>
+            {% set labels = {'CREATE':'Tạo mới','UPDATE':'Cập nhật','STATUS_CHANGE':'Đổi trạng thái','ASSIGN':'Cập nhật phân quyền','LOGIN':'Đăng nhập','LOGOUT':'Đăng xuất','ROLE_SWITCH':'Chuyển vai trò','PASSWORD_RESET':'Đặt lại mật khẩu'} %}
+            {% for e in recent_events %}
+            <div class="activity-item"><div class="activity-icon">◫</div><div><strong>{{ labels.get(e.action, e.action) }}</strong><p>{{ actor_names.get(e.actorUserID, '#' ~ e.actorUserID) }} · {{ e.module }} · {{ e.entityType }} #{{ e.entityID }}</p><small>{{ local_time(e.createdAt) }}</small></div></div>
+            {% else %}<p>Chưa có hoạt động được ghi nhận.</p>{% endfor %}
 
         </div>
 
@@ -339,22 +325,22 @@ Tổng quan | VetMate Admin
 
         <div class="quick-actions">
 
-            <a href="#" class="quick-action">
+            <a href="{{ url_for('admin.create_user') }}" class="quick-action">
                 <span>＋</span>
                 Tạo tài khoản
             </a>
 
-            <a href="#" class="quick-action">
+            <a href="{{ url_for('admin.users') }}" class="quick-action">
                 <span>♙</span>
                 Quản lý người dùng
             </a>
 
-            <a href="#" class="quick-action">
+            <a href="{{ url_for('admin.roles') }}" class="quick-action">
                 <span>⌘</span>
                 Role & quyền
             </a>
 
-            <a href="#" class="quick-action">
+            <a href="{{ url_for('admin.system_audit') }}" class="quick-action">
                 <span>◫</span>
                 Audit log
             </a>

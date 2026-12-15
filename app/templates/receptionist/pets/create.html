@@ -52,7 +52,7 @@
             action="{{ url_for(
                 'receptionist.customer_pet_create',
                 owner_id=owner.ownerID,
-                from_pets=1 if from_pets else 0
+                from_pets=1 if from_pets else 0, from_booking=1 if from_booking else 0
             ) }}"
             enctype="multipart/form-data"
             class="receptionist-pet-create-form"

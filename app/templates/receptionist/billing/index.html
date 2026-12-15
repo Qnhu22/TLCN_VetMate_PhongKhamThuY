@@ -1,0 +1,137 @@
+{% extends 'layouts/receptionist.html' %}
+{% block title %}Thanh toán và hóa đơn | VetMate{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reception-billing.css') }}">{% endblock %}
+{% macro money(n) %}{{ '{:,.0f}'.format(n or 0).replace(',','.') }} đ{% endmacro %}
+{% block content %}<div class="bill">
+<header class="receptionist-page-header">
+    <div>
+        <span class="receptionist-eyebrow">VETMATE · THANH TOÁN</span>
+        <h1>Thanh toán và hóa đơn</h1>
+        <p>Đối chiếu chi phí khám, bán tại quầy, trả hàng hoàn tiền và đối soát SePay.</p>
+    </div>
+</header>
+
+<nav class="bill-tabs" aria-label="Danh sách">
+    {% for key,label in [('waiting','Chờ lập hóa đơn'),('drafts','Danh sách hóa đơn'),('returns','Trả hàng và hoàn tiền'),('reconciliations','Đối soát giao dịch')] %}
+    <a class="bill-tab {{ 'active' if mode==key }}" href="{{ url_for('receptionist.billing_index',mode=key) }}">{{ label }}</a>
+    {% endfor %}
+    <a class="bill-tab" href="{{ url_for('receptionist.billing_pos') }}"><i class="bi bi-plus-lg"></i> Bán tại quầy</a>
+</nav>
+
+<section class="bill-panel">
+    <form class="bill-filter" method="get">
+        <input type="hidden" name="mode" value="{{ mode }}">
+        <label>Tìm kiếm
+            <input name="q" value="{{ q }}" placeholder="Mã hóa đơn, SĐT, ca khám, chủ nuôi, mã GD" maxlength="100">
+        </label>
+        {% if mode=='drafts' %}
+        <label>Loại hóa đơn
+            <select name="inv_type" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:var(--background);color:var(--text-primary);font:inherit">
+                <option value="">Tất cả</option>
+                {% for k,lbl in [('CLINIC','Khám & điều trị'),('POS','Bán tại quầy'),('ONLINE','Đơn online')] %}
+                <option value="{{ k }}" {% if inv_type==k %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Trạng thái
+            <select name="status" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:var(--background);color:var(--text-primary);font:inherit">
+                <option value="">Tất cả</option>
+                {% for k,lbl in [('ISSUED','Đã phát hành'),('DRAFT','Bản nháp'),('VOIDED','Đã hủy bản nháp')] %}
+                <option value="{{ k }}" {% if status_f==k %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% elif mode=='returns' %}
+        <label>Trạng thái
+            <select name="status" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:var(--background);color:var(--text-primary);font:inherit">
+                <option value="">Tất cả</option>
+                {% for k,lbl in [('REQUESTED','Chờ tiếp nhận'),('COMPLETED','Đã hoàn tất trả hàng'),('REJECTED','Đã từ chối'),('NEED_REFUND','Chờ hoàn tiền'),('REFUNDED','Đã hoàn tiền')] %}
+                <option value="{{ k }}" {% if status_f==k %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% elif mode=='reconciliations' %}
+        <label>Trạng thái đối soát
+            <select name="status" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:var(--background);color:var(--text-primary);font:inherit">
+                <option value="">Tất cả</option>
+                {% for k,lbl in recon_status_labels.items() %}
+                <option value="{{ k }}" {% if status_f==k %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% endif %}
+        <label class="bill-day">Ngày<input type="date" name="day" value="{{ day }}"></label>
+        <button class="bill-primary">Tìm kiếm</button>
+        <a href="{{ url_for('receptionist.billing_index',mode=mode) }}">Xóa lọc</a>
+    </form>
+
+    {% if mode in ('returns', 'reconciliations') and not bill06_ready %}
+        <p class="bill-warning">Chưa chạy migration <code>database/BILL06_migration.sql</code>. Vui lòng chạy migration để sử dụng tính năng này.</p>
+    {% elif mode == 'returns' %}
+        <p class="bill-muted">{{ count }} phiếu trả hàng / điều chỉnh</p>
+        {% for a in data %}
+        <article class="bill-row">
+            <div>
+                <strong>DC-{{ '%06d'|format(a.adjustmentID) }} · {{ a.customer }}</strong>
+                <small>Hóa đơn gốc HD-{{ '%06d'|format(a.invoiceID) }} · {{ {'POS_RETURN':'Trả hàng tại quầy','SHOP_RETURN':'Đồng bộ Shop','SEPAY_OVERPAY':'Hoàn tiền đối soát'}.get(a.sourceKind, a.sourceKind) }} · {{ a.createdAt.strftime('%d/%m/%Y %H:%M') }}</small>
+            </div>
+            <div>
+                <strong>{{ money(a.refundAmount or a.adjustmentAmount) }}</strong>
+                <small>
+                    <span class="{{ 'bill-paid' if a.returnStatus=='COMPLETED' else 'bill-draft' }}">{{ ret_labels.get(a.returnStatus, a.returnStatus) }}</span>
+                    · <span class="{{ 'bill-paid' if a.refundStatus=='REFUNDED' else 'bill-draft' }}">{{ ref_labels.get(a.refundStatus, a.refundStatus) }}</span>
+                </small>
+            </div>
+            <a class="bill-primary" href="{{ url_for('receptionist.billing_return_detail', adjustment_id=a.adjustmentID) }}">Xem chi tiết</a>
+        </article>
+        {% else %}
+        <p class="bill-empty">Chưa có phiếu trả hàng hoặc điều chỉnh nào.</p>
+        {% endfor %}
+    {% elif mode == 'reconciliations' %}
+        <p class="bill-muted">{{ count }} giao dịch đối soát</p>
+        {% for r in data %}
+        <article class="bill-row">
+            <div>
+                <strong>GD SePay #{{ r.sepayTxId }}{% if r.invoiceID %} · HD-{{ '%06d'|format(r.invoiceID) }}{% endif %}</strong>
+                <small>{{ r.customer or 'Chưa xác định' }} · {{ r.paymentRef or 'Không có mã' }} · {{ recon_reason_labels.get(r.reason, r.reason) }}</small>
+            </div>
+            <div>
+                <strong>Nhận {{ money(r.receivedAmount) }}</strong>
+                <small>Dự kiến {{ money(r.expectedAmount) }} · <span class="{{ 'bill-paid' if r.status in ('ALLOCATED','REFUND_CREATED','VERIFIED') else 'bill-draft' }}">{{ recon_status_labels.get(r.status, r.status) }}</span></small>
+            </div>
+            <a class="bill-primary" href="{{ url_for('receptionist.billing_reconciliation_detail', recon_id=r.reconciliationID) }}">Đối soát</a>
+        </article>
+        {% else %}
+        <p class="bill-empty">Không có giao dịch nào cần đối soát.</p>
+        {% endfor %}
+    {% else %}
+        <p class="bill-muted">{{ count }} {{ "ca khám chờ lập hóa đơn" if mode=="waiting" else "hóa đơn" }}</p>
+        {% for v in data %}
+        <article class="bill-row">
+            <div>
+                <strong>{{ v.customer }}{% if v.pet %} · {{ v.pet }}{% endif %}</strong>
+                <small>{{ v.visitCode or ("Đơn online" if v.invoiceType=="ONLINE" else "Bán tại quầy") }}{% if v.customerPhone %} · {{ v.customerPhone }}{% endif %} · {{ v.visitDate.strftime('%d/%m/%Y') }}</small>
+            </div>
+            <div>
+                {% if v.invoiceID %}
+                <strong>HD-{{ '%06d'|format(v.invoiceID) }}</strong>
+                <small>{{ money(v.total) }} · <span class="{{ 'bill-paid' if v.invoice_status=='ISSUED' else 'bill-draft' }}">{{ {'ISSUED':'Đã phát hành','DRAFT':'Bản nháp','VOIDED':'Đã hủy bản nháp'}.get(v.invoice_status,v.invoice_status) }}</span></small>
+                {% else %}
+                <span class="bill-tag {{ 'bill-draft' if v.blocked }}">{{ "Cần đối chiếu" if v.blocked else "Chờ lập hóa đơn" }}</span>
+                <small>{{ money(v.estimate) }} dự kiến</small>
+                {% endif %}
+            </div>
+            <a class="bill-primary" href="{{ url_for('receptionist.billing_visit',visit_id=v.visitID) if v.visitID else url_for('receptionist.billing_online_detail' if v.invoiceType=='ONLINE' else 'receptionist.billing_pos_detail',invoice_id=v.invoiceID) }}">{{ 'Xem chi tiết' if v.invoiceID else 'Lập hóa đơn' }}</a>
+        </article>
+        {% else %}
+        <p class="bill-empty">Không có dữ liệu phù hợp.</p>
+        {% endfor %}
+    {% endif %}
+
+    <nav class="bill-tabs">
+        {% if page>1 %}<a href="{{ url_for('receptionist.billing_index',mode=mode,q=q,day=day,inv_type=inv_type,status=status_f,page=page-1) }}">← Trang trước</a>{% endif %}
+        <span>Trang {{ page }}</span>
+        {% if more %}<a href="{{ url_for('receptionist.billing_index',mode=mode,q=q,day=day,inv_type=inv_type,status=status_f,page=page+1) }}">Trang sau →</a>{% endif %}
+    </nav>
+</section>
+</div>{% endblock %}

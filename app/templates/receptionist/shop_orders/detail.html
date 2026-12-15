@@ -1,0 +1,474 @@
+{% extends 'layouts/receptionist.html' %}
+{% block title %}Chi tiết đơn hàng | VetMate{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/refund-ui.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reception-shop.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/pickup-deadline.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/return-request.css') }}">
+<style>
+.rs-ship-create-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rs-ship-create-actions > form { margin: 0; max-width: 100%; }
+.rs-ship-create-actions .rs-primary { max-width: 100%; white-space: normal; }
+.rs-ship-create-caption { margin: 10px 0 0; }
+
+.rs-parcel-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; margin:12px 0; }
+.rs-parcel-summary div { min-width:0; }
+.rs-parcel-summary small { display:block; margin-bottom:4px; }
+.rs-parcel-summary strong { display:block; overflow-wrap:anywhere; }
+
+.rs-parcel-summary { grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); gap:10px 16px; margin:8px 0; }
+.rs-parcel-card .rs-line { padding:8px 0; }
+.rs-parcel-card h2 { margin-bottom:6px; }
+.rs-parcel-fields { border:0; padding:0; margin:12px 0; min-width:0; }
+.rs-parcel-fields legend { font-weight:600; font-size:inherit; margin-bottom:8px; }
+.rs-parcel-inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); gap:10px; }
+.rs-parcel-inputs label { min-width:0; display:grid; gap:5px; }
+.rs-parcel-inputs input { width:100%; box-sizing:border-box; background:transparent; color:inherit; border:1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius:8px; padding:9px 10px; }
+.rs-parcel-check { display:flex; align-items:center; gap:8px; margin:12px 0 6px; }
+.rs-parcel-check input { width:auto; flex:none; margin:0; }
+.rs-parcel-create .rs-ship-create-actions { margin-top:12px; }
+@media(max-width:480px) { .rs-ship-create-actions button { width:100%; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="rs-shop">
+    <a href="{{ url_for('receptionist.shop_orders') }}">← Danh sách đơn hàng</a>
+
+    <header class="receptionist-page-header">
+        <div>
+            <h1>Chi tiết đơn hàng</h1>
+            <p class="rs-code">{{ order.orderCode }}</p>
+            <p class="vm-order-created">Đặt hàng: <time datetime="{{ order.createdAt.isoformat() }}" data-vm-order-date>{{ order.createdAt.strftime('%H:%M · %d/%m/%Y') }}</time></p>
+        </div>
+        <span class="rs-status vm-state-{{ order.status|lower }}">{{ labels[order.status] }}</span>
+    </header>
+
+    {% if return_status %}<section class="rs-return-entry"><div><strong><i class="bi bi-arrow-return-left"></i> Yêu cầu trả hàng</strong><small>{{ {'PENDING':'Chờ xét duyệt','APPROVED':'Đã chấp nhận · Chờ tiếp nhận hàng','REJECTED':'Đã từ chối'}.get(return_status,return_status) }}</small></div><a class="rs-primary" href="{{ url_for('receptionist.return_review',oid=order.orderID) }}">{{ 'Xét duyệt yêu cầu' if return_status=='PENDING' else 'Xem yêu cầu trả hàng' }} →</a></section>{% endif %}
+    {% if order.status == 'CANCELLED' %}
+    <section class="rs-panel receptionist-panel rs-cancelled">
+        <h2>Đơn đã hủy</h2>
+        <small>Lý do hủy đơn</small>
+        <p>{{ order.cancelReason or "Chưa ghi nhận" }}</p>
+    </section>
+    {% endif %}
+
+    {% set inspected = return_rows and (return_rows|rejectattr("inspected_at")|list|length == 0) %}
+    {% if return_rows %}{% include "receptionist/shop_orders/_return_inspection.html" %}{% endif %}
+    {% if order.status == "COMPLETED" %}<section class="rs-panel receptionist-panel"><div class="rs-paid-banner">✓ Đơn hàng đã hoàn tất{% if order.paidAt %} · Đã thanh toán {{ money(order.paidAmount) }}{% endif %}</div></section>{% endif %}
+    <div class="rs-columns vm-detail-fit">
+        <section class="rs-panel receptionist-panel">
+            <h2>Sản phẩm</h2>
+            {% for i in items %}
+            <div class="rs-line">
+                <div>
+                    <strong>{{ i.productName }}</strong>
+                    <small>{{ i.variantLabel or i.unit }} · SL: {{ i.quantity }} · {{ money(i.unitPrice) }}</small>
+                </div>
+                <strong>{{ money(i.quantity * i.unitPrice) }}</strong>
+            </div>
+            {% endfor %}
+            <div class="rs-line">
+                <span>Phí giao hàng</span>
+                <strong>{{ money(order.shippingFee or 0) }}</strong>
+            </div>
+            {% if order.productVoucherDiscount %}<div class="rs-line"><span>Voucher tiền hàng</span><strong>−{{ money(order.productVoucherDiscount) }}</strong></div>{% endif %}{% if order.shippingVoucherDiscount %}<div class="rs-line"><span>Voucher vận chuyển</span><strong>−{{ money(order.shippingVoucherDiscount) }}</strong></div>{% endif %}<div class="rs-line rs-total">
+                <strong>Tổng tiền</strong>
+                <strong>{{ money(total) }}</strong>
+            </div>
+        </section>
+
+        <section class="rs-panel receptionist-panel">
+            <h2>Khách hàng và giao nhận</h2>
+            <dl class="rs-customer-fields">
+            <div><dt>Khách hàng</dt><dd>{{ order.customer_name }}</dd></div>
+            <div><dt>Nhận hàng</dt><dd>{{ 'Giao tận nơi' if order.deliveryMethod == 'DELIVERY' else 'Nhận tại phòng khám' }}</dd></div>
+            {% if order.deliveryMethod == 'DELIVERY' and order.addressSnapshot %}
+            <div><dt>Liên hệ nhận hàng</dt><dd>{% if order.addressSnapshot.recipientName and order.addressSnapshot.recipientName|trim|lower != order.customer_name|trim|lower %}<span>{{ order.addressSnapshot.recipientName }}</span><br>{% endif %}{{ order.addressSnapshot.phone }}</dd></div>
+            <div><dt>Địa chỉ</dt><dd>{{ order.addressSnapshot.addressLine }}, {{ order.addressSnapshot.ward }}, {{ order.addressSnapshot.province }}</dd></div>
+            {% endif %}
+            <div><dt>Thanh toán</dt><dd>{{ {'COD':'COD','SEPAY':'Thanh toán online (SePay)','AT_CLINIC':'Tại phòng khám'}.get(order.paymentMethod,'Chưa ghi nhận') }}<small class="rs-customer-pay">{% if order.paidAt %}Đã thanh toán · {{ money(order.paidAmount) }}{% else %}Chưa ghi nhận thanh toán{% endif %}</small></dd></div>
+            </dl>
+        </section>
+    </div>
+
+    {% if order.deliveryMethod == 'DELIVERY' %}
+    {% set shown_parcel = order.actualShippingParcel or parcel %}
+    <section class="rs-panel receptionist-panel rs-parcel-card">
+        <h2>Thông tin kiện hàng</h2>
+        {% if shown_parcel %}
+        {% set volumetric = shown_parcel.length * shown_parcel.width * shown_parcel.height / 5 %}
+        <small>{{ 'Thông số đóng gói đã ghi nhận' if order.actualShippingParcel else 'Thông số đóng gói dự kiến' }}</small>
+        <div class="rs-parcel-summary">
+            <div><small>Khối lượng kiện</small><strong>{{ shown_parcel.weight }} g</strong></div>
+            <div><small>Kích thước (D × R × C)</small><strong>{{ shown_parcel.length }} × {{ shown_parcel.width }} × {{ shown_parcel.height }} cm</strong></div>
+            <div><small>Khối lượng quy đổi</small><strong>{{ '%g'|format(volumetric) }} g</strong></div>
+            <div><small>Khối lượng tính cước dự kiến</small><strong>{{ '%g'|format([shown_parcel.weight, volumetric]|max) }} g</strong></div>
+        </div>
+        <div class="rs-line"><span>Phí giao hàng đã đặt</span><strong>{{ money(order.shippingFee or 0) }}</strong></div>
+        {% if order.status in ['PENDING','CONFIRMED','READY_SHIP'] and not order.handedAt %}<small>Kiểm tra thông số thực tế trước khi tạo vận đơn. Phí khách đã chốt không tự thay đổi.</small>{% endif %}
+        {% else %}<p>Chưa đủ thông số sản phẩm để xác định kiện hàng.</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <details class="rs-fold" {% if order.status in ["CONFIRMED","READY_PICKUP","READY_SHIP"] %}open{% endif %}><summary>Chi tiết hàng theo lô</summary>
+    <section class="rs-panel receptionist-panel">
+        <h2>Hàng theo lô</h2>
+        {% for r in reservations %}
+        <div class="rs-line">
+            <div>
+                <strong>{{ r.lotNumber }}</strong>
+                <small>{{ (items|selectattr("productID","equalto",r.productID)|map(attribute="productName")|first) or ("Sản phẩm #" ~ r.productID) }} · Hạn: {{ r.expiryDate or 'Không ghi nhận' }}</small>
+            </div>
+            <span>{{ r.quantity }} · {{ {'RESERVED':'Đang giữ','RELEASED':'Đã giải phóng','CONSUMED':'Đã xuất'}.get(r.status, r.status) }}</span>
+        </div>
+        {% else %}
+        <p>Không có dữ liệu giữ hàng.</p>
+        {% endfor %}
+    </section>
+
+    </details>
+    {% if order.status == 'PENDING' %}
+    <section class="rs-panel receptionist-panel">
+        <h2>Tiếp nhận đơn hàng</h2>
+        {% if order.paymentMethod == 'SEPAY' and not order.paidAt %}
+        <p class="rs-sepay-feedback" data-kind="warning">{{ "Đã nhận giao dịch cần đối soát. Chưa thể xác nhận đơn." if payment_exceptions else "Đang chờ khách thanh toán QR SePay. Chưa thể xác nhận đơn." }}</p>
+        {% else %}
+        <p>Xác nhận đơn không xuất kho{% if not order.paidAt %} và không ghi nhận thanh toán{% endif %}.</p>
+        <form method="post" action="{{ url_for('receptionist.shop_order_confirm', order_id=order.orderID) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <button class="rs-primary">Xác nhận đơn hàng</button>
+        </form>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if cancel %}
+    {% if cancel.status != "PENDING" %}<details class="rs-fold"><summary>Yêu cầu hủy · {{ "Đã từ chối" if cancel.status == "REJECTED" else "Đã duyệt" }}</summary>{% endif %}
+    <section id="cancel-request" class="rs-panel receptionist-panel rs-workflow">
+        <h2>Yêu cầu hủy · {{ {'PENDING':'Chờ duyệt','APPROVED':'Đã duyệt','REJECTED':'Đã từ chối'}[cancel.status] }}</h2>
+        <small class="rs-muted">Gửi lúc {{ cancel.createdAt.strftime('%H:%M · %d/%m/%Y') }}</small>
+        <p><strong>Lý do hủy:</strong> {{ cancel.reason }}</p>
+        {% if cancel.response %}<p>Phản hồi: {{ cancel.response }}</p>{% endif %}
+        {% if cancel.status == 'PENDING' %}
+        {% if order.paidAt %}
+        <div class="rs-cancel-refund-box">
+            <div class="vm-refund-amount">
+                <small>Đã thanh toán · Dự kiến hoàn</small>
+                <strong>{{ money(refund.amount if refund else order.paidAmount) }}</strong>
+            </div>
+            {% if refund %}
+            <dl class="vm-refund-grid">
+                <div><dt>Ngân hàng nhận hoàn</dt><dd>{{ refund.bank_name }}</dd></div>
+                <div><dt>Số tài khoản</dt><dd>{{ refund.account }}</dd></div>
+                <div><dt>Chủ tài khoản</dt><dd>{{ refund.holder }}</dd></div>
+                <div><dt>Mã hoàn tiền</dt><dd>{{ refund.ref }}</dd></div>
+            </dl>
+            {% else %}
+            <p class="rs-sepay-feedback" data-kind="warning">Chưa có thông tin tài khoản nhận hoàn tiền.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% set retry_cancel = cancel_warning.get('order_id') == order.orderID and cancel_warning.get('request_id') == cancel.requestID %}
+        {% if retry_cancel %}<div class="rs-cancel-warning" role="alert"><strong>Hủy vận đơn chưa thành công</strong><p>{{ cancel_warning.message }}</p><small>Bạn có thể thử hủy lại hoặc từ chối yêu cầu.</small></div>{% endif %}
+        {% if order.status == 'READY_SHIP' %}
+        <div style="border:1px solid var(--border, #ded4da);border-radius:12px;padding:14px 16px;margin:12px 0 16px;background:rgba(150,80,120,.045)">
+          {% if order.ghnOrderCode %}
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <strong>Vận đơn: {{ order.ghnOrderCode }}</strong>
+            <span style="font-size:.9em">{{ ghn_status_labels.get(order.ghnStatus, order.ghnStatus) }}</span>
+          </div>
+          <div style="font-size:.9em;margin-top:8px;line-height:1.5">Chỉ hủy đơn và giải phóng hàng giữ sau khi hủy vận đơn thành công. Nếu thất bại, yêu cầu vẫn chờ duyệt.</div>
+          {% if order.shippingSource == 'GHN_DEMO' and demo_enabled and order.ghnStatus in ['ready_to_pick','picking'] %}
+          <div class="rs-cancel-journey"><a class="rs-link" href="{{ url_for('receptionist.ghn_simulator',order_id=order.orderID) }}">Quản lý hành trình vận chuyển →</a></div>
+          {% endif %}
+          {% else %}<div>Chưa tạo vận đơn. Hàng giữ sẽ được giải phóng khi duyệt hủy.</div>{% endif %}
+        </div>{% endif %}
+        <form method="post" action="{{ url_for('receptionist.shop_order_workflow', order_id=order.orderID) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <label style="display:block">Phản hồi <span style="font-size:.85em;font-weight:normal">(chỉ bắt buộc khi từ chối)</span>
+                <textarea name="reason" maxlength="500" rows="2" placeholder="Nhập phản hồi cho chủ nuôi..." style="display:block;width:100%;max-width:760px;box-sizing:border-box;min-height:72px;padding:10px 12px;border:1px solid var(--border, #ded4da);border-radius:10px;background:transparent;color:inherit;resize:vertical;margin-top:8px"></textarea>
+            </label>
+            <div class="rs-workflow-actions" style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:16px">
+                <button class="rs-link" name="action" value="reject">Từ chối yêu cầu</button>
+                <button class="rs-primary" name="action" value="approve" onclick="return confirm('Xác nhận hủy đơn hàng?')">{{ 'Thử hủy lại' if retry_cancel else 'Chấp nhận hủy đơn' }}</button>
+            </div>
+        </form>
+        {% endif %}
+    </section>
+    {% if cancel.status != "PENDING" %}</details>{% endif %}
+    {% endif %}
+
+    {% if order.status == 'CONFIRMED' and (not cancel or cancel.status != 'PENDING') %}
+    <section class="rs-panel receptionist-panel rs-workflow">
+        <h2>Chuẩn bị hàng</h2>
+        <p>Chỉ xác nhận khi đã kiểm tra và chuẩn bị đủ hàng.</p>
+        <form method="post" action="{{ url_for('receptionist.shop_order_workflow', order_id=order.orderID) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <button class="rs-primary" name="action" value="ready">{{ 'Đã đóng gói' if order.deliveryMethod == 'DELIVERY' else 'Hàng đã sẵn sàng' }}</button>
+        </form>
+    </section>
+    {% endif %}
+
+    {% if linked_bill %}
+    <section class="rs-panel receptionist-panel"><h2>Hóa đơn liên kết</h2><p>{{ ('Đã phát hành hóa đơn riêng.' if not linked_bill.visitID else 'Đã xử lý qua hóa đơn tổng hợp.') if linked_bill.status == 'ISSUED' else 'Đơn đang nằm trong hóa đơn nháp tổng hợp. Thanh toán và bàn giao tại hóa đơn, hoặc bỏ đơn khỏi bản nháp để xử lý riêng.' }}</p><a class="rs-primary" href="{{ url_for('receptionist.billing_visit',visit_id=linked_bill.visitID) if linked_bill.visitID else url_for('receptionist.billing_online_detail',invoice_id=linked_bill.invoiceID) }}">Xem HD-{{ '%06d'|format(linked_bill.invoiceID) }}</a></section>
+    {% endif %}
+    {% if not linked_bill and order.status=='COMPLETED' and order.paidAt and order.paidAmount==total and order.refundStatus=='NONE' %}
+    <section class="rs-panel receptionist-panel"><h2>Hóa đơn thanh toán</h2><p>Đơn đã hoàn tất. Phát hành chứng từ từ khoản tiền đã thu, không thu tiền hoặc xuất kho lần nữa.</p><form method="post" action="{{ url_for('receptionist.billing_online_issue',order_id=order.orderID) }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="rs-primary">Phát hành hóa đơn</button></form></section>
+    {% endif %}
+    {% if order.status in ['READY_PICKUP', 'READY_SHIP', 'SHIPPING'] and not linked_bill and (not cancel or cancel.status != 'PENDING') %}
+    <section class="rs-panel receptionist-panel rs-workflow">
+        <h2>{{ 'Thanh toán và bàn giao' if order.status == 'READY_PICKUP' else 'Bàn giao vận chuyển' if order.status == 'READY_SHIP' else 'Vận chuyển và bàn giao' }}</h2>
+
+        {% if order.status == 'READY_PICKUP' %}{% include 'receptionist/shop_orders/_pickup_deadline.html' %}
+        <form class="rs-pay-form"
+              id="rsPaymentRoot"
+              method="post"
+              action="{{ url_for('receptionist.shop_order_workflow', order_id=order.orderID) }}"
+              data-cancel-url="{{ url_for('receptionist.shop_order_sepay_cancel', order_id=order.orderID) }}"
+              data-qr-url="{{ url_for('receptionist.shop_order_sepay_qr', order_id=order.orderID) }}"
+              data-status-url="{{ url_for('receptionist.shop_order_payment_status', order_id=order.orderID) }}"
+              data-sync-url="{{ url_for('receptionist.shop_order_sepay_sync', order_id=order.orderID) }}"
+              data-csrf="{{ csrf }}"
+              data-is-paid="{{ '1' if order.paidAt else '0' }}"
+              onsubmit="return confirm('Xác nhận thông tin đã kiểm tra chính xác?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+
+            <div class="rs-paid-banner" id="rsPaidBanner" {% if not order.paidAt %}hidden{% endif %}>
+                <span class="rs-paid-dot" aria-hidden="true"></span>
+                <span id="rsPaidBannerText">
+                    {% if order.paidAt %}
+                    Đã xác nhận thanh toán ({{ 'Tiền mặt' if order.paidVia == 'CASH' else 'Chuyển khoản QR' }} · {{ money(order.paidAmount) }}). Hãy kiểm tra bàn giao hàng để hoàn tất.
+                    {% endif %}
+                </span>
+            </div>
+
+            <h3 class="rs-pay-step">1. Xác nhận thanh toán</h3>
+            <div class="rs-pay-methods" id="rsMethodGroup" {% if order.paidAt %}hidden{% endif %}>
+                <label class="rs-pay-option">
+                    <input type="radio" name="paid_via" value="CASH" {% if not sepay_payment or sepay_payment.status != 'PENDING' %}checked{% endif %}>
+                    <span class="rs-pay-option-body">
+                        <strong>Tiền mặt</strong>
+                        <small>Thu trực tiếp tại quầy lễ tân</small>
+                    </span>
+                </label>
+                <label class="rs-pay-option">
+                    <input type="radio" name="paid_via" value="TRANSFER" {% if sepay_payment and sepay_payment.status == 'PENDING' %}checked{% endif %}>
+                    <span class="rs-pay-option-body">
+                        <strong>Chuyển khoản QR (SePay)</strong>
+                        <small>Khách quét VietQR, tự động xác nhận</small>
+                    </span>
+                </label>
+            </div>
+
+            <div id="rsCashConfirmWrap" {% if order.paidAt %}hidden{% endif %}>
+                <label class="rs-check-row">
+                    <input type="checkbox" id="rsReceivedCheckbox" name="received" value="yes" required>
+                    <span>Đã nhận đủ {{ money(total) }}</span>
+                </label>
+            </div>
+
+            <div class="rs-sepay-box" id="rsSepayBox" hidden>
+                <div class="rs-sepay-head">
+                    <div>
+                        <strong>Thanh toán qua QR Ngân hàng (SePay)</strong>
+                        <small class="rs-muted" style="display:block">Khách quét mã bằng app ngân hàng bất kỳ, giữ nguyên nội dung chuyển khoản.</small>
+                    </div>
+                    <div class="rs-sepay-actions">
+                        <button type="button" class="rs-primary" id="rsGenerateQrBtn">
+                            {{ 'Làm mới mã QR' if sepay_payment else 'Tạo mã QR VietQR' }}
+                        </button>
+                        <button type="button" class="rs-link" id="rsSyncSepayBtn">Kiểm tra giao dịch</button>
+                    </div>
+                </div>
+
+                {% if not sepay_configured %}
+                <p class="rs-sepay-feedback" data-kind="warning">
+                    Chưa cấu hình <code>SEPAY_BANK_CODE</code> và <code>SEPAY_BANK_ACCOUNT</code> trong file <code>.env</code>.
+                </p>
+                {% endif %}
+
+                <div class="rs-qr-card" id="rsQrResult" {% if not sepay_payment or sepay_payment.status != 'PENDING' or not sepay_payment.qrUrl %}hidden{% endif %}>
+                    <div class="rs-qr-frame">
+                        <img id="rsQrImage"
+                             src="{{ sepay_payment.qrUrl if sepay_payment and sepay_payment.qrUrl else '' }}"
+                             alt="Mã VietQR thanh toán đơn {{ order.orderCode }}">
+                    </div>
+                    <div class="rs-qr-meta">
+                        <div class="rs-qr-row">
+                            <span>Ngân hàng</span>
+                            <strong id="rsQrBank">{{ sepay_payment.bankCode if sepay_payment else '' }}</strong>
+                        </div>
+                        <div class="rs-qr-row">
+                            <span>Số tài khoản</span>
+                            <strong id="rsQrAccount">{{ sepay_payment.accountNumber if sepay_payment else '' }}</strong>
+                        </div>
+                        <div class="rs-qr-row" id="rsQrAccountNameRow" {% if not sepay_payment or not sepay_payment.accountName %}hidden{% endif %}>
+                            <span>Chủ tài khoản</span>
+                            <strong id="rsQrAccountName">{{ sepay_payment.accountName if sepay_payment else '' }}</strong>
+                        </div>
+                        <div class="rs-qr-row">
+                            <span>Số tiền</span>
+                            <strong id="rsQrAmount">{{ money(total) }}</strong>
+                        </div>
+                        <div class="rs-qr-row">
+                            <span>Nội dung CK</span>
+                            <span class="rs-qr-ref-wrap">
+                                <strong id="rsQrRef">{{ sepay_payment.paymentRef if sepay_payment else ('VM' ~ order.orderID) }}</strong>
+                                <button type="button" class="rs-copy-btn" id="rsCopyRefBtn">Sao chép</button>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="rs-sepay-feedback" id="rsSepayFeedback" data-kind="info">
+                    {% if sepay_payment and sepay_payment.status == 'PENDING' %}
+                    Đang chờ khách quét QR chuyển khoản... (tự động kiểm tra mỗi 3 giây)
+                    {% else %}
+                    Chọn "Tạo mã QR VietQR" để hiển thị mã thanh toán cho khách.
+                    {% endif %}
+                </p>
+            </div>
+
+            <h3 class="rs-pay-step">2. Bàn giao sản phẩm</h3>
+            <label class="rs-check-row">
+                <input type="checkbox" name="handed" value="yes" required>
+                <span>Đã bàn giao đủ sản phẩm</span>
+            </label>
+
+            <div>
+                <button class="rs-primary" id="rsCompleteBtn" disabled name="action" value="pickup">Hoàn tất đơn hàng</button>
+            </div>
+        </form>
+        {% else %}
+        <div class="rs-ship-layout">
+            <div class="rs-cod-summary">
+                {% if order.status == "READY_SHIP" %}<div><small>Tiền sản phẩm</small><strong>{{ money(total - (order.shippingFee or 0)) }}</strong></div>
+                <div><small>Phí vận chuyển</small><strong>{{ money(order.shippingFee or 0) }}</strong></div>{% endif %}
+                <div class="rs-cod-total"><small>{{ 'Đã thanh toán online · Số tiền cần thu COD' if order.paidAt else 'Số tiền cần thu COD' }}</small><strong>{{ '0 ₫' if order.paidAt else money(total) }}</strong></div>
+                {% if order.ghnOrderCode %}
+                <div><small>Mã vận đơn GHN</small><strong>{{ order.ghnOrderCode }}</strong></div>
+                <div><small>Trạng thái GHN</small><strong>{{ ghn_status_labels.get(order.ghnStatus, order.ghnStatus or 'Đang giao') }}</strong></div>
+                {% endif %}
+                {% if order.handedAt %}<div><small>Thời gian bàn giao</small><strong>{{ order.handedAt.strftime("%H:%M - %d/%m/%Y") }}</strong></div><div><small>Đơn vị vận chuyển</small><strong>{{ order.carrier or "Chưa ghi nhận" }}</strong></div>{% endif %}
+            </div>
+
+        {% if order.status == 'READY_SHIP' %}
+          {% set can_ghn = ghn_configured and order.addressSnapshot and (order.addressSnapshot.ghnDistrictId or order.addressSnapshot.ghnProvinceId) and order.addressSnapshot.ghnWardCode %}
+          <section class="rs-ship-step">
+            <div class="rs-ship-heading"><span class="rs-step-num">1</span><div><h3>Tạo vận đơn</h3><small>Đăng ký kiện hàng với đơn vị vận chuyển</small></div></div>
+            {% if order.ghnOrderCode and order.ghnStatus == 'cancel' %}
+              <div class="rs-ship-note" role="status"><strong>Vận đơn {{ order.ghnOrderCode }} đã hủy.</strong> Đơn hàng vẫn chờ giao, cần đăng ký lại vận chuyển.</div>
+              {% if can_ghn and order.shippingSource == 'GHN_SANDBOX' and not order.handedAt %}<form method="post" action="{{ url_for('receptionist.shop_order_workflow',order_id=order.orderID) }}" onsubmit="return confirm('Tạo lại vận đơn GHN?')"><input type="hidden" name="csrf_token" value="{{ csrf }}">{% include 'receptionist/shop_orders/_parcel_fields.html' %}<button class="rs-primary" name="action" value="create_ghn" {% if not parcel %}disabled{% endif %}>Tạo lại vận đơn GHN</button></form>{% endif %}
+            {% elif order.ghnOrderCode %}
+              <div class="rs-paid-banner"><span class="rs-paid-dot"></span>Đã tạo vận đơn · {{ order.ghnOrderCode }}{% if order.shippingSource == "GHN_DEMO" %} · Kiểm thử{% endif %}</div>
+            {% else %}
+              {% if can_ghn %}
+                <div class="rs-ship-provider"><div><strong>Giao Hàng Nhanh (GHN)</strong><small>Môi trường Sandbox · Kiểm thử vận chuyển</small></div><span class="rs-ship-tag">Chưa tạo vận đơn</span></div>
+                <p>Tạo vận đơn tự động từ địa chỉ nhận hàng và thông tin đơn hàng. Thao tác này chưa xuất kho, chưa ghi nhận thu tiền.</p>
+              {% else %}<p>Chưa đủ cấu hình GHN hoặc mã địa chỉ giao hàng. Kiểm tra cấu hình trước khi tạo vận đơn tự động.</p>{% endif %}
+              {% if can_ghn or demo_enabled %}
+                <form class="rs-parcel-create" method="post" action="{{ url_for('receptionist.shop_order_workflow', order_id=order.orderID) }}" onsubmit="return !event.submitter || event.submitter.value !== 'create_ghn' || confirm('Tạo vận đơn GHN cho đơn hàng này?')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                  {% include 'receptionist/shop_orders/_parcel_fields.html' %}
+                  <div class="rs-ship-create-actions">
+                    {% if can_ghn %}<button class="rs-primary" name="action" value="create_ghn" {% if not parcel %}disabled{% endif %}>Tạo vận đơn GHN Sandbox</button>{% endif %}
+                    {% if demo_enabled %}<button class="rs-primary" name="action" value="create_ghn_demo" {% if not parcel %}disabled{% endif %}>Tạo vận đơn kiểm thử</button>{% endif %}
+                  </div>
+                </form>
+                {% if demo_enabled %}<p class="rs-ship-create-caption"><small>Môi trường kiểm thử · Không gửi yêu cầu lấy hàng thực tế.</small></p>{% endif %}
+              {% endif %}
+            {% endif %}
+          </section>
+          <section class="rs-ship-step">
+            <div class="rs-ship-heading"><span class="rs-step-num">2</span><div><h3>Bàn giao hàng và xuất kho</h3><small>Chỉ thực hiện khi đã bàn giao đủ kiện hàng</small></div></div>
+            {% if order.ghnOrderCode and (order.ghnStatus in ['cancel','returned','lost','damage'] or (order.shippingSource == 'GHN_SANDBOX' and not (hybrid_enabled and order.ghnStatus in ['ready_to_pick','picking']) and order.ghnStatus not in ['picked','storing','transporting','sorting','delivering','money_collect_delivering','delivered'])) %}
+              <p class="rs-ship-note">{{ 'Chưa thể bàn giao. Cần tạo vận đơn mới.' if order.ghnStatus == 'cancel' else 'Chưa thể bàn giao. Cần GHN xác nhận đã lấy hàng và vận đơn hợp lệ.' }}</p>
+            {% else %}
+            {% if not order.ghnOrderCode %}
+              <p class="rs-ship-note">Chờ tạo vận đơn GHN trước khi bàn giao. Nếu sử dụng đơn vị vận chuyển khác, mở phương án thủ công bên dưới.</p>
+              <details class="rs-ship-manual"><summary>Nhập vận đơn thủ công</summary>
+            {% endif %}
+            <form class="rs-pay-form" method="post" action="{{ url_for('receptionist.shop_order_workflow', order_id=order.orderID) }}" onsubmit="return confirm('Xác nhận bàn giao đủ hàng và xuất kho?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf }}">
+              {% if not order.ghnOrderCode %}<div class="rs-cod-fields"><label>Đơn vị vận chuyển<input name="carrier" maxlength="150" required placeholder="Tên đơn vị vận chuyển"></label><label>Mã vận đơn<input name="tracking" maxlength="100" required placeholder="Nhập mã vận đơn"></label></div>{% endif %}
+              {% if hybrid_enabled and order.shippingSource == 'GHN_SANDBOX' and order.ghnStatus in ['ready_to_pick','picking'] %}<p class="rs-ship-note">Môi trường kiểm thử: bàn giao và các sự kiện tiếp theo được mô phỏng, không giao hàng thực tế.</p>{% endif %}<label class="rs-check-row"><input type="checkbox" name="handed" value="yes" required><span>{{ 'Xác nhận bàn giao mô phỏng đủ hàng' if hybrid_enabled and order.shippingSource == 'GHN_SANDBOX' and order.ghnStatus in ['ready_to_pick','picking'] else 'Đã bàn giao đủ hàng cho đơn vị vận chuyển' }}</span></label>
+              <div><button class="rs-primary" name="action" value="ship">Xác nhận bàn giao và xuất kho</button></div>
+            </form>
+            {% if not order.ghnOrderCode %}</details>{% endif %}
+            {% endif %}
+          </section>
+        {% else %}
+          {% if not order.ghnOrderCode or order.ghnStatus == "delivered" %}<section class="rs-ship-step"><h3>Xác nhận kết quả giao hàng</h3>
+          <form class="rs-pay-form" method="post" action="{{ url_for('receptionist.shop_order_workflow', order_id=order.orderID) }}" onsubmit="return confirm('Xác nhận thông tin đã kiểm tra chính xác?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            {% if order.ghnOrderCode and order.ghnStatus != 'delivered' %}<p class="rs-ship-note">Chờ GHN xác nhận giao hàng thành công. Hãy đồng bộ trạng thái trước khi hoàn tất.</p>{% endif %}
+            {% if not order.paidAt %}<p>Chỉ hoàn tất khi khách đã nhận đủ hàng và phòng khám đã đối soát đủ tiền COD.</p><label class="rs-check-row"><input type="checkbox" name="received" value="yes" required><span>Đã đối soát và nhận đủ {{ money(total) }}</span></label>{% else %}<div class="rs-paid-banner"><span class="rs-paid-dot"></span>Đã thanh toán online. Không cần thu COD.</div>{% endif %}
+            <label class="rs-check-row"><input type="checkbox" name="handed" value="yes" required><span>Khách hàng đã nhận đủ sản phẩm</span></label>
+            <div><button class="rs-primary" name="action" value="delivered" {% if order.ghnOrderCode and order.ghnStatus != 'delivered' %}disabled{% endif %}>Hoàn tất đơn hàng</button></div>
+          </form></section>{% else %}<p class="rs-ship-note">Đã bàn giao hàng. Theo dõi hành trình bên dưới. Khi giao thành công, hệ thống sẽ hiển thị bước xác nhận nhận hàng và đối soát thanh toán.</p>{% endif %}
+        {% endif %}
+        {% if order.ghnOrderCode %}
+          {% set o=order %}{% set history=events %}{% set labels=ghn_status_labels %}{% include 'receptionist/shop_orders/_journey_readonly.html' %}
+          {% if order.shippingSource == 'GHN_DEMO' and demo_enabled and order.status in ['READY_SHIP','SHIPPING'] %}<a class="rs-link rs-journey-manage" href="{{ url_for('receptionist.ghn_simulator',order_id=order.orderID) }}">Quản lý hành trình vận chuyển →</a>
+          {% elif order.shippingSource != 'GHN_DEMO' %}<form method="post" action="{{ url_for('receptionist.shop_order_ghn_sync', order_id=order.orderID) }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="rs-link">Đồng bộ trạng thái GHN Sandbox</button></form>{% endif %}
+        {% endif %}
+        </div>
+        {% endif %}
+        {% if order.status == 'SHIPPING' and not order.ghnOrderCode %}
+        <form method="post" action="{{ url_for('receptionist.shop_order_workflow', order_id=order.orderID) }}" style="margin-top:14px">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <label>Lý do giao thất bại<textarea name="reason" required maxlength="500"></textarea></label>
+            <button class="rs-link" name="action" value="failed">Ghi nhận giao thất bại</button>
+        </form>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if payment_exceptions %}
+    <section class="rs-panel receptionist-panel"><h2>Giao dịch SePay cần đối soát</h2><p>Kiểm tra sao kê trước khi thu thêm hoặc hoàn tiền. Các khoản này không tự xác nhận thanh toán.</p>
+    <p>Số tiền đơn hàng: <strong>{{ money(total) }}</strong></p>
+    {% for tx in payment_exceptions %}<div class="rs-sepay-feedback" data-kind="warning"><strong>{{ {'UNDERPAID':'Chuyển thiếu','OVERPAID':'Chuyển dư','LATE_PAYMENT':'Thanh toán trễ hoặc phiên đã đóng','DUPLICATE_PAYMENT':'Chuyển khoản thêm','REVIEW_REQUIRED':'Giao dịch bổ sung cần đối soát'}.get(tx.reason,tx.reason) }}</strong><p>Thực nhận: {{ money(tx.amount) }}{% if tx.reason in ['UNDERPAID','OVERPAID'] %} · Chênh lệch: {{ money((tx.amount-total)|abs) }}{% endif %}</p><small>Mã giao dịch: {{ tx.sepayTxId }} · {{ tx.createdAt.strftime('%H:%M %d/%m/%Y') }}</small></div>{% endfor %}</section>
+    {% endif %}
+    {% include 'receptionist/shop_orders/_refund.html' %}
+
+    {% if order.deliveryFailure and not return_rows %}
+    <section class="rs-panel receptionist-panel">
+        <h2>Giao chưa thành công</h2>
+        <p>{{ order.deliveryFailure }}</p>
+        <p>Chờ kiểm tra hàng trả về. Hàng đã xuất kho, chưa nhập lại kho. Không ghi nhận thu COD.</p>
+    </section>
+    {% endif %}
+
+    {% if order.handedAt and order.status != "SHIPPING" %}
+    {% set pickup = order.deliveryMethod == 'PICKUP' %}
+    <details class="rs-fold" {% if order.status == "COMPLETED" %}open{% endif %}><summary>Thông tin bàn giao · {{ order.trackingCode or "Tại phòng khám" }}</summary>
+    <section class="rs-panel receptionist-panel rs-handover">
+        <header class="rs-handover-head">
+            <h2>Thông tin bàn giao</h2>
+            <span class="rs-status vm-state-completed">Đã bàn giao</span>
+        </header>
+        <div class="rs-handover-intro">
+            <span class="rs-handover-icon" aria-hidden="true">✓</span>
+            <div><strong>{{ 'Bàn giao sản phẩm thành công' if pickup else 'Đã bàn giao cho đơn vị vận chuyển' }}</strong>
+            <small>{{ 'Khách hàng đã nhận sản phẩm tại phòng khám.' if pickup else 'Thông tin xuất hàng và bàn giao vận chuyển.' }}</small></div>
+        </div>
+        <dl class="rs-handover-grid">
+            <div><dt>Thời gian bàn giao</dt><dd>{{ order.handedAt.strftime('%H:%M - %d/%m/%Y') }}</dd></div>
+            <div><dt>Hình thức nhận hàng</dt><dd>{{ 'Nhận tại phòng khám' if pickup else 'Giao tận nơi' }}</dd></div>
+            {% if order.paidAt %}
+            <div><dt>Phương thức thanh toán</dt><dd>{{ {'CASH':'Tiền mặt','TRANSFER':'Chuyển khoản QR','COD':'COD'}.get(order.paidVia, 'Chưa ghi nhận') }}</dd></div>
+            <div><dt>Số tiền đã thanh toán</dt><dd>{{ money(order.paidAmount) }}</dd></div>
+            {% else %}<div><dt>Thanh toán</dt><dd>Chưa ghi nhận thanh toán</dd></div>{% endif %}
+            {% if order.carrier %}<div><dt>Đơn vị vận chuyển</dt><dd>{{ order.carrier }}</dd></div>{% endif %}
+            {% if order.trackingCode %}<div><dt>Mã vận đơn</dt><dd>{{ order.trackingCode }}</dd></div>{% endif %}
+        </dl>
+        {% if order.ghnOrderCode %}{% set o=order %}{% set history=events %}{% set labels=ghn_status_labels %}{% include 'receptionist/shop_orders/_journey_readonly.html' %}{% endif %}
+        {% if order.status == 'COMPLETED' and order.paidAt %}<div class="rs-handover-note">✓ Đơn hàng đã hoàn tất và thanh toán đầy đủ.</div>{% endif %}
+    </section>
+    </details>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static',filename='js/refund-ui.js') }}"></script><script defer src="{{ url_for('static',filename='js/pickup-deadline.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/reception-shop-payment.js') }}?v=bill03v4"></script>
+<script defer src="{{ url_for('static', filename='js/reception-shop-scroll.js') }}"></script>
+{% endblock %}

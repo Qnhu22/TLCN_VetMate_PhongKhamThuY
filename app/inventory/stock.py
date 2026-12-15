@@ -69,6 +69,16 @@ def balances(ids):
     return result
 
 
+def reserved_quantities(ids):
+    if not ids:return {}
+    rows=db.session.execute(db.text('SELECT "batchID", sum(quantity) AS qty FROM billing."orderStockReservations" WHERE status=\'RESERVED\' AND "batchID" = ANY(:ids) GROUP BY "batchID"'), {'ids':list(ids)}).all()
+    result={r[0]:Decimal(r[1]) for r in rows}
+    if inspect(db.session.connection()).has_table('posTransfers',schema='billing'):
+        extra=db.session.execute(db.text("""SELECT a."batchID",sum(a.quantity) FROM billing."invoiceStockAllocations" a JOIN billing."invoiceItems" l USING ("invoiceItemID") JOIN billing.invoices i USING ("invoiceID") JOIN billing."posTransfers" t USING ("invoiceID") WHERE i.status='DRAFT' AND t.status IN ('PENDING','PAID','REVIEW') AND a."batchID"=ANY(:ids) GROUP BY a."batchID" """),{'ids':list(ids)}).all()
+        for bid,qty in extra: result[bid]=result.get(bid,Decimal(0))+qty
+    return result
+
+
 def positive_quantity(raw):
     value=stock_decimal(raw)
     if value<=0:raise ValueError('Số lượng phải lớn hơn 0.')
@@ -123,6 +133,7 @@ def normalize(form,kind,rx_id=None):
     if not 1<=len(reason)<=500:raise ValueError('Bắt buộc lý do/nội dung phiếu 1–500 ký tự.')
     if kind=='IMPORT':
         keys=('productID','supplierID','lotNumber','manufacturedDate','expiryDate','purchasePrice','quantity')
+    elif kind=='EXPORT' and form.getlist('productID'):keys=('productID','batchID','quantity')
     elif kind in ('EXPORT','ADJUST'):keys=('batchID','quantity')
     else:keys=('prescriptionItemID','quantity')
     columns=[form.getlist(k) for k in keys]
@@ -159,48 +170,72 @@ def plan(request,lock=False):
         if lock:
             lock_batches([b.batchID for b in batches])
             batches=[get_row(ProductBatch,b.batchID) for b in batches]
-        state=balances([b.batchID for b in batches]);remaining={key:qty for key,(qty,mark) in state.items()}
+        state=balances([b.batchID for b in batches]);held=reserved_quantities(state);remaining={key:max(Decimal(0),qty-held.get(key,0)) for key,(qty,mark) in state.items()}
         batches=sorted(batches,key=lambda b:(b.expiryDate or date.max,aware(b.receivedAt),b.batchID))
         for item,qty in wanted:
             if not db.session.scalar(db.select(MedicineProfile.productID).where(MedicineProfile.productID==item.productID)):
                 raise ValueError('Dòng đơn không còn hồ sơ thuốc hợp lệ.')
             for batch in batches:
-                if batch.productID!=item.productID or batch.status!='ACTIVE':continue
+                if batch.productID!=item.productID or batch.status!='ACTIVE' or (batch.expiryDate and batch.expiryDate<today()):continue
                 take=min(qty,remaining[batch.batchID])
                 if take<=0:continue
                 rows.append(dict(batchID=batch.batchID,productID=item.productID,quantity=str(take),
                     prescriptionItemID=item.prescriptionItemID,remaining=str(item.quantity-used[item.prescriptionItemID]),unit=products[item.productID].unit,
-                    price=str(products[item.productID].salePrice),marker=state[batch.batchID][1],balance=str(state[batch.batchID][0])))
+                    price=str(products[item.productID].salePrice),marker=state[batch.batchID][1],balance=str(state[batch.batchID][0]),held=str(held.get(batch.batchID,0))))
                 remaining[batch.batchID]-=take;qty-=take
                 if qty==0:break
             if qty>0:raise ValueError('Không đủ tồn khả dụng theo FEFO. Có thể chọn cấp một phần nhỏ hơn; không dùng lô hết hạn/khóa.')
     elif kind=='EXPORT':
-        ids=[positive_id(r['batchID']) for r in request['rows']]
-        if len(set(ids))!=len(ids):raise ValueError('Không lặp một lô trong phiếu xuất.')
-        batches=[get_row(ProductBatch,key) for key in ids]
-        if lock:lock_products(sorted({b.productID for b in batches}));lock_batches(sorted(ids))
-        state=balances(ids)
-        for raw,key in zip(request['rows'],ids):
-            batch=get_row(ProductBatch,key);product=active_product(batch.productID);qty=positive_quantity(raw['quantity'])
-            if batch.status!='ACTIVE' or (batch.expiryDate and batch.expiryDate<today()):raise ValueError('Lô hết hạn hoặc bị khóa, không xuất được.')
-            med=db.session.scalar(db.select(MedicineProfile).where(MedicineProfile.productID==product.productID))
-            if med and med.requiresPrescription:raise ValueError('Thuốc yêu cầu đơn phải dùng chức năng cấp phát liên kết đơn, không xuất tự do.')
-            if qty>state[key][0]:raise ValueError('Xuất vượt tồn khả dụng của lô.')
-            rows.append(dict(batchID=key,productID=product.productID,quantity=str(qty),prescriptionItemID=None,
-                unit=product.unit,price=str(product.salePrice),marker=state[key][1],balance=str(state[key][0])))
+        wanted=[]
+        for raw in request['rows']:
+            manual=positive_id(raw['batchID']) if raw['batchID'] not in ('AUTO','') else None
+            pid=positive_id(raw['productID']) if 'productID' in raw else get_row(ProductBatch,manual).productID
+            wanted.append((pid,manual,positive_quantity(raw['quantity'])))
+        product_ids=sorted({pid for pid,_,_ in wanted})
+        if lock:lock_products(product_ids)
+        products={pid:active_product(pid) for pid in product_ids}
+        for pid in product_ids:
+            med=db.session.scalar(db.select(MedicineProfile).where(MedicineProfile.productID==pid))
+            if med and med.requiresPrescription:raise ValueError('Thuốc yêu cầu đơn phải cấp theo đơn thuốc.')
+        batches=db.session.scalars(db.select(ProductBatch).where(ProductBatch.productID.in_(product_ids),ProductBatch.status=='ACTIVE',db.or_(ProductBatch.expiryDate.is_(None),ProductBatch.expiryDate>=today()))).all()
+        if lock:
+            lock_batches(sorted(b.batchID for b in batches))
+            batches=[get_row(ProductBatch,b.batchID) for b in batches]
+        batches=sorted((b for b in batches if b.status=='ACTIVE' and (not b.expiryDate or b.expiryDate>=today())),key=lambda b:(b.expiryDate or date.max,aware(b.receivedAt),b.batchID))
+        state=balances([b.batchID for b in batches]);held=reserved_quantities(state)
+        remaining={k:max(Decimal(0),v[0]-held.get(k,0)) for k,v in state.items()}
+        allocated={}
+        # Reserve explicitly selected lots first, then allocate automatic lines.
+        for pid,manual,qty in sorted(wanted,key=lambda x:x[1] is None):
+            for batch in batches:
+                key=batch.batchID
+                if batch.productID!=pid or (manual is not None and key!=manual):continue
+                take=min(qty,remaining[key]);remaining[key]-=take;qty-=take
+                if take:allocated[key]=allocated.get(key,Decimal(0))+take
+                if not qty:break
+            if qty:raise ValueError('Không đủ tồn khả dụng hoặc lô đã khóa/hết hạn. Kiểm tra lại số lượng xuất.')
+        for batch in batches:
+            key=batch.batchID
+            if key not in allocated:continue
+            product=products[batch.productID]
+            rows.append(dict(batchID=key,productID=batch.productID,quantity=str(allocated[key]),prescriptionItemID=None,
+                unit=product.unit,price=str(batch.purchasePrice),expiryDate=str(batch.expiryDate) if batch.expiryDate else None,
+                marker=state[key][1],balance=str(state[key][0]),held=str(held.get(key,0))))
     elif kind=='ADJUST':
         if len(request['rows'])!=1:raise ValueError('Chọn một lô để điều chỉnh theo UC54.')
         raw=request['rows'][0];key=positive_id(raw['batchID']);batch=get_row(ProductBatch,key)
         if lock:lock_products([batch.productID]);lock_batches([key]);batch=get_row(ProductBatch,key)
         if batch.status=='DELETED':raise ValueError('Lô đã ngừng sử dụng, không điều chỉnh được.')
         product=get_row(Product,batch.productID);state=balances([key])[key];qty=stock_decimal(raw['quantity'])
+        held=reserved_quantities([key]).get(key,0)
+        if qty<held:raise ValueError('Tồn kiểm kê thấp hơn lượng đang giữ; cần xử lý đơn liên quan trước.')
         try:
             expected=signer().loads(request.get('revision'),max_age=3600)
             if expected!=['ADJUST',key,str(state[0]),state[1],batch.status]:raise ValueError
         except (BadSignature,SignatureExpired,TypeError,ValueError):
             abort(409,description='Tồn/trạng thái lô đã thay đổi hoặc form hết hạn. Tải lại số tồn trước khi điều chỉnh.')
         rows.append(dict(batchID=key,productID=batch.productID,quantity=str(qty-state[0]),counted=str(qty),
-            prescriptionItemID=None,unit=product.unit,price=None,marker=state[1],balance=str(state[0])))
+            prescriptionItemID=None,unit=product.unit,price=None,marker=state[1],balance=str(state[0]),held=str(held)))
     elif kind=='IMPORT':
         ids=sorted({positive_id(r['productID']) for r in request['rows']})
         if lock:

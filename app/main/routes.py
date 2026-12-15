@@ -63,11 +63,28 @@ def home():
         },
     ]
 
+    from app.shop.vouchers import cards, viewer
+    from app.auth.csrf import get_activation_csrf_token
+    from app.shop.catalog import list_products
+    from app.shop.routes import image_url, money
+    voucher_owner = viewer()
+    all_services = catalog()
+    all_doctors = doctor_catalog()
+    try:
+        featured_products = list_products(page="1", in_stock_only=False)["items"][:4]
+    except Exception:
+        featured_products = []
     return render_template(
         "main/home.html",
+        vouchers=cards(voucher_owner)[:6], voucher_owner=voucher_owner, voucher_csrf=get_activation_csrf_token(),
         hero_slides=hero_slides,
-        services=catalog()[:3],
-        doctors=doctor_catalog()[:3],
+        services=all_services[:4],
+        doctors=all_doctors[:3],
+        featured_products=featured_products,
+        total_services=len(all_services),
+        total_doctors=len(all_doctors),
+        shop_image=image_url,
+        shop_money=money,
     )
 
 def catalog():
@@ -82,7 +99,7 @@ def catalog():
 def doctor_catalog():
     rows = db.session.execute(db.select(Veterinarian, User.fullName).join(ClinicStaff, ClinicStaff.staffID == Veterinarian.staffID)
         .join(User, User.userID == ClinicStaff.userID).where(Veterinarian.status == "ACTIVE", ClinicStaff.status == "ACTIVE",
-        ClinicStaff.staffType == "VETERINARIAN", User.status == "ACTIVE", User.roles.any(db.and_(Role.roleCode == "VETERINARIAN", Role.isActive.is_(True)))).order_by(User.fullName)).all()
+        ClinicStaff.has_job_role("VETERINARIAN"), User.status == "ACTIVE", User.roles.any(db.and_(Role.roleCode == "VETERINARIAN", Role.isActive.is_(True)))).order_by(User.fullName)).all()
     specialties = db.session.execute(db.select(VeterinarianSpecialty.veterinarianID, Specialty.name).join(Specialty).where(Specialty.isActive.is_(True))).all()
     return [dict(id=v.veterinarianID, name=name, bio=v.bio, years=v.yearsExperience,
                  specialties=[label for vid,label in specialties if vid == v.veterinarianID]) for v,name in rows]
@@ -105,4 +122,7 @@ def about():
 
 @main_bp.get('/contact')
 def contact():
-    return render_template('main/info.html', kind='contact')
+    from app.shop.consultation import consultation_product
+    raw = request.args.get('product_id')
+    context = consultation_product(raw)
+    return render_template('main/contact.html', product_context=context, context_missing=bool(raw and not context))

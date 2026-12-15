@@ -1,0 +1,36 @@
+{% extends 'layouts/receptionist.html' %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reception-shop.css') }}"><style>
+.rs-journey .rs-cancel-test{display:grid;gap:14px;margin:16px 0;padding:clamp(14px,2vw,20px);border:1px solid var(--border-color,#d9cbd4);border-radius:14px;background:color-mix(in srgb,#99517f 5%,var(--surface,#fff))}
+.rs-cancel-test .rs-test-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rs-cancel-test h3{margin:0;color:var(--accent,#99517f);font-size:1rem}
+.rs-cancel-test p{margin:0;color:var(--text-secondary);line-height:1.55;font-size:.9rem}
+.rs-cancel-test .rs-test-form{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.rs-cancel-test .rs-test-form label{display:grid;gap:6px;flex:1 1 240px;max-width:420px;font-size:.9rem;font-weight:600}
+.rs-cancel-test select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-color,#d9cbd4);border-radius:9px;background:var(--surface,#fff);color:var(--text-primary,#29232a);font:inherit;font-weight:400}
+.rs-cancel-test .rs-primary{min-height:44px;margin:0}
+.rs-cancel-test .rs-test-note{padding-top:10px;border-top:1px solid var(--border-color,#d9cbd4);line-height:1.5}
+@media(max-width:600px){.rs-cancel-test .rs-test-form{display:grid;grid-template-columns:minmax(0,1fr)}.rs-cancel-test .rs-test-form label{max-width:none}.rs-cancel-test .rs-primary{width:100%}}
+</style>{% endblock %}
+{% block content %}<div class="rs-shop rs-journey">
+{% set selected_order_id = request.args.get('order_id', '') | int(default=0) %}
+{% if selected_order_id > 0 and orders and orders[0].orderID == selected_order_id %}
+<a href="{{ url_for('receptionist.shop_order_detail', order_id=orders[0].orderID) }}">← Chi tiết đơn hàng</a>
+{% else %}
+<a href="{{ url_for('receptionist.shop_orders') }}">← Danh sách đơn hàng</a>
+{% endif %}
+<header><h1>Quản lý hành trình vận chuyển</h1><p>Theo dõi và cập nhật tiến độ từng vận đơn.</p><small>Chế độ kiểm thử · Không giao hàng hoặc thu tiền thực tế.</small></header>
+{% for o in orders %}{% set history=events|selectattr('orderID','equalto',o.orderID)|list %}
+<section class="rs-panel receptionist-panel rs-journey-card">
+<div class="rs-journey-head"><div><small>Mã vận đơn</small><h2>{{ o.ghnOrderCode }}</h2></div><span class="rs-journey-pill">{{ labels.get(o.ghnStatus,o.ghnStatus) }}</span></div>
+<div class="rs-journey-meta"><div><small>Phí giao hàng</small><strong>{{ money(o.shippingFee) }}</strong></div><a class="rs-link" href="{{ url_for('receptionist.shop_order_detail',order_id=o.orderID) }}">Chi tiết đơn hàng →</a></div>
+{% if o.status == 'READY_SHIP' and o.ghnStatus in ['ready_to_pick','picking'] %}
+<div class="rs-cancel-test">
+<div class="rs-test-heading"><h3>Phản hồi hủy vận đơn</h3><small class="rs-journey-pill">Kiểm thử</small></div>
+<p>Chọn kết quả giả lập từ đơn vị vận chuyển. Lễ tân vẫn duyệt yêu cầu hủy tại trang chi tiết đơn hàng.</p>
+<form method="post" class="rs-test-form"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="order_id" value="{{ o.orderID }}"><input type="hidden" name="target" value="cancel_test">
+{% set mode = (o.ghnRawPayload or {}).get('cancel_test','success') %}
+<label>Kết quả giả lập<select name="cancel_test">{% for key,label in [('success','Thành công'),('failure','Từ chối hủy'),('timeout','Không nhận được phản hồi')] %}<option value="{{ key }}" {% if mode == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<button class="rs-primary" type="submit">Lưu cấu hình</button></form><small class="rs-test-note">Cấu hình chỉ áp dụng cho vận đơn này, đến khi được thay đổi hoặc vận đơn chuyển trạng thái.</small></div>{% endif %}
+{% include 'receptionist/shop_orders/_journey.html' %}</section>{% else %}<section class="rs-panel receptionist-panel">Chưa có vận đơn kiểm thử.</section>{% endfor %}</div>{% endblock %}
+
+{% block scripts %}<script defer src="{{ url_for('static',filename='js/reception-shop-scroll.js') }}"></script>{% endblock %}

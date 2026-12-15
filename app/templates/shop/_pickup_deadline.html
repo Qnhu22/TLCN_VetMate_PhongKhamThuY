@@ -1,0 +1,13 @@
+{% if order.deliveryMethod=='PICKUP' and order.status=='READY_PICKUP' and order.pickupExpiresAt %}
+<div class="pickup-window" data-pickup-window data-deadline="{{ order.pickupExpiresAt.isoformat() }}" data-paid="{{ '1' if order.paidAt else '0' }}">
+  <div class="pickup-meta"><span>Hạn nhận hàng</span><strong data-pickup-date></strong></div>
+  <div class="pickup-meta"><span>Thời gian còn lại</span><strong data-pickup-clock>Đang cập nhật…</strong></div>
+  {% if not order.paidAt %}<p>Đơn sẽ tự động hủy nếu chưa nhận và chưa thanh toán khi hết hạn.</p>{% endif %}
+  {% if pickup_extension %}
+    <details {% if pickup_extension.status=='PENDING' %}open{% endif %}><summary>{{ {'PENDING':'Đang chờ duyệt gia hạn','APPROVED':'Đã gia hạn thêm 24 giờ','REJECTED':'Yêu cầu gia hạn bị từ chối','EXPIRED':'Yêu cầu đã hết hạn'}[pickup_extension.status] }}</summary><div class="pickup-reason"><small>Lý do gia hạn</small><p>{{ pickup_extension.reason }}</p></div>{% if pickup_extension.response %}<div class="pickup-reason"><small>Phản hồi của phòng khám</small><p>{{ pickup_extension.response }}</p></div>{% endif %}{% if pickup_extension.status=='PENDING' %}<p class="pickup-hint">Hạn hiện tại vẫn được áp dụng trong lúc chờ duyệt.</p>{% endif %}</details>
+  {% elif not order.paidAt and (not cancel or cancel.status!='PENDING') %}
+    <p class="pickup-hint">Chưa thể đến đúng hạn? Bạn có thể gửi yêu cầu gia hạn thêm 24 giờ, tối đa một lần, chờ lễ tân xét duyệt.</p>
+    <details data-pickup-action><summary>Yêu cầu gia hạn</summary><form data-pickup-request data-url="{{ url_for('shop.pickup_extension_request',order_id=order.orderID) }}" data-csrf="{{ shop_cart_csrf() }}"><label for="pickup-reason">Lý do gia hạn</label><textarea id="pickup-reason" name="reason" required maxlength="500" rows="2" placeholder="Nhập nội dung (tối đa 500 ký tự)…"></textarea><p role="alert"></p><button class="shop-button" type="submit">Gửi yêu cầu</button></form></details>
+  {% endif %}
+</div>
+{% endif %}

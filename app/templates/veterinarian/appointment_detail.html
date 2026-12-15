@@ -1,7 +1,7 @@
 {% extends 'layouts/veterinarian.html' %}
 {% block title %}Chi tiết lịch khám | VetMate{% endblock %}
 {% block content %}
-<div class="receptionist-page-header"><div><span class="receptionist-eyebrow">LỊCH KHÁM</span><h1>{{ appointment.appointmentCode }}</h1><p>{{ appointment_statuses.get(appointment.status, appointment.status) }} · {{ appointment_types.get(appointment.appointmentType, appointment.appointmentType) }}</p></div></div>
+<div class="receptionist-page-header"><div><span class="receptionist-eyebrow">LỊCH KHÁM</span><h1>{{ appointment.appointmentCode }}</h1><p>{{ appointment_statuses.get(appointment.status, appointment.status) }} · {{ appointment_types.get('WALK_IN' if appointment.appointmentType == 'SCHEDULED' and appointment.intakeMode == 'WALK_IN' else appointment.appointmentType, appointment.appointmentType) }}</p></div></div>
 <section class="receptionist-panel"><h2>Thông tin lịch hẹn</h2><p>{{ appointment.scheduledDate.strftime('%d/%m/%Y') }} · {{ appointment.startTime.strftime('%H:%M') }} · {{ service.name if service else 'Dịch vụ chưa xác định' }}</p>
 <p class="vet-wrap"><strong>Lý do khám:</strong> {{ appointment.reason }}</p><p class="vet-wrap"><strong>Ghi chú chủ nuôi:</strong> {{ appointment.ownerNote or '—' }}</p>
 {% if appointment.priority == 'URGENT' %}<p class="vet-urgent">Lượt ưu tiên khẩn cấp</p>{% endif %}

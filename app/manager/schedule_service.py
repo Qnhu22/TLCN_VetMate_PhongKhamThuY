@@ -67,7 +67,7 @@ def active_doctor(vet_id):
     staff = db.session.get(ClinicStaff, vet.staffID) if vet else None
     user = db.session.get(User, staff.userID) if staff else None
     if (vet is None or vet.status != "ACTIVE" or staff is None or staff.status != "ACTIVE"
-            or staff.staffType != "VETERINARIAN" or user is None or user.status != "ACTIVE"
+            or user is None or user.status != "ACTIVE"
             or not user.has_role("VETERINARIAN")):
         raise ValueError("Bác sĩ, hồ sơ nhân viên và tài khoản có role bác sĩ phải đang hoạt động.")
     return vet
@@ -437,7 +437,7 @@ def coverage(days, schedules):
     eligible = {item.serviceID: set(db.session.scalars(eligible_doctor_ids(item.serviceID))) for item in services}
     identities = dict(db.session.execute(db.select(Veterinarian.veterinarianID, ClinicStaff.staffID)
         .join(ClinicStaff, ClinicStaff.staffID == Veterinarian.staffID).join(User, User.userID == ClinicStaff.userID)
-        .where(Veterinarian.status == 'ACTIVE', ClinicStaff.status == 'ACTIVE', ClinicStaff.staffType == 'VETERINARIAN',
+        .where(Veterinarian.status == 'ACTIVE', ClinicStaff.status == 'ACTIVE', ClinicStaff.has_job_role("VETERINARIAN"),
                User.status == 'ACTIVE', User.roles.any(db.and_(Role.roleCode == 'VETERINARIAN', Role.isActive.is_(True))))).all())
     windows = approved_leave_windows(list(identities.values()), min(days), max(days))
     warnings = []

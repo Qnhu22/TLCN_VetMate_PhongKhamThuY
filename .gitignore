@@ -34,3 +34,11 @@ instance/
 
 # Bản nén database chỉ giữ ở máy
 /database*.zip
+
+*.zip
+*.rar
+*.7z
+/SHOP17_2_TEST_CASES.md
+/database/SHOP_25_test_products.sql
+/database/18_seed_veterinarian_phase3_test_data.sql
+/database/23_seed_veterinarian_all_phases_test_data.sql
