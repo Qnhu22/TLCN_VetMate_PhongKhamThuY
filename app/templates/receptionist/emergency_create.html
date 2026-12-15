@@ -5,20 +5,28 @@
 {% if not clinic_open %}<p class="er-notice er-error">Ngoài giờ hoạt động, không mở lượt cấp cứu mới.</p>{% endif %}
 <section class="er-panel"><h2>Tra cứu hồ sơ và bác sĩ</h2><form method="get" class="er-form"><div class="er-field"><label for="q">Tên thú cưng / mã hồ sơ / điện thoại liên hệ</label><input id="q" name="q" value="{{ data.get('q','') }}" maxlength="100"></div><div class="er-field"><label for="lookup-service">Dịch vụ tiếp nhận</label><select id="lookup-service" name="serviceID">{% for service in services %}<option value="{{ service.serviceID }}" {{ 'selected' if service.serviceID==selected_service else '' }}>{{ service.name }}</option>{% endfor %}</select></div><div class="er-wide"><button class="er-button secondary">Tra cứu / xem bác sĩ</button></div></form></section>
 {% if not services %}<p class="er-notice er-error">Chưa có dịch vụ cấp cứu đang hoạt động. Quản lý cần cấu hình dịch vụ cấp cứu, không đặt online và chuyên môn phù hợp.</p>{% endif %}
-{% if lookup_count is not none %}<p class="er-notice" role="status">{% if lookup_count %}Tìm thấy {{ lookup_count }} hồ sơ thú cưng đang hoạt động. Chọn đúng hồ sơ ở ô “Hồ sơ đã có” phía dưới{% if lookup_count > 20 %}; danh sách hiển thị 20 kết quả, hãy nhập cụ thể hơn{% endif %}.{% else %}Không tìm thấy hồ sơ thú cưng đang hoạt động phù hợp. Số liên hệ có trong hồ sơ khách hàng nhưng chưa gắn thú cưng, hoặc hồ sơ đã ngừng hoạt động, sẽ không xuất hiện trong danh sách này. Kiểm tra mã/trạng thái hồ sơ trước khi tạo hồ sơ tạm.{% endif %}</p>{% endif %}
+{% if lookup_count is not none %}<p class="er-notice" role="status">{% if lookup_count %}Tìm thấy {{ lookup_count }} hồ sơ thú cưng đang hoạt động. {% if auto_selected %}Đã chọn sẵn kết quả duy nhất. Hãy đối chiếu thông tin bên dưới trước khi tiếp nhận.{% else %}Chọn đúng hồ sơ ở ô “Hồ sơ đã có” phía dưới{% if lookup_count > 20 %}; danh sách hiển thị 20 kết quả, hãy nhập cụ thể hơn{% endif %}.{% endif %}{% else %}Không tìm thấy hồ sơ thú cưng đang hoạt động phù hợp. Số liên hệ có trong hồ sơ khách hàng nhưng chưa gắn thú cưng, hoặc hồ sơ đã ngừng hoạt động, sẽ không xuất hiện trong danh sách này. Kiểm tra mã/trạng thái hồ sơ trước khi tạo hồ sơ tạm.{% endif %}</p>{% endif %}
 <section class="er-panel"><h2>Thông tin tiếp nhận nhanh</h2><form method="post" class="er-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="intake_token" value="{{ intake_token }}"><input type="hidden" name="q" value="{{ data.get('q','') }}">
 <div class="er-field"><label for="serviceID">Dịch vụ cấp cứu *</label><select id="serviceID" name="serviceID" required>{% for service in services %}<option value="{{ service.serviceID }}" {{ 'selected' if service.serviceID==selected_service else '' }}>{{ service.name }}</option>{% endfor %}</select><small class="er-muted">Có thể điều chỉnh trước khi bác sĩ bắt đầu ca.</small></div>
-<div class="er-field"><label for="identityMode">Hồ sơ nhận diện *</label><select id="identityMode" name="identityMode"><option value="existing" {{ 'selected' if data.get('identityMode','existing')=='existing' else '' }}>Chọn hồ sơ đã có</option><option value="temporary" {{ 'selected' if data.get('identityMode')=='temporary' else '' }}>Chưa có/không xác định — ghi hồ sơ tạm</option></select></div>
-<div class="er-field er-wide"><label for="petID">Hồ sơ đã có (chỉ dùng khi chọn hồ sơ đã có)</label><select id="petID" name="petID"><option value="">Chọn đúng thú cưng</option>{% for pet in pets %}
-{% set owner_user = pet.owner.user if pet.owner and pet.owner.user else none %}
-<option value="{{ pet.petID }}" data-pet-name="{{ pet.name }}" data-species-id="{{ pet.speciesID or '' }}" data-species-name="{{ pet.species.name if pet.species else '' }}"
- data-contact-name="{{ owner_user.fullName if owner_user else pet.temporaryContactName or '' }}"
- data-contact-phone="{{ (owner_user.phone or pet.owner.emergencyPhone or '') if owner_user else pet.temporaryContactPhone or '' }}"
- {{ 'selected' if data.get('petID')==pet.petID|string else '' }}>{{ pet.petCode }} · {{ pet.name }} · {{ owner_user.fullName if owner_user else 'Hồ sơ tạm' }}</option>{% endfor %}</select><small class="er-muted">Hiện tối đa 20 kết quả gần nhất; tra cứu phía trên để tìm đúng hồ sơ, tránh tạo trùng.</small></div>
-<p id="identity-note" class="er-muted er-wide" role="status" aria-live="polite">Chọn hồ sơ đã có để tự điền thông tin; các thông tin này không sửa hồ sơ gốc tại màn hình tiếp nhận.</p>
-<div class="er-field"><label for="petName">Tên / nhận diện thú cưng</label><input id="petName" name="petName" maxlength="150" value="{{ data.get('petName','') }}" placeholder="Chưa biết tên có thể để trống khi ghi hồ sơ tạm"></div>
-<div class="er-field"><label for="speciesID">Loài nếu xác định được</label><select id="speciesID" name="speciesID"><option value="">Chưa xác định</option>{% for row in species %}<option value="{{ row.speciesID }}" {{ 'selected' if data.get('speciesID')==row.speciesID|string else '' }}>{{ row.name }}</option>{% endfor %}</select></div>
-<div class="er-field"><label for="contactName">Người liên hệ (chủ nuôi hoặc người đưa đến)</label><input id="contactName" name="contactName" maxlength="150" value="{{ data.get('contactName','') }}"></div><div class="er-field"><label for="contactPhone">Điện thoại liên hệ, nếu có</label><input id="contactPhone" name="contactPhone" maxlength="30" value="{{ data.get('contactPhone','') }}"></div>
+<div class="er-field"><label for="identityMode">Hồ sơ nhận diện *</label><select id="identityMode" name="identityMode"><option value="existing" {{ 'selected' if not temporary_mode else '' }}>Chọn hồ sơ đã có</option><option value="temporary" {{ 'selected' if temporary_mode else '' }}>Chưa có/không xác định — ghi hồ sơ tạm</option></select></div>
+<div id="existing-pet-field" class="er-field er-wide" {{ 'hidden' if temporary_mode else '' }}><label for="petID">Hồ sơ đã có *</label><select id="petID" name="petID" {{ 'disabled' if temporary_mode else 'required' }}><option value="">Chọn đúng thú cưng</option>{% for pet in pets %}
+{% set saved = identities[pet.petID] %}
+<option value="{{ pet.petID }}" data-pet-name="{{ saved.name }}" data-species-id="{{ saved.species_id or '' }}" data-species-name="{{ saved.species_name }}"
+ data-contact-name="{{ saved.contact_name }}" data-contact-phone="{{ saved.contact_phone }}"
+ {{ 'selected' if selected_id == pet.petID else '' }}>{{ pet.petCode }} · {{ pet.name }}{% if pet.isTemporary %} · Hồ sơ tạm{% endif %}{% if saved.contact_name %} · {{ saved.contact_name }}{% endif %}</option>{% endfor %}</select><small class="er-muted">Hiện tối đa 20 kết quả gần nhất; tra cứu phía trên để tìm đúng hồ sơ, tránh tạo trùng.</small></div>
+{% set temporary_note = 'Thông tin nhận diện và liên hệ có thể để trống nếu chưa biết.' %}
+{% set selected_note = 'Thông tin lấy từ hồ sơ đã chọn và chỉ đọc tại đây.' %}
+{% set unselected_note = 'Chọn đúng thú cưng trong danh sách để tự điền thông tin.' %}
+{% set missing_identity = 'Chưa có trong hồ sơ' if selected_id else 'Chọn hồ sơ để hiển thị' %}
+{% set selected_species = data.get('speciesID', '') if temporary_mode else (identity.get('species_id') or '')|string %}
+<p id="identity-note" class="er-muted er-wide" role="status" aria-live="polite" data-temporary="{{ temporary_note }}" data-selected="{{ selected_note }}" data-unselected="{{ unselected_note }}">{{ temporary_note if temporary_mode else (selected_note if selected_id else unselected_note) }}</p>
+<div class="er-field"><label for="petName">Tên / nhận diện thú cưng</label><input id="petName" name="petName" maxlength="150" value="{{ data.get('petName','') if temporary_mode else identity.get('name','') }}" placeholder="{{ 'Có thể để trống' if temporary_mode else missing_identity }}" {{ 'readonly' if not temporary_mode else '' }}></div>
+<div class="er-field"><label for="speciesID">Loài</label><select id="speciesID" name="speciesID" {{ 'disabled' if not temporary_mode else '' }}>
+<option value="">{{ 'Chưa xác định' if temporary_mode else missing_identity }}</option>{% for row in species %}<option value="{{ row.speciesID }}" {{ 'selected' if selected_species==row.speciesID|string else '' }}>{{ row.name }}</option>{% endfor %}
+{% if not temporary_mode and identity.get('species_id') and identity.species_id not in species|map(attribute='speciesID') %}<option value="{{ identity.species_id }}" data-existing-only selected>{{ identity.species_name or 'Loài trong hồ sơ đã lưu' }}</option>{% endif %}
+</select></div>
+<div class="er-field"><label for="contactName">Người liên hệ</label><input id="contactName" name="contactName" maxlength="150" value="{{ data.get('contactName','') if temporary_mode else identity.get('contact_name','') }}" placeholder="{{ '' if temporary_mode else missing_identity }}" {{ 'readonly' if not temporary_mode else '' }}></div>
+<div class="er-field"><label for="contactPhone">Điện thoại liên hệ</label><input id="contactPhone" name="contactPhone" maxlength="30" value="{{ data.get('contactPhone','') if temporary_mode else identity.get('contact_phone','') }}" placeholder="{{ '' if temporary_mode else missing_identity }}" {{ 'readonly' if not temporary_mode else '' }}></div>
 <div class="er-field er-wide"><label for="reason">Tình trạng được trình báo *</label><textarea id="reason" name="reason" rows="3" maxlength="2000" required>{{ data.get('reason','') }}</textarea></div>
 <div class="er-field er-wide"><label for="veterinarianID">Bác sĩ phụ trách</label><select id="veterinarianID" name="veterinarianID"><option value="">Chưa phân công — lưu tiếp nhận và báo điều phối ngay</option>{% for doctor in doctors %}<option value="{{ doctor.id }}" {{ 'disabled' if doctor.issue else '' }} {{ 'selected' if not doctor.issue and data.get('veterinarianID')==doctor.id|string else '' }}>{{ doctor.name }}{{ ' · Trực chính cấp cứu' if doctor.lead else '' }}{{ ' · ' ~ doctor.issue if doctor.issue else ' · Có thể tiếp nhận' }}</option>{% endfor %}</select><small class="er-muted">Danh sách theo dịch vụ tra cứu phía trên; khi đổi dịch vụ hãy tra cứu lại. Server kiểm tra lại lúc lưu.</small></div>
 {% if doctors %}<div class="er-wide"><details><summary>Xem tình trạng bác sĩ phù hợp chuyên môn</summary><ul class="er-list">{% for doctor in doctors %}<li>{{ doctor.name }}{{ ' · Trực chính' if doctor.lead else '' }}: {{ doctor.issue or 'Có thể tiếp nhận' }}</li>{% endfor %}</ul></details></div>{% endif %}
@@ -30,12 +38,12 @@
     'use strict';
     const mode = document.getElementById('identityMode');
     const pets = document.getElementById('petID');
+    const existingPetField = document.getElementById('existing-pet-field');
     const species = document.getElementById('speciesID');
     const name = document.getElementById('petName');
     const contact = document.getElementById('contactName');
     const phone = document.getElementById('contactPhone');
     const note = document.getElementById('identity-note');
-    if (!mode || !pets || !species || !name || !contact || !phone) return;
     const values = () => ({name: name.value, species: species.value, contact: contact.value, phone: phone.value});
     const empty = () => ({name: '', species: '', contact: '', phone: ''});
     let previousMode = mode.value;
@@ -56,24 +64,25 @@
     }
     function update() {
         const existing = mode.value === 'existing';
+        const selected = pets.selectedOptions[0];
         if (existing && previousMode === 'temporary') temporaryDraft = values();
         if (existing) {
-            const selected = pets.selectedOptions[0];
             const data = selected?.value ? selected.dataset : {};
             setValues({name: data.petName || '', species: data.speciesId || '',
                 contact: data.contactName || '', phone: data.contactPhone || ''}, data.speciesName);
-            note.textContent = selected?.value
-                ? 'Đã điền thông tin từ hồ sơ đã chọn. Chỉ đọc tại đây; bổ sung/chỉnh sửa hồ sơ bằng chức năng riêng.'
-                : 'Chọn đúng thú cưng trong danh sách để tự điền thông tin.';
         } else {
             if (previousMode === 'existing') setValues(temporaryDraft);
-            pets.value = '';
-            note.textContent = 'Nhập thông tin hồ sơ tạm nếu biết. Có thể bổ sung sau; không sao chép hồ sơ đã chọn thành thú cưng mới.';
         }
+        const missing = selected?.value ? 'Chưa có trong hồ sơ' : 'Chọn hồ sơ để hiển thị';
+        note.textContent = existing ? (selected?.value ? note.dataset.selected : note.dataset.unselected) : note.dataset.temporary;
+        name.placeholder = existing ? missing : 'Có thể để trống';
+        contact.placeholder = phone.placeholder = existing ? missing : '';
+        species.options[0].textContent = existing ? missing : 'Chưa xác định';
         [name, contact, phone].forEach(input => { input.readOnly = existing; });
         species.disabled = existing;
         pets.disabled = !existing;
         pets.required = existing;
+        existingPetField.hidden = !existing;
         previousMode = mode.value;
     }
     pets.addEventListener('change', update);

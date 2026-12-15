@@ -1578,9 +1578,16 @@ def appointment_queue():
         }
 
     # Render giao diện hàng đợi
+    emergency_entries = [entry for entry in entries if entry.appointment.appointmentType == "EMERGENCY"]
+    routine_entries = [entry for entry in entries if entry.appointment.appointmentType != "EMERGENCY"]
+    emergency_pending_count = Appointment.query.filter_by(appointmentType="EMERGENCY",
+        status="CHECKED_IN", veterinarianID=None).count()
     return render_template(
         "receptionist/appointments/queue.html",
         entries=entries,
+        emergency_entries=emergency_entries,
+        routine_entries=routine_entries,
+        emergency_pending_count=emergency_pending_count,
         selected_day=selected_day,
         selected_status=selected_status,
         total_count=sum(counts.values()),

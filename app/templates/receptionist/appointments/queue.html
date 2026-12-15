@@ -23,6 +23,7 @@
         </div>
     </div>
 
+    {% if emergency_pending_count %}<div class="vm-queue-emergency-notice" role="alert"><strong>{{ emergency_pending_count }} lượt cấp cứu chờ phân công</strong><a href="{{ url_for('receptionist.emergency_index',pending=1) }}">Điều phối ngay →</a></div>{% endif %}
     <div class="vm-queue-stats">
         <div class="vm-queue-stat">
             <span>Tổng lượt tiếp nhận</span>
@@ -104,7 +105,9 @@
                 </thead>
 
                 <tbody>
-                    {% for entry in entries %}
+                    {% for group_label, group_entries in [('Cấp cứu — ưu tiên tiếp nhận', emergency_entries), ('Khám thường', routine_entries)] %}
+                    {% if group_entries %}<tr class="vm-queue-group"><th colspan="7" scope="colgroup">{{ group_label }} · {{ group_entries|length }} lượt</th></tr>{% endif %}
+                    {% for entry in group_entries %}
                     {% set appt = entry.appointment %}
 
                     <tr>
@@ -145,20 +148,21 @@
                             } %}
 
                             <span class="vm-queue-status vm-queue-status-{{ status_css.get(entry.status, entry.status|lower|replace('_', '-')) }}">
-                                {{ status_labels.get(entry.status, entry.status) }}
+                                {{ appt|emergency_handoff if appt.appointmentType=='EMERGENCY' else status_labels.get(entry.status, entry.status) }}
                             </span>
                         </td>
 
                         <td>
                             <a class="receptionist-pet-view-link"
-                               href="{{ url_for('receptionist.appointment_detail',
-                                               appointment_id=appt.appointmentID) }}">
-                                Xem chi tiết
+                               href="{{ url_for('receptionist.emergency_detail' if appt.appointmentType=='EMERGENCY' else 'receptionist.appointment_detail', appointment_id=appt.appointmentID) }}">
+                                {{ 'Phân công bác sĩ' if appt.appointmentType=='EMERGENCY' and appt.status=='CHECKED_IN' and not appt.veterinarianID else 'Xem cấp cứu' if appt.appointmentType=='EMERGENCY' else 'Xem chi tiết' }}
                             </a>
                         </td>
                     </tr>
 
-                    {% else %}
+                    {% endfor %}
+                    {% endfor %}
+                    {% if not entries %}
                     <tr>
                         <td colspan="7">
                             <div class="receptionist-empty-state vm-queue-empty">
@@ -171,7 +175,7 @@
                             </div>
                         </td>
                     </tr>
-                    {% endfor %}
+                    {% endif %}
                 </tbody>
             </table>
         </div>

@@ -21,6 +21,15 @@ from app.veterinarian import emergency as policy
 from app.audit import record_event
 
 
+@receptionist_bp.app_template_filter("emergency_handoff")
+def emergency_handoff(row):
+    """Display-only handoff states; retain the existing database workflow."""
+    if row.status == "CHECKED_IN":
+        return "Đã phân công — Chờ bác sĩ" if row.veterinarianID else "Cấp cứu — Chờ phân công"
+    return {"IN_PROGRESS": "Đang khám", "COMPLETED": "Hoàn tất",
+        "CANCELLED": "Đã ngừng tiếp nhận"}.get(row.status, row.status)
+
+
 def emergency_access(write=False):
     if not current_user.is_authenticated or current_user.status != "ACTIVE":
         abort(403)
@@ -98,6 +107,19 @@ def lookup_pets(query, keyword):
         Pet.name.ilike(term,escape="\\"),Pet.petCode.ilike(term,escape="\\"),
         User.fullName.ilike(term,escape="\\"),Pet.temporaryContactName.ilike(term,escape="\\"),
         *phone_matches(keyword,User.phone,OwnerProfile.emergencyPhone,Pet.temporaryContactPhone)))
+
+
+def pet_identity(pet):
+    owner = pet.owner
+    user = owner.user if owner else None
+    return {
+        "name": pet.name,
+        "species_id": pet.speciesID,
+        "species_name": pet.species.name if pet.species else "",
+        "contact_name": (user.fullName if user else "") or pet.temporaryContactName or "",
+        "contact_phone": ((user.phone if user else "") or (owner.emergencyPhone if owner else "")
+                          or pet.temporaryContactPhone or ""),
+    }
 
 
 def intake_token():
@@ -242,18 +264,33 @@ def emergency_index():
     day = policy.utc_now().astimezone(LOCAL_TZ).date()
     query = Appointment.query.filter_by(appointmentType="EMERGENCY")
     temporary_mode=request.args.get("temporary")=="1"
+    pending_mode=not temporary_mode and request.args.get("pending")=="1"
+    unresolved_mode=not temporary_mode and not pending_mode and request.args.get("unresolved")=="1"
+    pending_count=query.filter(Appointment.status=="CHECKED_IN", Appointment.veterinarianID.is_(None)).count()
+    unresolved_count=query.filter(Appointment.scheduledDate < day,
+        Appointment.status.in_(("CHECKED_IN", "IN_PROGRESS"))).count()
     if temporary_mode:
         query=Pet.query.filter_by(isTemporary=True,status="ACTIVE")
-    elif request.args.get("pending") == "1":
+    elif pending_mode:
         query = query.filter(Appointment.veterinarianID.is_(None),Appointment.status=="CHECKED_IN")
+    elif unresolved_mode:
+        query = query.filter(Appointment.scheduledDate < day, Appointment.status.in_(("CHECKED_IN", "IN_PROGRESS")))
     else:
         query = query.filter(Appointment.scheduledDate==day)
-    query=query.order_by(Pet.createdAt.desc(),Pet.petID.desc()) if temporary_mode else query.order_by((Appointment.veterinarianID.is_(None)).desc(),Appointment.createdAt.desc(),Appointment.appointmentID.desc())
+    query=query.order_by(Pet.createdAt.desc(),Pet.petID.desc()) if temporary_mode else query.order_by(
+        db.and_(Appointment.status=="CHECKED_IN",Appointment.veterinarianID.is_(None)).desc(),
+        Appointment.createdAt.asc() if pending_mode or unresolved_mode else Appointment.createdAt.desc(),Appointment.appointmentID.desc())
     pagination = query.paginate(
         page=max(request.args.get("page",1,type=int) or 1,1),per_page=10,error_out=False)
     temporary = Pet.query.filter_by(isTemporary=True,status="ACTIVE").count()
+    vet_ids={r.veterinarianID for r in pagination.items if not temporary_mode and r.veterinarianID}
+    names=dict(db.session.execute(db.select(Veterinarian.veterinarianID,User.fullName)
+        .join(ClinicStaff,ClinicStaff.staffID==Veterinarian.staffID)
+        .join(User,User.userID==ClinicStaff.userID).where(Veterinarian.veterinarianID.in_(vet_ids))).all()) if vet_ids else {}
     return render_template("receptionist/emergency_index.html",base_layout=layout(),pagination=pagination,
-        temporary_count=temporary,temporary_mode=temporary_mode,clinic_open=policy.clinic_open(policy.utc_now()))
+        temporary_count=temporary,temporary_mode=temporary_mode,clinic_open=policy.clinic_open(policy.utc_now()),
+        pending_mode=pending_mode,unresolved_mode=unresolved_mode,pending_count=pending_count,
+        unresolved_count=unresolved_count,current_day=day,doctor_names=names)
 
 
 @receptionist_bp.route("/emergencies/create",methods=["GET","POST"])
@@ -280,17 +317,29 @@ def emergency_create():
         pets=lookup_pets(pets,keyword)
     lookup_count=pets.count() if keyword else None
     pet_rows=pets.order_by(Pet.petID.desc()).limit(20).all()
+    temporary_mode = data.get("identityMode") == "temporary"
     try:
-        selected_id=positive(data.get("petID"),"Thú cưng",True)
+        selected_id = None if temporary_mode else positive(data.get("petID"), "Thú cưng", True)
     except ValueError:
-        selected_id=None
-    if selected_id and all(p.petID!=selected_id for p in pet_rows):
-        chosen=db.session.get(Pet,selected_id)
-        if chosen and chosen.status=="ACTIVE": pet_rows.insert(0,chosen)
+        selected_id = None
+    auto_selected = (request.method == "GET" and not temporary_mode and not data.get("petID")
+                     and lookup_count == 1 and len(pet_rows) == 1)
+    if auto_selected:
+        selected_id = pet_rows[0].petID
+    if selected_id and all(pet.petID != selected_id for pet in pet_rows):
+        chosen = db.session.get(Pet, selected_id)
+        if chosen and chosen.status == "ACTIVE":
+            pet_rows = [chosen, *pet_rows[:19]]
+        else:
+            selected_id = None
+    identities = {pet.petID: pet_identity(pet) for pet in pet_rows}
+    species = Species.query.filter_by(isActive=True).all()
     services=services_query().order_by(Service.name).all()
     selected_service=next((s.serviceID for s in services if str(s.serviceID)==data.get("serviceID")),services[0].serviceID if services else None)
     return render_template("receptionist/emergency_create.html",base_layout=layout(),error=error,data=data,
-        pets=pet_rows,lookup_count=lookup_count,services=services,selected_service=selected_service,species=Species.query.filter_by(isActive=True).all(),
+        pets=pet_rows,lookup_count=lookup_count,services=services,selected_service=selected_service,species=species,
+        temporary_mode=temporary_mode, auto_selected=auto_selected, identities=identities,
+        selected_id=selected_id, identity=identities.get(selected_id, {}),
         doctors=doctor_choices(selected_service,selected_id) if selected_service else [],csrf_token=get_customer_csrf_token(),
         intake_token=data.get("intake_token") or intake_token(),clinic_open=policy.clinic_open(policy.utc_now())), (422 if error else 200)
 
@@ -329,6 +378,8 @@ def emergency_detail(appointment_id):
                 return redirect(request.url,code=303)
             service=emergency_service(request.form.get("serviceID"))
             vet_id=positive(request.form.get("veterinarianID"),"Bác sĩ",True)
+            if row.scheduledDate != policy.utc_now().astimezone(LOCAL_TZ).date():
+                raise ValueError("Lượt tiếp nhận thuộc ngày trước; không phân công lại hoặc tự đổi ngày. Cần đối chiếu tình trạng thực tế; nếu đã ngừng tiếp nhận, ghi nhận lý do ở mục bên dưới.")
             if row.serviceID==service.serviceID and row.veterinarianID==vet_id:
                 db.session.rollback(); flash("Không có thay đổi.","info")
                 return redirect(request.url,code=303)
@@ -357,9 +408,14 @@ def emergency_detail(appointment_id):
         related=Appointment.query.filter(Appointment.appointmentID!=row.appointmentID,
             Appointment.scheduledDate==row.scheduledDate,Appointment.status.in_(("PENDING","CONFIRMED")),
             db.or_(Appointment.petID==row.petID,Appointment.veterinarianID==row.veterinarianID if row.veterinarianID else db.false())).order_by(Appointment.startTime).limit(20).all()
+    current_day=policy.utc_now().astimezone(LOCAL_TZ).date()
+    assigned_name=db.session.scalar(db.select(User.fullName).join(ClinicStaff,ClinicStaff.userID==User.userID)
+        .join(Veterinarian,Veterinarian.staffID==ClinicStaff.staffID)
+        .where(Veterinarian.veterinarianID==row.veterinarianID)) if row.veterinarianID else None
     return render_template("receptionist/emergency_detail.html",base_layout=layout(),row=row,error=error,
         service=db.session.get(Service,row.serviceID),services=services,selected_service=selected_service,
-        doctors=doctor_choices(selected_service,row.petID,row.appointmentID),related_appointments=related,
+        doctors=doctor_choices(selected_service,row.petID,row.appointmentID) if row.status=="CHECKED_IN" and row.scheduledDate==current_day else [],related_appointments=related,
+        current_day=current_day,assigned_doctor=assigned_name,
         csrf_token=get_customer_csrf_token()), (422 if error else 200)
 
 

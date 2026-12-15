@@ -2576,3 +2576,8 @@ html[data-theme="dark"] .vm-no-show-section {
 .vm-cancel-request .vm-approval-reject-form { margin-top: 0; }
 .vm-cancel-request .vm-action-help { color: var(--text-secondary); }
 @media (max-width: 767px) { .vm-cancel-request { padding: 16px; } .vm-cancel-request summary { box-sizing: border-box; } }
+
+/* Emergency cases stay visibly separate from routine queue numbers. */
+.receptionist-body .vm-queue-group th { background: var(--dashboard-primary-soft); color: var(--dashboard-text); padding: 14px 12px; font-weight: 750; }
+.receptionist-body .vm-queue-emergency-notice { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:18px 0; padding:14px 18px; border:1px solid var(--dashboard-border); border-inline-start:4px solid var(--dashboard-danger); border-radius:12px; background:var(--dashboard-surface-solid); color:var(--dashboard-text); }
+.receptionist-body .vm-queue-emergency-notice a { color:var(--dashboard-text); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
