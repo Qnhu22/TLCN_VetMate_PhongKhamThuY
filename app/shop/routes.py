@@ -1,7 +1,7 @@
 from app.auth.decorators import permission_required, permission_if_authenticated
 from app.shop.pagination import page_info
 from pathlib import Path, PurePosixPath
-from flask import current_app, render_template, request, url_for, abort, redirect, session, jsonify
+from flask import current_app, render_template, request, url_for, abort, redirect, session, jsonify, has_request_context
 from flask_login import current_user
 from app.auth.csrf import get_activation_csrf_token
 import hmac
@@ -83,10 +83,28 @@ def wishlist_owner():
 @shop_bp.app_context_processor
 def wishlist_helpers():
     ids = set()
-    if request.blueprint == 'shop' and current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('PET_OWNER') and current_user.has_permission('OWNER_SHOP_WISHLIST_MANAGE'):
+
+    if (
+        has_request_context()
+        and request.blueprint == 'shop'
+        and current_user.is_authenticated
+        and current_user.status == 'ACTIVE'
+        and current_user.has_role('PET_OWNER')
+        and current_user.has_permission('OWNER_SHOP_WISHLIST_MANAGE')
+    ):
         oid = wishlist_owner()
-        ids = set(db.session.scalars(db.text('SELECT "productID" FROM billing."wishlistItems" WHERE "ownerID"=:oid'), {'oid':oid}))
-    return dict(wishlist_ids=ids, wishlist_csrf=get_activation_csrf_token)
+        ids = set(db.session.scalars(
+            db.text(
+                'SELECT "productID" FROM billing."wishlistItems" '
+                'WHERE "ownerID"=:oid'
+            ),
+            {'oid': oid}
+        ))
+
+    return dict(
+        wishlist_ids=ids,
+        wishlist_csrf=get_activation_csrf_token
+    )
 
 @shop_bp.get('/wishlist')
 @permission_if_authenticated("OWNER_SHOP_WISHLIST_MANAGE")
