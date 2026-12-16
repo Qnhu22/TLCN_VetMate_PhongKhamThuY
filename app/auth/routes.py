@@ -230,8 +230,8 @@ def login():
         )
 
         remember = (
-            request.form.get("remember")
-            == "on"
+            (request.form.get("remember") or "").strip().lower()
+            in ("on", "true", "1", "yes")
         )
 
         if not email or not password:

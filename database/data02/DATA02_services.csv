@@ -1,0 +1,23 @@
+﻿Category,ServiceCode,Name,Description,Price_VND,DurationMin,RequiresVet,IsBookable,IsEmergency,Specialty
+Khám bệnh,SVC-KHAM-01,Khám sức khỏe tổng quát,"Kiểm tra tổng quát, nghe tim phổi, đo thân nhiệt và tư vấn sức khỏe.",120000,30,True,True,False,Khám tổng quát
+Khám bệnh,SVC-KHAM-02,Khám chuyên khoa Nội,"Khám và chẩn đoán chuyên sâu bệnh lý tiêu hóa, hô hấp, tiết niệu.",160000,30,True,True,False,Nội khoa
+Xét nghiệm,SVC-XN-01,Xét nghiệm công thức máu,"Tổng phân tích tế bào máu đánh giá hồng cầu, bạch cầu, tiểu cầu.",180000,30,True,False,False,Chẩn đoán và xét nghiệm
+Tiêm phòng,SVC-TIEM-01,Tiêm phòng cho chó (Phí thực hiện),Khám sàng lọc và công tiêm phòng vaccine cho chó (giá lọ vaccine tính riêng theo kho).,70000,15,True,True,False,Y học dự phòng
+Cấp cứu,SVC-CC-01,Tiếp nhận cấp cứu thú cưng,Tiếp nhận và xử trí khẩn cấp các ca nguy kịch.,300000,30,True,False,True,Cấp cứu
+Khám bệnh,SVC-KHAM-03,Khám chuyên khoa Da liễu,"Soi da, kiểm tra nấm, ký sinh trùng ngoài da và tư vấn phác đồ.",160000,30,True,True,False,Da liễu
+Khám bệnh,SVC-KHAM-04,Khám Mắt & Tai chuyên sâu,"Soi ống tai, kiểm tra giác mạc và xử lý viêm tai/viêm kết mạc.",150000,30,True,True,False,Nội khoa
+Khám bệnh,SVC-KHAM-05,Tư vấn dinh dưỡng & chăm sóc,"Tư vấn khẩu phần ăn phù hợp độ tuổi, giống và bệnh lý.",100000,30,True,True,False,Khám tổng quát
+Xét nghiệm,SVC-XN-02,Xét nghiệm sinh hóa máu (Gan - Thận),"Đánh giá chỉ số men gan, chức năng thận và đường huyết.",280000,30,True,False,False,Chẩn đoán và xét nghiệm
+Xét nghiệm,SVC-XN-03,Xét nghiệm phân tìm ký sinh trùng,"Soi tươi phân tìm trứng giun, sán và đơn bào đường ruột.",120000,15,True,False,False,Chẩn đoán và xét nghiệm
+Xét nghiệm,SVC-XN-04,Tổng phân tích nước tiểu,"Kiểm tra cặn nước tiểu, pH, hồng cầu và tinh thể đường niệu.",150000,15,True,False,False,Chẩn đoán và xét nghiệm
+Xét nghiệm,SVC-XN-05,Test nhanh bệnh truyền nhiễm (Parvo/Care/FPV),Xét nghiệm nhanh kháng nguyên virus truyền nhiễm cấp tính.,200000,15,True,False,False,Chẩn đoán và xét nghiệm
+Chẩn đoán hình ảnh,SVC-CDHA-01,Siêu âm ổ bụng tổng quát,"Siêu âm kiểm tra gan, thận, lách, bàng quang hoặc siêu âm thai.",200000,30,True,True,False,Chẩn đoán và xét nghiệm
+Chẩn đoán hình ảnh,SVC-CDHA-02,Chụp X-quang kỹ thuật số (1-2 tư thế),"Chụp X-quang chẩn đoán xương khớp, lồng ngực và dị vật tiêu hóa.",300000,30,True,False,False,Chẩn đoán và xét nghiệm
+Tiêm phòng,SVC-TIEM-02,Tiêm phòng cho mèo (Phí thực hiện),Khám sàng lọc và công tiêm phòng vaccine cho mèo (giá vaccine tính riêng).,70000,15,True,True,False,Y học dự phòng
+Tiêm phòng,SVC-TIEM-03,Tiêm phòng Dại (Phí thực hiện),Khám sàng lọc và cấp sổ/công tiêm phòng dại cho chó mèo (giá vaccine tính riêng).,60000,15,True,True,False,Y học dự phòng
+Điều trị,SVC-DT-01,Chăm sóc & rửa vết thương,"Sát khuẩn, cắt lọc mô hoại tử và xử lý vết thương ngoài da.",120000,30,True,True,False,Ngoại khoa
+Điều trị,SVC-DT-02,Thay băng gạc hậu phẫu,Kiểm tra vết mổ và thay băng vô trùng (thu phí thực hiện tại quầy).,80000,15,False,False,False,Ngoại khoa
+Điều trị,SVC-DT-03,Truyền dịch tĩnh mạch hỗ trợ,"Đặt kim luồn và truyền dịch bù nước, điện giải theo chỉ định bác sĩ.",200000,60,True,False,False,Nội khoa
+Ngoại khoa,SVC-NG-01,Triệt sản mèo đực,Phẫu thuật triệt sản mèo đực kèm gây mê và theo dõi hồi tỉnh.,450000,45,True,True,False,Ngoại khoa
+Ngoại khoa,SVC-NG-02,Triệt sản mèo cái,Phẫu thuật triệt sản mèo cái mở ổ bụng vô trùng và hồi sức.,750000,60,True,True,False,Ngoại khoa
+Ngoại khoa,SVC-NG-03,Triệt sản chó (Theo cân nặng <10kg),Phẫu thuật triệt sản chó dưới 10kg kèm gây mê an toàn.,950000,90,True,True,False,Ngoại khoa

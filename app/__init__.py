@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
@@ -79,6 +80,18 @@ def create_app() -> Flask:
         os.getenv("SESSION_COOKIE_SECURE", "false").lower()
         == "true"
     )
+
+    app.config["REMEMBER_COOKIE_DURATION"] = timedelta(days=30)
+    app.config["REMEMBER_COOKIE_HTTPONLY"] = True
+    app.config["REMEMBER_COOKIE_SAMESITE"] = "Lax"
+    app.config["REMEMBER_COOKIE_SECURE"] = (
+        os.getenv(
+            "REMEMBER_COOKIE_SECURE",
+            os.getenv("SESSION_COOKIE_SECURE", "false"),
+        ).lower()
+        == "true"
+    )
+    app.config["REMEMBER_COOKIE_REFRESH_EACH_REQUEST"] = False
     
     @app.errorhandler(RequestEntityTooLarge)
     def handle_large_upload(error):
@@ -141,10 +154,14 @@ def create_app() -> Flask:
 
     @login_manager.user_loader
     def load_user(user_id: str):
-        return db.session.get(
-            User,
-            int(user_id),
-        )
+        try:
+            uid = int(user_id)
+        except (TypeError, ValueError):
+            return None
+        user = db.session.get(User, uid)
+        if user is None or not user.is_active:
+            return None
+        return user
 
     from app.main import main_bp
     from app.auth import auth_bp

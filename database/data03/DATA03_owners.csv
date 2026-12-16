@@ -1,0 +1,23 @@
+Email,FullName,Phone,Status,Address,EmergencyPhone,Note,AddressCount,PetCount
+minhanh.nguyen@example.com,Nguyễn Minh Anh,0901234501,ACTIVE,"12 Nguyễn Văn Cừ, Quận 5, TP.HCM",0901234901,Khách hàng thân thiết nuôi chó mèo,2,3
+ngocmai.tran@example.com,Trần Ngọc Mai,0901234502,ACTIVE,"45 Lê Lợi, Quận 1, TP.HCM",0901234902,Thường đặt lịch khám định kỳ,2,2
+hoangnam.le@example.com,Lê Hoàng Nam,0901234503,ACTIVE,"88 Võ Văn Ngân, Thủ Đức, TP.HCM",0901234903,Nuôi chó giống lớn,1,2
+thuha.pham@example.com,Phạm Thu Hà,0901234504,ACTIVE,"210 Phan Xích Long, Phú Nhuận, TP.HCM",0901234904,Khách hàng mua hàng Shop thường xuyên,2,2
+thanhtruc.vo@example.com,Võ Thanh Trúc,0901234505,ACTIVE,"15 Cách Mạng Tháng 8, Quận 3, TP.HCM",0901234905,Nuôi mèo và thỏ cảnh,1,3
+quochuy.dang@example.com,Đặng Quốc Huy,0901234506,ACTIVE,"67 Nguyễn Thị Thập, Quận 7, TP.HCM",0901234906,Ưu tiên giao hàng giờ hành chính,1,2
+khanhlinh.bui@example.com,Bùi Khánh Linh,0901234507,ACTIVE,"104 Cộng Hòa, Tân Bình, TP.HCM",0901234907,Khách hàng mới đăng ký online,1,2
+giahan.ho@example.com,Hồ Gia Hân,0901234508,ACTIVE,"29 Hai Bà Trưng, Quận 1, TP.HCM",0901234908,Nuôi chó Corgi và mèo Anh,1,2
+quangminh.ngo@example.com,Ngô Quang Minh,0901234509,ACTIVE,"320 Lý Thường Kiệt, Quận 10, TP.HCM",0901234909,Chú ý lịch tiêm phòng hàng năm,1,2
+thuyduong.do@example.com,Đỗ Thùy Dương,0901234510,ACTIVE,"56 Điện Biên Phủ, Bình Thạnh, TP.HCM",0901234910,Nuôi thú nhỏ và chim cảnh,1,3
+tuankiet.vu@example.com,Vũ Tuấn Kiệt,0901234511,ACTIVE,"190 Trường Chinh, Tân Phú, TP.HCM",0901234911,Khách hàng đặt lịch cuối tuần,1,1
+baongoc.ly@example.com,Lý Bảo Ngọc,0901234512,ACTIVE,"78 Hoàng Văn Thụ, Phú Nhuận, TP.HCM",0901234912,Thường mua cát vệ sinh và pate,2,2
+giabao.truong@example.com,Trương Gia Bảo,0901234513,ACTIVE,"142 Kinh Dương Vương, Quận 6, TP.HCM",0901234913,Nuôi bò sát và hamster,1,2
+thanhthao.huynh@example.com,Huỳnh Thanh Thảo,0901234514,ACTIVE,"25 Pasteur, Quận 1, TP.HCM",0901234914,Khách hàng nhận tại phòng khám,0,1
+anhtuan.phan@example.com,Phan Anh Tuấn,0901234515,ACTIVE,"401 Xa Lộ Hà Nội, Thủ Đức, TP.HCM",0901234915,Tài khoản mới chưa thêm thú cưng,1,0
+phuonglinh.mai@example.com,Mai Phương Linh,0901234516,ACTIVE,"99 Nguyễn Văn Đậu, Bình Thạnh, TP.HCM",0901234916,Tài khoản mới tạo chưa có thú cưng,0,0
+hoangphuc.duong@example.com,Dương Hoàng Phúc,0901234517,PENDING_VERIFICATION,"18 Phan Văn Trị, Gò Vấp, TP.HCM",0901234917,Tiếp nhận tại quầy chưa kích hoạt tài khoản,0,2
+ngocanh.ta@example.com,Tạ Ngọc Ánh,0901234518,PENDING_VERIFICATION,"73 Lạc Long Quân, Quận 11, TP.HCM",0901234918,Khách lẻ tại quầy chờ kích hoạt,0,2
+minhtri.chau@example.com,Châu Minh Trí,0901234519,PENDING_VERIFICATION,"250 Tô Hiến Thành, Quận 10, TP.HCM",0901234919,Khách khám trực tiếp tại quầy,0,2
+kieutrinh.lam@example.com,Lâm Kiều Trinh,0901234520,PENDING_VERIFICATION,"60 Trần Hưng Đạo, Quận 5, TP.HCM",0901234920,Khách tiêm phòng tiếp nhận tại quầy,0,2
+quockhanh.dinh@example.com,Đinh Quốc Khánh,0901234521,PENDING_VERIFICATION,"112 Quang Trung, Gò Vấp, TP.HCM",0901234921,Khách tại quầy chờ xác minh email,0,1
+thaovy.vuong@example.com,Vương Thảo Vy,0901234522,ACTIVE,"33 Nguyễn Đình Chiểu, Quận 3, TP.HCM",0901234922,Nuôi mèo cảnh nhiều bé,2,4

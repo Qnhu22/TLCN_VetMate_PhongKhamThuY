@@ -77,6 +77,10 @@ class User(UserMixin, db.Model):
     lazy="selectin",
 )
 
+    @property
+    def is_active(self):
+        return self.status == "ACTIVE"
+
     def get_id(self):
         return str(self.userID)
     

@@ -1,0 +1,4 @@
+Period,GrossIssuedInvoices,CollectedPayments,UnpaidDraftInvoices,ShopRefundsCompleted,PosRefundsCompleted,PendingSepayRecon
+LAST_MONTH (2026-11),15151000,11055000,398000,320000,75000,200000
+THIS_MONTH (2026-12),18285000,17935000,510000,0,0,0
+TODAY (2026-12-16),220000,220000,0,0,0,0

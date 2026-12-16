@@ -1,0 +1,12 @@
+Role,DemoScenario,ObjectCodes,CurrentStatus,NextAction
+PET_OWNER,Đặt lịch mới hoặc theo dõi yêu cầu chờ duyệt,APT-D04-0078..0081,PENDING,Xem trạng thái & hủy/đổi lịch
+PET_OWNER,Theo dõi đơn hàng Shop đang giao & sẵn sàng nhận,ORD-D04-0045..0064,SHIPPING / READY_PICKUP,Xem vận đơn / gia hạn nhận hàng
+PET_OWNER,Yêu cầu trả hàng mới tạo,ORD-D04-0006,PENDING,Theo dõi tiến độ trả hàng
+RECEPTIONIST,Check-in lịch hẹn hôm nay & gọi số hàng đợi,APT-D04-0074..0077,CONFIRMED / WAITING,Check-in và điều phối hàng đợi
+RECEPTIONIST,Tiếp nhận cấp cứu đang chờ,APT-D04-0073,CHECKED_IN / WAITING,Ưu tiên chuyển bác sĩ trực cấp cứu
+RECEPTIONIST,Hóa đơn khám chưa thanh toán,3 hóa đơn CLINIC DRAFT,DRAFT,Thu tiền mặt hoặc tạo QR SePay
+RECEPTIONIST,Xử lý hủy đơn / trả hàng / hoàn tiền / đối soát SePay,"ORD-D04-0003, RECON-D04-OVER",NEED_REFUND / PENDING,Xác nhận hoàn tiền & đối soát
+VETERINARIAN,Khám bệnh án đang mở hôm nay,"VIS-D04-0071, VIS-D04-0072",DRAFT,"Cập nhật bệnh án, kê đơn và hoàn tất"
+VETERINARIAN,Cấp thuốc đơn đang chờ,RX-D04-0031..0033,ACTIVE,Xuất kho cấp thuốc theo FEFO
+CLINIC_MANAGER,"Theo dõi tồn kho FEFO, sắp hết hàng, sắp hết hạn & đơn nghỉ phép","FOOD-DOG-001,BS34",ACTIVE / PENDING,Duyệt nghỉ phép & xuất/nhập kho
+SYSTEM_ADMIN,Xem nhật ký hoạt động & phân quyền,audit.events,ACTIVE,Kiểm tra nhật ký và trạng thái hệ thống
