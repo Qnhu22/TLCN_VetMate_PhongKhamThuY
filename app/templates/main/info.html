@@ -33,6 +33,7 @@
     <div class="vm-about-signature"><i class="bi bi-heart-pulse" aria-hidden="true"></i><p>Vì mỗi người bạn nhỏ<br>đều xứng đáng được quan tâm.</p><span>VETMATE VETERINARY CLINIC</span></div>
     {% else %}
     <header class="vm-info-contact-heading"><span class="vm-kicker">VETMATE VETERINARY CLINIC</span><h1>Liên hệ với VetMate</h1><p>Một lời hỏi thăm, một lịch hẹn mới — chúng tôi sẵn sàng đồng hành cùng bạn và thú cưng.</p></header>
+    {% block contact_context %}{% endblock %}
     <div class="vm-info-contact-grid">
         <section class="vm-info-contact-details" aria-label="Thông tin liên hệ và giờ tiếp nhận">
             <div class="vm-info-card vm-info-contact-card"><span class="vm-info-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><div><h2>Ghé thăm phòng khám</h2><p>{{ public_clinic.address }}</p><p class="vm-info-muted">{{ public_clinic.landmark }}</p><a class="vm-link" href="{{ public_clinic.maps_url }}" target="_blank" rel="noopener noreferrer">Chỉ đường trên Google Maps <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div></div>
