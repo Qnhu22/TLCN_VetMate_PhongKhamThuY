@@ -357,12 +357,12 @@
             aria-label="Điều hướng chính"
         >
 
-            {% set links = [('main.home','Trang chủ'),('main.services','Dịch vụ'),('main.doctors','Bác sĩ'),('shop.index','Cửa hàng'),('main.about','Giới thiệu'),('main.contact','Liên hệ')] %}
+            {% set links = [('main.home','Trang chủ'),('main.services','Dịch vụ'),('main.doctors','Bác sĩ'),('shop.index','Cửa hàng'),('shop.vouchers','Voucher'),('main.about','Giới thiệu'),('main.contact','Liên hệ')] %}
             {% if current_user.is_authenticated and current_user.status == 'ACTIVE' and current_user.has_role('PET_OWNER') %}
                 {% set links = links[:3] + [('pets.index','Thú cưng'),('booking.my_appointments','Lịch hẹn')] + links[3:] %}
             {% endif %}
             {% for endpoint, label in links %}
-            <a href="{{ url_for(endpoint) }}" class="nav-link{% if request.endpoint == endpoint or (endpoint == 'shop.index' and request.blueprint == 'shop') or (endpoint == 'pets.index' and request.blueprint == 'pets') or (endpoint == 'booking.my_appointments' and request.blueprint == 'booking') %} vm-current{% endif %}">{{ label }}</a>
+            <a href="{{ url_for(endpoint) }}" class="nav-link{% if request.endpoint == endpoint or (endpoint == 'shop.vouchers' and request.endpoint == 'shop.my_vouchers') or (endpoint == 'shop.index' and request.blueprint == 'shop' and request.endpoint not in ('shop.vouchers', 'shop.my_vouchers')) or (endpoint == 'pets.index' and request.blueprint == 'pets') or (endpoint == 'booking.my_appointments' and request.blueprint == 'booking') %} vm-current{% endif %}">{{ label }}</a>
             {% endfor %}
 
             {% if not current_user.is_authenticated or (current_user.status == "ACTIVE" and current_user.has_role("PET_OWNER")) %}

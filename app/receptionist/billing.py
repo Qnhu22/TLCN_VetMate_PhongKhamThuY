@@ -280,6 +280,7 @@ from app.inventory.stock import lock_products, lock_batches, balances, reserved_
 from app.models import ProductBatch
 
 POS_PRODUCTS = '''SELECT p."productID", p."productCode", p.name, p.unit, p."salePrice", p."variantLabel",
+ c."productCategoryID" AS "categoryID", c.name AS "categoryName",
  (m."productID" IS NULL AND p."onlineSalePolicy"='DIRECT' AND p."isSellable" AND p."salePrice">0) AS eligible
  FROM inventory.products p JOIN inventory."productCategories" c ON c."productCategoryID"=p."categoryID"
  LEFT JOIN inventory."medicineProfiles" m ON m."productID"=p."productID"
@@ -380,7 +381,8 @@ def billing_pos():
     products=[dict(p) for p in rows(POS_PRODUCTS+' ORDER BY p.name,p."productID"')]
     stock=pos_stock([p['productID'] for p in products])
     for p in products: p['lots']=stock[p['productID']]; p['available']=sum(b['qty'] for b in p['lots'])
-    return render_template('receptionist/billing/pos.html',products=products,owners=rows(OWNERS+' ORDER BY u."fullName",o."ownerID"'),csrf=get_customer_csrf_token(),key=session['bill_pos_key'],form=request.form if request.method=='POST' else (session.pop('bill_pos_resume',{}) if request.args.get('switch')=='1' else {'owner':request.args.get('owner','')}))
+    categories=sorted({(p['categoryID'], p['categoryName']) for p in products}, key=lambda x: x[1])
+    return render_template('receptionist/billing/pos.html',products=products,categories=categories,owners=rows(OWNERS+' ORDER BY u."fullName",o."ownerID"'),csrf=get_customer_csrf_token(),key=session['bill_pos_key'],form=request.form if request.method=='POST' else (session.pop('bill_pos_resume',{}) if request.args.get('switch')=='1' else {'owner':request.args.get('owner','')}))
 
 @receptionist_bp.get('/billing/pos/<int:invoice_id>')
 @role_required('RECEPTIONIST')
