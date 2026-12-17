@@ -532,9 +532,7 @@ def register():
         }
 
 
-        # =============================================
-        # FULL NAME
-        # =============================================
+        # full name
 
         if len(full_name) < 2:
             errors["fullName"] = (
@@ -548,9 +546,7 @@ def register():
             )
 
 
-        # =============================================
-        # EMAIL
-        # =============================================
+        # email
 
         if not is_valid_email(email):
             errors["email"] = (
@@ -558,9 +554,7 @@ def register():
             )
 
 
-        # =============================================
-        # PHONE
-        # =============================================
+        # phone
 
         if not re.fullmatch(
             r"0\d{9}",
@@ -572,9 +566,7 @@ def register():
             )
 
 
-        # =============================================
-        # PASSWORD
-        # =============================================
+        # password
 
         if len(password) < 8:
             errors["password"] = (
@@ -582,9 +574,7 @@ def register():
             )
 
 
-        # =============================================
-        # CONFIRM PASSWORD
-        # =============================================
+        # confirm password
 
         if confirm_password != password:
             errors["confirmPassword"] = (
@@ -592,9 +582,7 @@ def register():
             )
 
 
-        # =============================================
-        # TERMS
-        # =============================================
+        # terms
 
         if not terms_accepted:
             errors["terms"] = (
@@ -603,9 +591,7 @@ def register():
             )
 
 
-        # =============================================
-        # EXISTING EMAIL
-        # =============================================
+        # existing email
 
         existing_user = None
 
@@ -644,9 +630,7 @@ def register():
                     )
 
 
-        # =============================================
-        # VALIDATION FAILED
-        # =============================================
+        # validation failed
 
         if errors:
             return render_template(
@@ -657,9 +641,7 @@ def register():
             )
 
 
-        # =============================================
-        # CREATE USER
-        # =============================================
+        # create user
 
         try:
             user = User(
@@ -730,9 +712,7 @@ def register():
                 terms_accepted=terms_accepted,
             )
 
-        # =============================================
-        # TEMPORARY SUCCESS
-        # =============================================
+        # temporary success
 
         flash(
             "Tài khoản đã được tạo và đang chờ "
@@ -1016,9 +996,7 @@ def resend_verification():
         timezone.utc
     )
 
-    # =============================================
-    # RESEND COOLDOWN - 30 SECONDS
-    # =============================================
+    # resend cooldown - 30 seconds
 
     if (
         active_token is not None
@@ -1046,9 +1024,7 @@ def resend_verification():
                 )
             )
 
-    # =============================================
-    # CREATE NEW OTP
-    # =============================================
+    # create new otp
 
     try:
         otp, token = create_otp_token(
@@ -1075,9 +1051,7 @@ def resend_verification():
             url_for("auth.verify_email")
         )
 
-    # =============================================
-    # SEND EMAIL
-    # =============================================
+    # send email
 
     try:
         send_verification_otp(
@@ -1493,18 +1467,14 @@ def reset_password():
             )
         )
 
-        # =============================================
-        # PASSWORD
-        # =============================================
+        # password
         if len(password) < 8:
             errors["password"] = (
                 "Mật khẩu phải có ít nhất "
                 "8 ký tự."
             )
 
-        # =============================================
-        # CONFIRM PASSWORD
-        # =============================================
+        # confirm password
         if confirm_password != password:
             errors["confirmPassword"] = (
                 "Mật khẩu xác nhận "

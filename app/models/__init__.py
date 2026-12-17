@@ -16,7 +16,7 @@ from app.models.notification import Notification
 from app.models.medical_visit import MedicalVisit, VisitVeterinarian, PetWeightHistory
 from app.models.diagnostic import DiagnosticOrder, DiagnosticResultItem
 from app.models.prescription import Prescription, PrescriptionItem
-from app.models.preventive_care import Vaccine, VaccinationRecord, FollowUp
+from app.models.preventive_care import Vaccine, VaccinationRecord, VaccinationCourse, FollowUp
 from app.models.audit_event import AuditEvent
 ManagerAuditEvent = AuditEvent  # Backward-compatible export; one shared table only.
 from app.models.pricing import ServicePrice, PerformedService
@@ -42,7 +42,7 @@ __all__ = [
     "MedicalVisit", "VisitVeterinarian", "PetWeightHistory",
     "DiagnosticOrder", "DiagnosticResultItem",
     "Prescription", "PrescriptionItem",
-    "Vaccine", "VaccinationRecord", "FollowUp",
+    "Vaccine", "VaccinationRecord", "VaccinationCourse", "FollowUp",
     "ManagerAuditEvent",
     "AuditEvent",
     "ServicePrice", "PerformedService",

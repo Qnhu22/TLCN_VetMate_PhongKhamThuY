@@ -1,6 +1,4 @@
-/* =========================================================
-   DEFAULT THEME - BUỔI TRƯA
-   ========================================================= */
+/* default theme - buổi trưa */
 
 :root {
     --public-peach: #FEC0B3;
@@ -31,9 +29,7 @@
 }
 
 
-/* =========================================================
-   LIGHT THEME - BUỔI SÁNG
-   ========================================================= */
+/* light theme - buổi sáng */
 
 html[data-theme="light"] {
     --public-peach: #F6D8D6;
@@ -64,9 +60,7 @@ html[data-theme="light"] {
 }
 
 
-/* =========================================================
-   DARK THEME - CHIỀU TỐI
-   ========================================================= */
+/* dark theme - chiều tối */
 
 html[data-theme="dark"] {
     --public-peach: #F2508B;
@@ -166,9 +160,7 @@ body {
         background-color 180ms ease;
 }
 
-/* =========================================================
-   UTILITY BAR
-   ========================================================= */
+/* utility bar */
 
 .utility-bar {
     position: relative;
@@ -223,9 +215,7 @@ body {
 }
 
 
-/* =========================================================
-   UTILITY ACTIONS
-   ========================================================= */
+/* utility actions */
 
 .utility-actions {
     margin-left: auto;
@@ -296,9 +286,7 @@ html[data-theme="dark"]
         rgba(255, 255, 255, 0.14);
 }
 
-/* =========================================================
-   THEME PICKER
-   ========================================================= */
+/* theme picker */
 
 .theme-picker {
     position: relative;
@@ -408,9 +396,7 @@ html[data-theme="dark"]
         var(--public-primary);
 }
 
-/* =========================================================
-   LANGUAGE
-   ========================================================= */
+/* language */
 
 .utility-language {
     padding: 6px 8px;
@@ -439,9 +425,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   ACCOUNT
-   ========================================================= */
+/* account */
 
 .utility-account {
     display: flex;
@@ -511,9 +495,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   SEARCH
-   ========================================================= */
+/* search */
 
 .utility-search {
     position: relative;
@@ -619,9 +601,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   MAIN HEADER
-   ========================================================= */
+/* main header */
 
 .site-header {
     position: relative;
@@ -664,9 +644,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   BRAND
-   ========================================================= */
+/* brand */
 
 .site-brand {
     min-width: max-content;
@@ -704,9 +682,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   MASCOT BRAND MARK - DEFAULT / BUỔI TRƯA
-   ========================================================= */
+/* mascot brand mark - default / buổi trưa */
 
 .brand-mark-background {
     fill:
@@ -827,9 +803,7 @@ html[data-theme="dark"]
     stroke-width: 1.2;
 }
 
-/* =========================================================
-   MASCOT BRAND MARK - LIGHT / BUỔI SÁNG
-   ========================================================= */
+/* mascot brand mark - light / buổi sáng */
 
 html[data-theme="light"]
 .brand-mark-background {
@@ -917,9 +891,7 @@ html[data-theme="light"]
         #A889AD;
 }
 
-/* =========================================================
-   MASCOT BRAND MARK - DARK / CHIỀU TỐI
-   ========================================================= */
+/* mascot brand mark - dark / chiều tối */
 
 html[data-theme="dark"]
 .brand-mark-background {
@@ -1076,9 +1048,7 @@ html[data-theme="dark"]
     letter-spacing: 0.025em;
 }
 
-/* =========================================================
-   FOOTER
-   ========================================================= */
+/* footer */
 
 .site-footer {
     margin-top: 80px;
@@ -1121,9 +1091,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   FOOTER MAIN
-   ========================================================= */
+/* footer main */
 
 .footer-main {
     padding:
@@ -1165,9 +1133,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   FOOTER BRAND
-   ========================================================= */
+/* footer brand */
 
 .footer-brand-heading {
     margin-bottom: 16px;
@@ -1224,9 +1190,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   FOOTER LINKS
-   ========================================================= */
+/* footer links */
 
 .footer-links {
     display: flex;
@@ -1261,9 +1225,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   FOOTER CONTACT
-   ========================================================= */
+/* footer contact */
 
 .footer-contact-list {
     margin: 0;
@@ -1302,9 +1264,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   NEWSLETTER
-   ========================================================= */
+/* newsletter */
 
 .footer-newsletter {
     padding:
@@ -1428,9 +1388,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   FOOTER BOTTOM
-   ========================================================= */
+/* footer bottom */
 
 .footer-bottom {
     min-height: 72px;
@@ -1509,9 +1467,7 @@ html[data-theme="dark"]
         translateY(-2px);
 }
 
-/* =========================================================
-   NAVIGATION
-   ========================================================= */
+/* navigation */
 
 .main-nav {
     margin-left: auto;
@@ -1601,9 +1557,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   MOBILE NAV BUTTON
-   ========================================================= */
+/* mobile nav button */
 
 .nav-toggle {
     display: none;
@@ -1637,9 +1591,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   TABLET
-   ========================================================= */
+/* tablet */
 
 @media (max-width: 1100px) {
 
@@ -1669,9 +1621,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   MOBILE NAVIGATION
-   ========================================================= */
+/* mobile navigation */
 
 @media (max-width: 900px) {
 
@@ -1781,9 +1731,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   SMALL MOBILE
-   ========================================================= */
+/* small mobile */
 
 @media (max-width: 640px) {
 
@@ -1981,9 +1929,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   ACCOUNT DROPDOWN - VETMATE
-   ========================================================= */
+/* account dropdown - vetmate */
 
 .account-dropdown {
     position: relative;
@@ -2193,10 +2139,7 @@ html[data-theme="dark"]
 }
 
 
-/* =========================================================
-   ACCOUNT MENU - ROLE DASHBOARD LINKS
-   Default / Light / Dark / Responsive
-   ========================================================= */
+/* account menu - role dashboard links default / light / dark / responsive */
 
 .account-menu-dashboard {
     font-weight: 750;

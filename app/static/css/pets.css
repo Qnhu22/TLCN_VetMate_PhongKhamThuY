@@ -224,9 +224,7 @@
 }
 
 
-/* =========================================================
-   VETMATE - PREMIUM PET CARDS
-   ========================================================= */
+/* vetmate - premium pet cards */
 
 .pet-card {
     position: relative;
@@ -494,9 +492,7 @@
 }
 
 
-/* =========================================================
-   PET DETAIL
-   ========================================================= */
+/* pet detail */
 
 .pet-detail-layout {
     display: grid;
@@ -558,9 +554,7 @@
 
 
 
-/* ==========================================
-   PET DETAIL - INFORMATION ALIGNMENT
-   ========================================== */
+/* pet detail - information alignment */
 
 .pet-detail-info {
     display: flex;
@@ -641,9 +635,7 @@
     }
 }
 
-/* =========================================================
-   PET EDIT + PHOTO UPLOAD
-   ========================================================= */
+/* pet edit + photo upload */
 
 .pet-photo-section {
     display: flex;
@@ -788,9 +780,7 @@
 }
 
 
-/* ==========================================
-   FIX PET DETAIL ROW ALIGNMENT
-   ========================================== */
+/* fix pet detail row alignment */
 
 .pets-page .pet-detail-info {
     display: block;
@@ -872,9 +862,7 @@
 }
 
 
-/* ==========================================
-   PET STATUS ACTIONS
-   ========================================== */
+/* pet status actions */
 
 .pet-detail-actions {
     display: flex;
@@ -957,9 +945,7 @@
 }
 
 
-/* ==========================================
-   PET SEARCH AND FILTER
-   ========================================== */
+/* pet search and filter */
 
 .pets-filter-form {
     display: grid;

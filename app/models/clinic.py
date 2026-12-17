@@ -1,4 +1,4 @@
-"""Shared ORM mappings for the existing database/schema/07_clinic.sql tables."""
+"""Shared ORM mappings for the existing database/schema/007_clinic.sql tables."""
 from app.extensions import db
 
 

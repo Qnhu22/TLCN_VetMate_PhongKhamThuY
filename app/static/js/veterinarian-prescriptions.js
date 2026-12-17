@@ -11,7 +11,7 @@
     const wasOpen = box.querySelector("details")?.open; box.replaceChildren(); box.hidden = !data; if (!data) return;
     function line(parent, label, value) { const p = document.createElement('p'); p.textContent = label + ': ' + value; parent.append(p); }
     const metrics=document.createElement('div'); metrics.className='rx-metrics';
-    for(const [label,key] of [['Tồn hợp lệ','on_hand'],['Đang giữ','reserved'],['Khả dụng','available']]) {const cell=document.createElement('div'), strong=document.createElement('strong');cell.textContent=label;strong.textContent=data[key]==null?'Chưa xác định':Number(data[key]).toLocaleString('vi-VN',{maximumFractionDigits:3})+' '+(data.unit||'');cell.append(strong);metrics.append(cell);} box.append(metrics);
+    for(const [label,key] of [['Tồn hợp lệ','on_hand'],['Đang giữ','reserved'],['Khả dụng','available']]) {const cell=document.createElement('div'), strong=document.createElement('strong');cell.textContent=label;strong.textContent=data[key]==null?'Chưa xác định':Number(data[key]).toLocaleString('vi-VN',{useGrouping:false,maximumFractionDigits:3})+' '+(data.unit||'');cell.append(strong);metrics.append(cell);} box.append(metrics);
     if (/demo|mô phỏng/i.test(row.querySelector('select').selectedOptions[0]?.textContent||'')) {line(box,'Cảnh báo','Dữ liệu mô phỏng – Không sử dụng điều trị thực tế.');box.lastChild.className='vet-urgent';}
     const total = Array.from(rows.querySelectorAll('.rx-row')).filter(r=>r.querySelector('select').value===id).reduce((n,r)=>n+(Number(r.querySelector('[name=rx_quantity]').value)||0),0);
     if (data.available !== null && (Number(data.available) <= 0 || total > Number(data.available))) line(box,'Lưu ý','Tồn hiện tại không đủ; cần phối hợp kho khi cấp thuốc.');

@@ -91,9 +91,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           FIELD ERROR
-           ============================================= */
+        /* field error */
 
         const clearError = (
             input,
@@ -141,9 +139,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           PHONE
-           ============================================= */
+        /* phone */
 
         phone?.addEventListener(
             "input",
@@ -163,9 +159,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           PASSWORD STRENGTH
-           ============================================= */
+        /* password strength */
 
         const updateStrength = () => {
 
@@ -256,9 +250,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           MASCOT PASSWORD STATE
-           ============================================= */
+        /* mascot password state */
 
         const coverMascotEyes = () => {
 
@@ -347,9 +339,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           PASSWORD TOGGLE
-           ============================================= */
+        /* password toggle */
 
         document
             .querySelectorAll(
@@ -411,9 +401,7 @@ document.addEventListener(
             );
 
 
-        /* =============================================
-           CLEAR ERROR ON INPUT
-           ============================================= */
+        /* clear error on input */
 
         fullName?.addEventListener(
             "input",
@@ -478,9 +466,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           VALIDATE
-           ============================================= */
+        /* validate */
 
         const validate = () => {
 
@@ -634,9 +620,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           SUBMIT
-           ============================================= */
+        /* submit */
 
         form?.addEventListener(
             "submit",

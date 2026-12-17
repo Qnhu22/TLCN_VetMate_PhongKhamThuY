@@ -1,14 +1,7 @@
 
-/* =========================================================
-   VETMATE - PET OWNER APPOINTMENTS
-   File: app/static/css/booking.css
-   Themes: Default / Light / Dark
-   Responsive: Desktop / Tablet / Mobile
-   ========================================================= */
+/* vetmate - pet owner appointments file: app/static/css/booking.css themes: default / light / dark responsive: desktop / tablet / mobile */
 
-/* =========================================================
-   1. THEME VARIABLES
-   ========================================================= */
+/* 1. theme variables */
 
 .vm-booking-page {
     --vm-bg: var(--public-bg, var(--background, #fffafc));
@@ -39,9 +32,7 @@ html[data-theme="dark"] .vm-booking-page {
     --vm-shadow: 0 12px 35px rgba(0, 0, 0, .20);
 }
 
-/* =========================================================
-   2. BASE
-   ========================================================= */
+/* 2. base */
 
 .vm-booking-page,
 .vm-booking-page * {
@@ -72,9 +63,7 @@ html[data-theme="dark"] .vm-booking-page {
     outline-offset: 3px;
 }
 
-/* =========================================================
-   3. PAGE HEADING
-   ========================================================= */
+/* 3. page heading */
 
 .vm-booking-heading {
     display: flex;
@@ -126,9 +115,7 @@ html[data-theme="dark"] .vm-booking-page {
     font-size: 35px;
 }
 
-/* =========================================================
-   4. STATISTICS
-   ========================================================= */
+/* 4. statistics */
 
 .vm-booking-stats {
     display: grid;
@@ -195,9 +182,7 @@ html[data-theme="dark"] .vm-booking-page {
     font-weight: 600;
 }
 
-/* =========================================================
-   5. MAIN PANEL
-   ========================================================= */
+/* 5. main panel */
 
 .vm-booking-panel {
     min-width: 0;
@@ -245,9 +230,7 @@ html[data-theme="dark"] .vm-booking-page {
     white-space: nowrap;
 }
 
-/* =========================================================
-   6. SEARCH AND FILTER
-   ========================================================= */
+/* 6. search and filter */
 
 .vm-booking-filters {
     display: grid;
@@ -349,9 +332,7 @@ html[data-theme="dark"] .vm-booking-page {
     color: var(--vm-primary);
 }
 
-/* =========================================================
-   7. APPOINTMENT GROUPS
-   ========================================================= */
+/* 7. appointment groups */
 
 .vm-booking-group + .vm-booking-group {
     margin-top: 38px;
@@ -387,9 +368,7 @@ html[data-theme="dark"] .vm-booking-page {
     line-height: 1.7;
 }
 
-/* =========================================================
-   8. DESKTOP TABLE
-   ========================================================= */
+/* 8. desktop table */
 
 .vm-booking-table-wrap {
     width: 100%;
@@ -469,9 +448,7 @@ html[data-theme="dark"] .vm-booking-page {
     font-size: 17px;
 }
 
-/* =========================================================
-   9. APPOINTMENT STATUS
-   ========================================================= */
+/* 9. appointment status */
 
 .vm-booking-status {
     display: inline-flex;
@@ -553,9 +530,7 @@ html[data-theme="dark"] .vm-booking-stat-icon.is-checked {
     color: #c2a7ff;
 }
 
-/* =========================================================
-   10. MOBILE APPOINTMENT CARDS
-   ========================================================= */
+/* 10. mobile appointment cards */
 
 .vm-booking-mobile-list {
     display: none;
@@ -641,9 +616,7 @@ html[data-theme="dark"] .vm-booking-stat-icon.is-checked {
     grid-column: 1 / -1;
 }
 
-/* =========================================================
-   11. EMPTY STATE
-   ========================================================= */
+/* 11. empty state */
 
 .vm-booking-empty {
     display: flex;
@@ -682,9 +655,7 @@ html[data-theme="dark"] .vm-booking-stat-icon.is-checked {
     line-height: 1.8;
 }
 
-/* =========================================================
-   12. RESPONSIVE - SMALL DESKTOP
-   ========================================================= */
+/* 12. responsive - small desktop */
 
 @media (max-width: 1200px) {
 
@@ -701,9 +672,7 @@ html[data-theme="dark"] .vm-booking-stat-icon.is-checked {
     }
 }
 
-/* =========================================================
-   13. RESPONSIVE - TABLET
-   ========================================================= */
+/* 13. responsive - tablet */
 
 @media (max-width: 900px) {
 
@@ -730,9 +699,7 @@ html[data-theme="dark"] .vm-booking-stat-icon.is-checked {
     }
 }
 
-/* =========================================================
-   14. RESPONSIVE - MOBILE
-   ========================================================= */
+/* 14. responsive - mobile */
 
 @media (max-width: 767px) {
 
@@ -810,9 +777,7 @@ html[data-theme="dark"] .vm-booking-stat-icon.is-checked {
     }
 }
 
-/* =========================================================
-   15. RESPONSIVE - SMALL MOBILE
-   ========================================================= */
+/* 15. responsive - small mobile */
 
 @media (max-width: 520px) {
 
@@ -881,9 +846,7 @@ html[data-theme="dark"] .vm-booking-stat-icon.is-checked {
     }
 }
 
-/* =========================================================
-   16. ACCESSIBILITY
-   ========================================================= */
+/* 16. accessibility */
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -897,10 +860,7 @@ html[data-theme="dark"] .vm-booking-stat-icon.is-checked {
 }
 
 
-/* =========================================================
-   VETMATE - ONLINE BOOKING CREATE PAGE
-   Default / Light / Dark / Responsive
-   ========================================================= */
+/* vetmate - online booking create page default / light / dark / responsive */
 
 .vm-booking-create-layout {
     display: grid;
@@ -1228,9 +1188,7 @@ html[data-theme="dark"] .vm-booking-create-page {
 }
 
 
-/* ==========================================
-   ONLINE BOOKING - TIME AVAILABILITY
-   ========================================== */
+/* online booking - time availability */
 
 .vm-create-field select:disabled {
     opacity: 0.65;
@@ -1251,9 +1209,7 @@ html[data-theme="dark"] .vm-booking-create-page {
     display: none;
 }
 
-/* =========================================================
-   ONLINE BOOKING - FIELD VALIDATION AND FORM STATES
-   ========================================================= */
+/* online booking - field validation and form states */
 
 .vm-booking-page {
     --vm-form-error: #b65060;
@@ -1366,9 +1322,7 @@ html[data-theme="dark"] .vm-booking-page {
     }
 }
 
-/* =========================================================
-   BOOKING - SHARED FLASH MESSAGES
-   ========================================================= */
+/* booking - shared flash messages */
 
 .vm-booking-page {
     --vm-form-warning: #946519;
@@ -1440,9 +1394,7 @@ html[data-theme="dark"] .vm-booking-page {
     }
 }
 
-/* =========================================================
-   BOOKING - DISMISSIBLE FLASH MESSAGES
-   ========================================================= */
+/* booking - dismissible flash messages */
 
 .vm-booking-page .vm-create-alert {
     opacity: 1;
@@ -1519,9 +1471,7 @@ html[data-theme="dark"] .vm-booking-page {
     }
 }
 
-/* =========================================================
-   BOOKING - DUPLICATE SERVICE VALIDATION
-   ========================================================= */
+/* booking - duplicate service validation */
 
 .vm-create-duplicate-message[hidden] {
     display: none !important;
@@ -1574,9 +1524,7 @@ html[data-theme="dark"] .vm-booking-page {
     }
 }
 
-/* =========================================================
-   VETMATE - CLICKABLE APPOINTMENT LIST
-   ========================================================= */
+/* vetmate - clickable appointment list */
 
 .vm-booking-panel-heading .vm-booking-click-hint {
     display: flex;
@@ -1671,13 +1619,10 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   VETMATE - APPOINTMENT DETAIL PAGE
-   Default / Light / Dark
-   ========================================================= */
+/* vetmate - appointment detail page default / light / dark */
 
 
-/* Back navigation */
+/* back navigation */
 
 .vm-detail-back {
     display: inline-flex;
@@ -1740,9 +1685,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   STATUS NOTICE
-   ========================================================= */
+/* status notice */
 
 .vm-detail-notice {
     display: flex;
@@ -1825,9 +1768,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   MAIN LAYOUT
-   ========================================================= */
+/* main layout */
 
 .vm-detail-layout {
     display: grid;
@@ -1852,9 +1793,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   SHARED DETAIL CARDS
-   ========================================================= */
+/* shared detail cards */
 
 .vm-detail-card {
     min-width: 0;
@@ -1922,9 +1861,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   APPOINTMENT INFORMATION
-   ========================================================= */
+/* appointment information */
 
 .vm-detail-service {
     margin-bottom: 23px;
@@ -2016,9 +1953,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   VETERINARIAN INFORMATION
-   ========================================================= */
+/* veterinarian information */
 
 .vm-detail-vet-grid {
     display: grid;
@@ -2136,9 +2071,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   REASON AND OWNER NOTES
-   ========================================================= */
+/* reason and owner notes */
 
 .vm-detail-content-block + .vm-detail-content-block {
     margin-top: 22px;
@@ -2181,9 +2114,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   PET PROFILE
-   ========================================================= */
+/* pet profile */
 
 .vm-detail-pet-profile {
     display: flex;
@@ -2291,9 +2222,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   APPOINTMENT TIMELINE
-   ========================================================= */
+/* appointment timeline */
 
 .vm-detail-timeline {
     margin: 0;
@@ -2445,9 +2374,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   BOOKING METADATA
-   ========================================================= */
+/* booking metadata */
 
 .vm-detail-meta {
     display: flex;
@@ -2484,9 +2411,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   CANCELLATION INFORMATION
-   ========================================================= */
+/* cancellation information */
 
 .vm-detail-cancellation {
     border-color: var(--vm-form-error-border);
@@ -2498,9 +2423,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   CLINIC REMINDER
-   ========================================================= */
+/* clinic reminder */
 
 .vm-detail-reminder {
     display: flex;
@@ -2555,9 +2478,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   RESPONSIVE - SMALL DESKTOP / TABLET
-   ========================================================= */
+/* responsive - small desktop / tablet */
 
 @media (max-width: 1100px) {
 
@@ -2606,9 +2527,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   RESPONSIVE - MOBILE
-   ========================================================= */
+/* responsive - mobile */
 
 @media (max-width: 767px) {
 
@@ -2705,9 +2624,7 @@ html[data-theme="dark"] .vm-booking-page {
 }
 
 
-/* =========================================================
-   RESPONSIVE - SMALL MOBILE
-   ========================================================= */
+/* responsive - small mobile */
 
 @media (max-width: 520px) {
 
@@ -2826,9 +2743,7 @@ html[data-theme="dark"] .vm-booking-page {
 @media(max-width:767px){.vm-booking-detail-page .vm41-grid {grid-template-columns:minmax(0,1fr);gap:14px;}.vm41-progress .vm-detail-timeline {display:block;}.vm41-progress .vm-detail-timeline-item {flex-direction:row;align-items:flex-start;text-align:left;gap:13px;padding:0 0 16px;min-height:48px;}.vm41-progress .vm-detail-timeline-item:last-child {padding-bottom:0;min-height:0;}.vm41-progress .vm-detail-timeline-item:not(:last-child)::after {top:30px;left:14px;width:2px;height:auto;bottom:0;}.vm41-fold > summary {padding:14px;}.vm41-fold-body {padding:14px;}}
 @media(prefers-reduced-motion:reduce){.vm41-chevron {transition:none;}}
 
-/* =========================================================
-   VETMATE - OWNER APPOINTMENT PAGINATION
-   ========================================================= */
+/* vetmate - owner appointment pagination */
 
 .vm-booking-pagination {
     display: flex;

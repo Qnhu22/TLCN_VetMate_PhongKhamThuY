@@ -4,9 +4,7 @@
     const form = $('vm-edit-form');
     const dialog = $('vm-cancel-dialog');
 
-    // =====================================================
-    // 1. HỘP THOẠI HỦY LỊCH HẸN
-    // =====================================================
+    // 1. hộp thoại hủy lịch hẹn
 
     $('vm-cancel-toggle')?.addEventListener('click', () => {
         dialog.showModal();
@@ -17,9 +15,7 @@
     });
 
 
-    // =====================================================
-    // 2. SAO CHÉP MÃ LỊCH HẸN
-    // =====================================================
+    // 2. sao chép mã lịch hẹn
 
     $('vm-copy-code')?.addEventListener('click', async () => {
         try {
@@ -40,9 +36,7 @@
     if (!form) return;
 
 
-    // =====================================================
-    // 3. KHAI BÁO CÁC TRƯỜNG CHỈNH SỬA
-    // =====================================================
+    // 3. khai báo các trường chỉnh sửa
 
     const pet = $('edit-pet');
     const service = $('edit-service');
@@ -57,9 +51,7 @@
     let submitting = false;
 
 
-    // =====================================================
-    // 4. CHUYỂN ĐỔI CHẾ ĐỘ XEM / CHỈNH SỬA
-    // =====================================================
+    // 4. chuyển đổi chế độ xem / chỉnh sửa
 
     function toggle(on) {
         form.hidden = !on;
@@ -88,9 +80,7 @@
     }
 
 
-    // =====================================================
-    // 5. CẬP NHẬT BÁC SĨ VÀ KHUNG GIỜ KHẢ DỤNG
-    // =====================================================
+    // 5. cập nhật bác sĩ và khung giờ khả dụng
 
     async function refresh() {
         const n = ++seq;
@@ -213,9 +203,7 @@
     }
 
 
-    // =====================================================
-    // 6. BẮT ĐẦU CHỈNH SỬA
-    // =====================================================
+    // 6. bắt đầu chỉnh sửa
 
     $('vm-edit-toggle').addEventListener('click', () => {
         toggle(true);
@@ -223,9 +211,7 @@
     });
 
 
-    // =====================================================
-    // 7. HỦY CHỈNH SỬA
-    // =====================================================
+    // 7. hủy chỉnh sửa
 
     $('vm-edit-discard').addEventListener('click', () => {
         if (
@@ -239,9 +225,7 @@
     });
 
 
-    // =====================================================
-    // 8. THEO DÕI THAY ĐỔI THÔNG TIN
-    // =====================================================
+    // 8. theo dõi thay đổi thông tin
 
     for (const el of [pet, service, day, vet]) {
         el.addEventListener('change', refresh);
@@ -254,9 +238,7 @@
     }
 
 
-    // =====================================================
-    // 9. CẢNH BÁO KHI RỜI TRANG MÀ CHƯA LƯU
-    // =====================================================
+    // 9. cảnh báo khi rời trang mà chưa lưu
 
     window.addEventListener('beforeunload', e => {
         if (dirty && !submitting) {
@@ -266,9 +248,7 @@
     });
 
 
-    // =====================================================
-    // 10. NGĂN GỬI FORM NHIỀU LẦN
-    // =====================================================
+    // 10. ngăn gửi form nhiều lần
 
     form.addEventListener('submit', e => {
         if (submitting) {
@@ -281,9 +261,7 @@
     });
 
 
-    // =====================================================
-    // 11. KHÔI PHỤC CHẾ ĐỘ CHỈNH SỬA KHI LƯU THẤT BẠI
-    // =====================================================
+    // 11. khôi phục chế độ chỉnh sửa khi lưu thất bại
 
     if (!form.hidden) {
         refresh();

@@ -65,9 +65,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     
-    // =====================================================
-    // PET PHOTO PREVIEW
-    // =====================================================
+    // pet photo preview
 
     const photoInput = document.getElementById("petPhoto");
     const photoPreview = document.getElementById("petPhotoPreview");

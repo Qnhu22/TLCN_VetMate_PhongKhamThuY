@@ -29,9 +29,7 @@ document.addEventListener(
             );
 
 
-        /* =====================================================
-           GUARD
-           ===================================================== */
+        /* guard */
 
         if (slides.length === 0) {
             return;
@@ -44,9 +42,7 @@ document.addEventListener(
         const slideInterval = 5000;
 
 
-        /* =====================================================
-           SHOW SLIDE
-           ===================================================== */
+        /* show slide */
 
         const showSlide = (index) => {
             currentSlide =
@@ -100,9 +96,7 @@ document.addEventListener(
         };
 
 
-        /* =====================================================
-           NEXT / PREVIOUS
-           ===================================================== */
+        /* next / previous */
 
         const showNextSlide = () => {
             showSlide(
@@ -118,9 +112,7 @@ document.addEventListener(
         };
 
 
-        /* =====================================================
-           AUTO PLAY
-           ===================================================== */
+        /* auto play */
 
         const stopAutomaticSlide = () => {
             if (automaticTimer === null) {
@@ -156,9 +148,7 @@ document.addEventListener(
         };
 
 
-        /* =====================================================
-           ARROW BUTTONS
-           ===================================================== */
+        /* arrow buttons */
 
         previousButton
             ?.addEventListener(
@@ -180,9 +170,7 @@ document.addEventListener(
             );
 
 
-        /* =====================================================
-           DOTS
-           ===================================================== */
+        /* dots */
 
         dots.forEach(
             (dot, dotIndex) => {
@@ -208,11 +196,7 @@ document.addEventListener(
 
 
 
-        /* =====================================================
-           KEYBOARD
-           Chỉ đổi slide khi focus đang ở carousel.
-           Không bắt ArrowLeft/Right toàn trang.
-           ===================================================== */
+        /* keyboard chỉ đổi slide khi focus đang ở carousel. không bắt arrowleft/right toàn trang. */
 
         carousel
             ?.addEventListener(
@@ -241,12 +225,7 @@ document.addEventListener(
             );
 
 
-        /* =====================================================
-           PAGE VISIBILITY
-
-           Khi chuyển tab thì dừng carousel để tránh timer
-           chạy ngầm. Khi quay lại mới chạy tiếp.
-           ===================================================== */
+        /* page visibility khi chuyển tab thì dừng carousel để tránh timer chạy ngầm. khi quay lại mới chạy tiếp. */
 
         document.addEventListener(
             "visibilitychange",
@@ -260,9 +239,7 @@ document.addEventListener(
         );
 
 
-        /* =====================================================
-           INITIALIZE
-           ===================================================== */
+        /* initialize */
 
         showSlide(0);
         startAutomaticSlide();

@@ -160,7 +160,6 @@ def invoice_pdf(invoice_id):
 
 
 @account_bp.after_request
-@permission_required("OWNER_INVOICE_VIEW")
 def private_invoice_pages(response):
     if request.endpoint in ('account.invoices','account.invoice_detail','account.invoice_pdf','account.invoice_adjustment_pdf'):
         response.headers['Cache-Control'] = 'private, no-store'

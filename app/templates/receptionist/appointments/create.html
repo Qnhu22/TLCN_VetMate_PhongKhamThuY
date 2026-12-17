@@ -18,6 +18,8 @@
   <section class="receptionist-panel receptionist-detail-panel vm-booking-panel">
     {% if follow_up_choices %}<form method="get" class="vm-booking-grid"><div class="vm-booking-field vm-booking-wide"><label for="follow-up-choice">Đề nghị tái khám</label><select id="follow-up-choice" name="followUpID"><option value="">Lịch khám thông thường</option>{% for item in follow_up_choices %}<option value="{{ item.followUpID }}" {{ 'selected' if follow_up and follow_up.followUpID == item.followUpID else '' }}>#{{ item.followUpID }} · {{ item.scheduledDate.strftime('%d/%m/%Y') }} · {{ item.reason[:80] }}</option>{% endfor %}</select></div><div class="vm-booking-wide"><button class="receptionist-pet-filter-btn" type="submit">Chọn đề nghị</button></div></form>{% endif %}
     {% if follow_up %}<p>Đặt lịch tái khám #{{ follow_up.followUpID }} · Ngày bác sĩ đề nghị {{ follow_up.scheduledDate.strftime('%d/%m/%Y') }}. Ngày hẹn thực tế được lưu riêng, tự liên kết khi đặt thành công.</p>{% endif %}
+{% if vaccination_choices %}<form method="get" class="vm-booking-grid"><div class="vm-booking-field vm-booking-wide"><label>Tiêm phòng tiếp theo<select name="vaccinationID"><option value="">Chọn mũi cần đặt lịch</option>{% for r in vaccination_choices %}<option value="{{ r.vaccinationID }}" {{ 'selected' if vaccination and vaccination.vaccinationID == r.vaccinationID else '' }}>{{ r.vaccine.name }} · {{ r.nextDueDate.strftime('%d/%m/%Y') }}</option>{% endfor %}</select></label></div><button class="receptionist-pet-filter-btn">Chọn mũi tiêm</button></form>{% endif %}
+{% if vaccination %}<p>Đặt lịch tiêm {{ vaccination.vaccine.name }}. Ngày dự kiến {{ vaccination.nextDueDate.strftime('%d/%m/%Y') }}; ngày hẹn thực tế được lưu riêng.</p>{% endif %}
     <div id="booking-message" class="vm-booking-alert"
          role="status" aria-live="polite"
          {% if not error %}hidden{% endif %}>
@@ -91,6 +93,7 @@
 
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {% if follow_up %}<input type="hidden" name="followUpID" value="{{ follow_up.followUpID }}">{% endif %}
+      {% if vaccination %}<input type="hidden" name="vaccinationID" value="{{ vaccination.vaccinationID }}">{% endif %}
       <input type="hidden" name="serviceID" id="post-service">
       <input type="hidden" name="scheduledDate" id="post-day">
       <input type="hidden" name="veterinarianID" id="post-vet">

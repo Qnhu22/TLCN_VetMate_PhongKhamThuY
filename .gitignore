@@ -20,7 +20,7 @@ __pycache__/
 # Flask instance data and private clinical attachments
 instance/
 
-# Tài liệu và kiểm thử chỉ giữ ở máy
+# Tài liệu và kiểm thử 
 /report/
 /tests/
 /penpot/

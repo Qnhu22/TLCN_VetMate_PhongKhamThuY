@@ -1,8 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
 
-    /* =====================================================
-       ELEMENTS
-       ===================================================== */
+    /* elements */
 
     const root = document.documentElement;
 
@@ -53,9 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
-    /* =====================================================
-       SIDEBAR
-       ===================================================== */
+    /* sidebar */
 
     const openSidebar = () => {
         if (!sidebar) {
@@ -125,9 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
-    /* =====================================================
-       PROFILE DROPDOWN
-       ===================================================== */
+    /* profile dropdown */
 
     const closeProfileDropdown = () => {
         if (
@@ -191,9 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
-    /* =====================================================
-       MASCOT MESSAGE
-       ===================================================== */
+    /* mascot message */
 
     let mascotTimer = null;
 
@@ -228,9 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    /* =====================================================
-       MASCOT WELCOME
-       ===================================================== */
+    /* mascot welcome */
 
     const userName =
         welcomeMascot?.dataset.userName
@@ -248,10 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
-    /* =====================================================
-       THEME
-       default → light → dark
-       ===================================================== */
+    /* theme default → light → dark */
 
     const THEME_KEY =
         "vetmate-theme";
@@ -383,9 +370,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
-    /* =====================================================
-       CTRL + K SEARCH
-       ===================================================== */
+    /* ctrl + k search */
 
     document.addEventListener(
         "keydown",
@@ -421,9 +406,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
-    /* =====================================================
-       MASCOT REACTIONS
-       ===================================================== */
+    /* mascot reactions */
 
     document
         .querySelectorAll(
@@ -490,9 +473,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
 
-    /* =====================================================
-        DASHBOARD TOASTS
-        ===================================================== */
+    /* dashboard toasts */
 
         const dashboardToasts =
             document.querySelectorAll(
@@ -550,9 +531,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         );
 
-    /* =====================================================
-       RESPONSIVE SAFETY
-       ===================================================== */
+    /* responsive safety */
 
     window.addEventListener(
         "resize",

@@ -36,9 +36,7 @@
 
 <div class="manager-shell">
 
-    <!-- ==============================
-         SIDEBAR
-    =============================== -->
+    <!-- sidebar -->
 
     <aside class="manager-rail"
            id="dashboardSidebar"
@@ -90,9 +88,7 @@
 
         {% if is_manager %}
 
-        <!-- ==============================
-             01. TỔNG QUAN
-        =============================== -->
+        <!-- 01. tổng quan -->
 
         {% if current_user.has_permission('QLPK_DASHBOARD_VIEW') %}
 
@@ -123,9 +119,7 @@
         {% endif %}
 
 
-        <!-- ==============================
-             02. NHÂN SỰ & CHUYÊN MÔN
-        =============================== -->
+        <!-- 02. nhân sự & chuyên môn -->
 
         {% if current_user.has_permission('QLPK_STAFF_VIEW')
            or current_user.has_permission('QLPK_STAFF_MANAGE') %}
@@ -212,9 +206,7 @@
         {% endif %}
 
 
-        <!-- ==============================
-             03. DỊCH VỤ PHÒNG KHÁM
-        =============================== -->
+        <!-- 03. dịch vụ phòng khám -->
 
         {% if current_user.has_permission('QLPK_SERVICE_VIEW')
            or current_user.has_permission('QLPK_PRICE_MANAGE')
@@ -293,9 +285,7 @@
         {% endif %}
 
 
-        <!-- ==============================
-             04. LỊCH LÀM & ĐIỀU PHỐI
-        =============================== -->
+        <!-- 04. lịch làm & điều phối -->
 
         {% if current_user.has_permission('QLPK_SCHEDULE_VIEW')
            or current_user.has_permission('QLPK_SCHEDULE_MANAGE')
@@ -415,9 +405,7 @@
         {% endif %}
 
 
-        <!-- ==============================
-             05. THUỐC & QUẢN LÝ KHO
-        =============================== -->
+        <!-- 05. thuốc & quản lý kho -->
 
         {% if current_user.has_permission('QLPK_INVENTORY_VIEW')
            or current_user.has_permission('QLPK_PRODUCT_MANAGE')
@@ -524,9 +512,7 @@
         {% endif %}
 
 
-        <!-- ==============================
-             06. BÁO CÁO & THỐNG KÊ
-        =============================== -->
+        <!-- 06. báo cáo & thống kê -->
 
         {% if current_user.has_permission('QLPK_REPORT_VIEW') %}
 
@@ -562,9 +548,7 @@
         {% endif %}
 
 
-        <!-- ==============================
-             07. TÀI KHOẢN
-        =============================== -->
+        <!-- 07. tài khoản -->
 
         {% if is_manager %}<div class="manager-nav-group"><p class="manager-nav-label">CỬA HÀNG</p><nav class="manager-nav">
             {% if current_user.has_permission('QLPK_VOUCHER_VIEW') %}<a href="{{ url_for('manager.voucher_list') }}" {% if endpoint.startswith('manager.voucher_') %}aria-current="page"{% endif %}><span class="manager-nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="m9 15 6-6"/><circle cx="9" cy="9" r=".8"/><circle cx="15" cy="15" r=".8"/></svg></span><span class="manager-nav-text">Quản lý voucher</span></a>{% endif %}
@@ -604,9 +588,7 @@
         </div>
 
 
-        <!-- ==============================
-             THÔNG TIN NGƯỜI DÙNG
-        =============================== -->
+        <!-- thông tin người dùng -->
 
         {% if current_user.is_authenticated %}
 
@@ -647,9 +629,7 @@
     </aside>
 
 
-    <!-- ==============================
-         OVERLAY MOBILE
-    =============================== -->
+    <!-- overlay mobile -->
 
     <div class="manager-overlay"
          id="dashboardOverlay"
@@ -657,9 +637,7 @@
     </div>
 
 
-    <!-- ==============================
-         WORKSPACE
-    =============================== -->
+    <!-- workspace -->
 
     <div class="manager-workspace">
 

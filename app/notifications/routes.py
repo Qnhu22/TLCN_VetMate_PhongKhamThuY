@@ -106,7 +106,7 @@ def owned(view):
                     VisitVeterinarian.veterinarianID == vet_id))))
         return q.filter(Notification.type.startswith("VET_", autoescape=True),
             db.or_(*allowed) if allowed else db.false())
-    vaccine_notice = Notification.type.in_(("VACCINATION_DUE_SOON", "VACCINATION_DUE"))
+    vaccine_notice = Notification.type.startswith("VACCINATION_", autoescape=True)
     follow_notice = Notification.type.startswith("FOLLOW_UP_", autoescape=True)
     if view == "booking":
         q=q.filter(Notification.type!="EMERGENCY_WAITING")
@@ -176,7 +176,7 @@ def target(n, view):
             pet = Pet.query.join(OwnerProfile).filter(Pet.petID == record.petID,
                 OwnerProfile.userID == current_user.userID).first()
             if pet:
-                return url_for("pets.health", pet_id=pet.petID) + "#vaccines"
+                return url_for("pets.health", pet_id=pet.petID) + f"#vaccination-{record.vaccinationID}"
         return None
     if view == "receptionist" and n.type == "EMERGENCY_WAITING" and n.referenceType == "APPOINTMENT":
         return url_for("receptionist.emergency_detail",appointment_id=n.referenceID)

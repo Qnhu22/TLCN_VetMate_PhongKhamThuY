@@ -14,9 +14,7 @@ document.addEventListener(
         let originalNextSibling = null;
 
 
-        /* =============================================
-           RESTORE MENU
-           ============================================= */
+        /* restore menu */
 
         const restoreMenu = () => {
 
@@ -53,9 +51,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           CLOSE
-           ============================================= */
+        /* close */
 
         const closeMenu = () => {
 
@@ -83,9 +79,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           POSITION
-           ============================================= */
+        /* position */
 
         const positionMenu = (
             trigger,
@@ -219,9 +213,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           OPEN
-           ============================================= */
+        /* open */
 
         const openMenu = (
             trigger,
@@ -270,9 +262,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           TRIGGERS
-           ============================================= */
+        /* triggers */
 
         triggers.forEach(
             (trigger) => {
@@ -342,9 +332,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           CLICK OUTSIDE
-           ============================================= */
+        /* click outside */
 
         document.addEventListener(
             "click",
@@ -366,9 +354,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           ESC
-           ============================================= */
+        /* esc */
 
         document.addEventListener(
             "keydown",
@@ -391,9 +377,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           SCROLL
-           ============================================= */
+        /* scroll */
 
         window.addEventListener(
             "scroll",
@@ -402,9 +386,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           RESIZE
-           ============================================= */
+        /* resize */
 
         window.addEventListener(
             "resize",

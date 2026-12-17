@@ -96,6 +96,7 @@
                                name="csrf_token"
                                value="{{ csrf_token }}">
                         {% if follow_up %}<input type="hidden" name="followUpID" value="{{ follow_up.followUpID }}">{% endif %}
+                        {% if vaccination %}<input type="hidden" name="vaccinationID" value="{{ vaccination.vaccinationID }}"><p class="vm-create-alert is-info">Đặt lịch tiêm {{ vaccination.vaccine.name }} cho đúng thú cưng. Ngày dự kiến {{ vaccination.nextDueDate.strftime('%d/%m/%Y') }}; lịch cần lễ tân xác nhận.</p>{% endif %}
 
                         <div class="vm-create-section-heading">
                             <span>01</span>
@@ -485,9 +486,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let isSubmitting = false;
     let availabilityReady = false;
 
-    // =====================================================
-    // KIỂM TRA THÔNG TIN CƠ BẢN
-    // =====================================================
+    // kiểm tra thông tin cơ bản
 
     function clearDuplicateBooking() {
 
@@ -576,9 +575,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-    // =====================================================
-    // CẬP NHẬT NÚT GỬI YÊU CẦU
-    // =====================================================
+    // cập nhật nút gửi yêu cầu
 
     function updateSubmitButton() {
 
@@ -593,9 +590,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-    // =====================================================
-    // RESET DANH SÁCH BÁC SĨ
-    // =====================================================
+    // reset danh sách bác sĩ
 
     function resetVeterinarians() {
 
@@ -610,9 +605,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-    // =====================================================
-    // RESET DANH SÁCH GIỜ KHÁM
-    // =====================================================
+    // reset danh sách giờ khám
 
     function resetTimeSlots(
         placeholder = "-- Chọn giờ khám --"
@@ -630,9 +623,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-    // =====================================================
-    // TẢI BÁC SĨ VÀ GIỜ KHÁM TỪ BACKEND
-    // =====================================================
+    // tải bác sĩ và giờ khám từ backend
 
     async function loadAvailability(
         preferredVet = "",
@@ -1045,9 +1036,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-    // =====================================================
-    // SỰ KIỆN THAY ĐỔI THÚ CƯNG, DỊCH VỤ, NGÀY
-    // =====================================================
+    // sự kiện thay đổi thú cưng, dịch vụ, ngày
 
     function handleMainSelectionChange() {
 
@@ -1091,9 +1080,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-    // =====================================================
-    // SỰ KIỆN THAY ĐỔI BÁC SĨ
-    // =====================================================
+    // sự kiện thay đổi bác sĩ
 
     vetSelect.addEventListener("change", function () {
 
@@ -1104,9 +1091,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-    // =====================================================
-    // SỰ KIỆN THAY ĐỔI GIỜ KHÁM
-    // =====================================================
+    // sự kiện thay đổi giờ khám
 
     let priceVersion = 0;
     const priceMessage = document.getElementById('bookingPriceMessage');
@@ -1128,9 +1113,7 @@ document.addEventListener("DOMContentLoaded", function () {
     timeSelect.addEventListener('change', () => { updateSubmitButton(); refreshPrice(); });
     [petSelect, serviceSelect, dateInput, vetSelect].forEach(el => el.addEventListener('change', () => { ++priceVersion; if(priceMessage) priceMessage.textContent = 'Chọn giờ khám để xem giá dự kiến.'; }));
 
-    // =====================================================
-    // KIỂM TRA TRƯỚC KHI GỬI FORM
-    // =====================================================
+    // kiểm tra trước khi gửi form
 
     form.addEventListener("submit", function (event) {
 
@@ -1169,9 +1152,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-    // =====================================================
-    // KHÔI PHỤC FORM KHI BACKEND TRẢ VỀ LỖI
-    // =====================================================
+    // khôi phục form khi backend trả về lỗi
 
     const initialVet =
         vetSelect.dataset.selectedVet || "";

@@ -12,7 +12,7 @@ def require_ready():
     if (not inspector.has_table(table.name, schema=table.schema)
             or not set(table.columns.keys()) <= {
                 c["name"] for c in inspector.get_columns(table.name, schema=table.schema)}):
-        abort(503, description="Chưa có cấu trúc thông báo. Người phụ trách kiểm tra database/migrations/12.1_notification.sql.")
+        abort(503, description="Chưa có cấu trúc thông báo phù hợp. Kiểm tra database/migrations/014_notifications.sql và 033_vaccination_courses_reminders.sql.")
 
 
 def active_staff_users(role, permissions, staff_id=None):

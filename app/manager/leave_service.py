@@ -32,9 +32,9 @@ def require_schema(write=False):
     for model in (StaffLeave, LeaveImpact, WorkingSchedule, Appointment, QueueEntry,
                   MedicalVisit, VisitVeterinarian, DiagnosticOrder, Veterinarian):
         if not table_ready(model.__table__, model.__table__.columns.keys()):
-            abort(503, description="Thiếu cấu trúc nghỉ/tác động/ca khám. Kiểm tra SQL nền 07/10/11 và database/migrations/QLPK_10_leave_impacts.sql.")
+            abort(503, description="Thiếu cấu trúc nghỉ/tác động/ca khám. Kiểm tra SQL nền 007/009/010 và database/migrations/017_schedules_leaves.sql.")
     if write and not audit_ready():
-        abort(503, description="Thiếu audit dùng chung. Chạy database/migrations/QLPK_02_shared_audit.sql.")
+        abort(503, description="Thiếu audit dùng chung. Chạy database/migrations/015_audit_log.sql.")
 
 
 def token(row):
@@ -371,6 +371,8 @@ def coordinate(appointment_id, form, action):
         row.status, row.cancelReason, row.cancelledAt = "CANCELLED",reason,now()
     else:
         vet_id = positive_id(form.get("veterinarianID"))
+        from app.booking.vaccinations import validate_linked_edit as validate_vaccine
+        validate_vaccine(row, row.petID, new_day)
         try:
             start = time.fromisoformat(form.get("startTime",""))
             if start.tzinfo or start.second or start.microsecond or start.minute%15:

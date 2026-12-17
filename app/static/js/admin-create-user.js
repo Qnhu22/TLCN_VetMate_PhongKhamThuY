@@ -63,9 +63,7 @@ document.addEventListener(
             );
 
 
-        /* =============================================
-           SHOW / HIDE PASSWORD
-           ============================================= */
+        /* show / hide password */
 
         document
             .querySelectorAll(
@@ -118,9 +116,7 @@ document.addEventListener(
             );
 
 
-        /* =============================================
-           PASSWORD STRENGTH
-           ============================================= */
+        /* password strength */
 
         const updatePasswordStrength = () => {
             if (
@@ -225,9 +221,7 @@ document.addEventListener(
         };
 
 
-        /* =============================================
-           CONFIRM PASSWORD
-           ============================================= */
+        /* confirm password */
 
         const updatePasswordMatch = () => {
             if (
@@ -287,9 +281,7 @@ document.addEventListener(
             updatePasswordMatch
         );
 
-        /* =============================================
-        CLEAR FORM
-        ============================================= */
+        /* clear form */
 
         clearButton?.addEventListener(
             "click",
@@ -391,9 +383,7 @@ document.addEventListener(
             }
         );
 
-        /* =============================================
-           FRONTEND VALIDATION
-           ============================================= */
+        /* frontend validation */
 
         form?.addEventListener(
             "submit",

@@ -61,9 +61,7 @@
     line-height: 1.65;
 }
 
-/* =========================================
-   TABS
-   ========================================= */
+/* tabs */
 
 .access-tabs {
     display: flex;
@@ -134,9 +132,7 @@
     font-size: 0.72rem;
 }
 
-/* =========================================
-   SUMMARY
-   ========================================= */
+/* summary */
 
 .access-summary-grid {
     display: grid;
@@ -215,9 +211,7 @@
     white-space: nowrap;
 }
 
-/* =========================================
-   PANEL
-   ========================================= */
+/* panel */
 
 .access-panel {
     overflow: hidden;
@@ -245,9 +239,7 @@
     line-height: 1.55;
 }
 
-/* =========================================
-   FILTERS
-   ========================================= */
+/* filters */
 
 .access-filter-form {
     display: grid;
@@ -395,9 +387,7 @@
     background: var(--dashboard-primary-soft);
 }
 
-/* =========================================
-   RESULT INFO
-   ========================================= */
+/* result info */
 
 .access-result-meta {
     display: flex;
@@ -417,9 +407,7 @@
     color: var(--dashboard-text);
 }
 
-/* =========================================
-   TABLE
-   ========================================= */
+/* table */
 
 .access-table-wrapper {
     width: 100%;
@@ -565,9 +553,7 @@
     line-height: 1.5;
 }
 
-/* =========================================
-   PAGINATION
-   ========================================= */
+/* pagination */
 
 .access-pagination {
     display: flex;
@@ -631,9 +617,7 @@
     color: var(--dashboard-muted);
 }
 
-/* =========================================
-   EMPTY
-   ========================================= */
+/* empty */
 
 .access-empty-state {
     display: grid;
@@ -675,9 +659,7 @@
     color: var(--dashboard-primary-contrast);
 }
 
-/* =========================================
-   ROLE DETAIL
-   ========================================= */
+/* role detail */
 
 .access-breadcrumb {
     display: flex;
@@ -709,9 +691,7 @@
 }
 
 
-/* =========================================
-   HERO
-   ========================================= */
+/* hero */
 
 .role-detail-hero {
     position: relative;
@@ -853,9 +833,7 @@
 }
 
 
-/* =========================================
-   DETAIL LAYOUT
-   ========================================= */
+/* detail layout */
 
 .role-detail-grid {
     display: grid;
@@ -909,9 +887,7 @@
 }
 
 
-/* =========================================
-   PERMISSION GROUPS
-   ========================================= */
+/* permission groups */
 
 .role-permission-groups {
     display: grid;
@@ -1028,9 +1004,7 @@
 }
 
 
-/* =========================================
-   ROLE INFO
-   ========================================= */
+/* role info */
 
 .role-info-list {
     margin: 0;
@@ -1074,9 +1048,7 @@
 }
 
 
-/* =========================================
-   USERS
-   ========================================= */
+/* users */
 
 .role-user-list {
     display: grid;
@@ -1194,9 +1166,7 @@
 }
 
 
-/* =========================================
-   DETAIL EMPTY STATE
-   ========================================= */
+/* detail empty state */
 
 .role-detail-empty {
     display: grid;
@@ -1237,9 +1207,7 @@
 }
 
 
-/* =========================================
-   ROLE DETAIL RESPONSIVE
-   ========================================= */
+/* role detail responsive */
 
 @media (max-width: 1080px) {
     .role-detail-grid {
@@ -1359,9 +1327,7 @@
     transform: translateX(2px);
 }
 
-/* =========================================
-   PERMISSION DETAIL
-   ========================================= */
+/* permission detail */
 
 .permission-detail-hero {
     position: relative;
@@ -1481,9 +1447,7 @@
 }
 
 
-/* =========================================
-   PERMISSION SUMMARY
-   ========================================= */
+/* permission summary */
 
 .permission-summary-grid {
     display: grid;
@@ -1493,9 +1457,7 @@
 }
 
 
-/* =========================================
-   CONTENT LAYOUT
-   ========================================= */
+/* content layout */
 
 .permission-detail-grid {
     display: grid;
@@ -1513,9 +1475,7 @@
 }
 
 
-/* =========================================
-   ROLE LIST
-   ========================================= */
+/* role list */
 
 .permission-role-list {
     display: grid;
@@ -1615,9 +1575,7 @@
 }
 
 
-/* =========================================
-   EXPLANATION
-   ========================================= */
+/* explanation */
 
 .permission-explain-card {
     display: flex;
@@ -1654,9 +1612,7 @@
 }
 
 
-/* =========================================
-   RESPONSIVE
-   ========================================= */
+/* responsive */
 
 @media (max-width: 1080px) {
     .permission-detail-grid {
@@ -1768,9 +1724,7 @@
     color: var(--dashboard-primary);
 }
 
-/* =========================================
-   RESPONSIVE
-   ========================================= */
+/* responsive */
 
 @media (max-width: 1180px) {
     .access-summary-grid {
@@ -1992,9 +1946,7 @@
     }
 }
 
-/* =========================================
-   MATRIX CALLOUT & PERMISSION MATRIX PAGE
-   ========================================= */
+/* matrix callout & permission matrix page */
 
 .access-matrix-callout {
     display: flex;

@@ -49,7 +49,7 @@ def emergency_ready(view):
         emergency_access(write=request.method == "POST")
         columns = {c["name"] for c in inspect(db.session.connection()).get_columns("pets", schema="medical")}
         if not {"isTemporary", "temporaryContactName", "temporaryContactPhone"} <= columns:
-            return "Cần người phụ trách chạy database/migrations/QLPK_17_emergency_temporary_pets.sql trước khi dùng tiếp nhận cấp cứu.", 503
+            return "Cần người phụ trách chạy database/migrations/020_emergency_pet_profiles.sql trước khi dùng tiếp nhận cấp cứu.", 503
         return view(*args, **kwargs)
     return wrapped
 

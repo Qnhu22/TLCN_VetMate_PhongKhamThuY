@@ -42,7 +42,7 @@ RECON_STATUS_LABELS = {
 def billing_reconciliation_detail(recon_id):
     require_reception()
     if not bill06_schema_ready():
-        abort(503, description='Chưa chạy migration BILL06_migration.sql.')
+        abort(503, description='Chưa chạy migration 026_invoices_payments.sql.')
 
     rec = _rows(
         '''SELECT r.*, i.status AS "invoiceStatus", i."invoiceType", i.total AS "invoiceTotal",

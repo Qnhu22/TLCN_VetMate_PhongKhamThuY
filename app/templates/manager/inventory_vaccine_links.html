@@ -2,7 +2,7 @@
 {% block title %}Liên kết vaccine | VetMate{% endblock %}
 {% block breadcrumb %}KHO / LIÊN KẾT VACCINE{% endblock %}
 {% block content %}
-<div class="manager-section-heading"><h1>Liên kết vaccine với kho</h1><a class="manager-button manager-button-secondary" href="{{ url_for('manager.inventory_products') }}">Quay lại sản phẩm</a></div>
+<div class="manager-section-heading"><h1>Liên kết vaccine với kho</h1><a class="manager-button manager-button-secondary" href="{{ url_for('manager.inventory_vaccines') }}">Danh mục và lịch tiêm</a><a class="manager-button manager-button-secondary" href="{{ url_for('manager.inventory_products') }}">Quay lại sản phẩm</a></div>
 <section class="manager-panel"><p>Chọn đúng vaccine, nhà sản xuất và đơn vị kho. Chỉ hiển thị thuốc đang hoạt động, không bán trực tiếp online. Thay đổi chỉ áp dụng cho mũi tiêm mới; không sửa lịch sử hoặc tồn kho.</p>
 {% if not products %}<p>Chưa có thuốc phù hợp. Hãy tạo sản phẩm thuốc và cấu hình chính sách bán online trước.</p>{% endif %}
 <div class="manager-table-wrap"><table class="manager-table"><thead><tr><th>Vaccine chuyên môn</th><th>Liên kết hiện tại</th><th>Thiết lập</th></tr></thead><tbody>

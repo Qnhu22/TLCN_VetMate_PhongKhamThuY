@@ -1,6 +1,4 @@
-/* =========================================================
-   VETMATE SEASONAL SNOWFALL & TOGGLE (WINTER / NOEL)
-   ========================================================= */
+/* vetmate seasonal snowfall & toggle (winter / noel) */
 (() => {
     const layer = document.getElementById("vmSeasonLayer");
     const canvas = document.getElementById("vmSnowCanvas");

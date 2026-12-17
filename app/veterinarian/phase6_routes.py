@@ -86,6 +86,8 @@ def vaccinations(visit_id):
 @phase3_page
 @care_ready
 def vaccination_create(visit_id):
+    from app.vaccination import require_schema, course_options, snapshot
+    require_schema()
     visit = accessible_visit(visit_id)
     procedure_allowed(visit_id, g.veterinarian.veterinarianID)
     if visit.status != "DRAFT" or visit.appointment is None or visit.appointment.status != "IN_PROGRESS":
@@ -102,9 +104,11 @@ def vaccination_create(visit_id):
         values, revision = request.form, request.form.get("revision", "")
     else:
         values, revision = {"vaccinationDate": visit.visitDate.isoformat()}, revision_token(visit)
-    vaccines = Vaccine.query.filter_by(isActive=True).order_by(Vaccine.name).all()
+    vaccines = Vaccine.query.filter(Vaccine.isActive.is_(True), db.or_(Vaccine.speciesID.is_(None),
+        Vaccine.speciesID == visit.pet.speciesID)).order_by(Vaccine.name).all()
     return render_template("veterinarian/vaccination_create.html", visit=visit, errors=errors,
-        form_data=values, revision=revision, vaccines=vaccines, stock_batches=vaccination_batches(vaccines)), (422 if errors else 200)
+        form_data=values, revision=revision, vaccines=vaccines, stock_batches=vaccination_batches(vaccines),
+        courses=course_options(visit.petID, visible_visit_id=visit.visitID), plans={str(v.vaccineID):snapshot(v) for v in vaccines}), (422 if errors else 200)
 
 
 @veterinarian_bp.get("/visits/<int:visit_id>/follow-ups")

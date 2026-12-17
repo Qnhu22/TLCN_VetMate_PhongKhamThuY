@@ -40,6 +40,12 @@ def inventory_fk_ready():
 def catalog_query(active=True):
     query = db.select(products).where(db.exists(db.select(1).select_from(profiles)
         .where(profiles.c.productID == products.c.productID)))
+    inspector=inspect(db.session.connection())
+    if active and inspector.has_table('vaccines',schema='medical') and 'stockProductID' in {
+            c['name'] for c in inspector.get_columns('vaccines',schema='medical')}:
+        vaccines=db.table('vaccines',db.column('stockProductID'),schema='medical')
+        query=query.where(~db.exists(db.select(1).select_from(vaccines).where(
+            vaccines.c.stockProductID==products.c.productID)))
     return query.where(products.c.status == "ACTIVE",db.exists(db.select(1).select_from(categories).where(
         categories.c.productCategoryID==products.c.categoryID,categories.c.isActive.is_(True)))) if active else query
 

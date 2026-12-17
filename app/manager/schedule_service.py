@@ -30,9 +30,9 @@ def require_schema(write=False, teams=False):
         models += [ScheduleTeam, ScheduleTeamRule]
     for model in models:
         if not table_ready(model.__table__, model.__table__.columns.keys()):
-            abort(503, description="Thiếu cấu trúc lịch/chuyên môn/ca khám. Kiểm tra SQL 07, 10, 11 và database/migrations/QLPK_07_schedule_teams.sql (nhóm).")
+            abort(503, description="Thiếu cấu trúc lịch/chuyên môn/ca khám. Kiểm tra SQL 007, 009, 010 và database/migrations/017_schedules_leaves.sql (nhóm).")
     if write and not audit_ready():
-        abort(503, description="Chưa có audit dùng chung. Chạy database/migrations/QLPK_02_shared_audit.sql.")
+        abort(503, description="Chưa có audit dùng chung. Chạy database/migrations/015_audit_log.sql.")
 
 
 def parse_day(raw):

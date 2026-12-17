@@ -1,3 +1,0 @@
-BEGIN;
-ALTER TABLE booking.appointments ADD COLUMN IF NOT EXISTS "intakeMode" varchar(20) NOT NULL DEFAULT 'SCHEDULED';
-COMMIT;
