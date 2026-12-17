@@ -803,8 +803,11 @@ def _appointment_form(appointment_id=None):
         pets = [pet for pet in pets if pet.petID == follow_up.petID]
 
     if vaccination and request.method == 'GET':
+        from app.booking.vaccinations import suggested_service_id
         form_data.update(petID=str(vaccination.petID), scheduledDate=max(vaccination.nextDueDate,today).isoformat(),
             reason=('Tiêm phòng tiếp theo: '+vaccination.vaccine.name)[:1000])
+        if not form_data.get('serviceID'):
+            form_data['serviceID'] = suggested_service_id(vaccination, services)
         if vaccination.nextDueDate > max_date:
             form_data['scheduledDate'] = ''
             flash(f'Ngày tiêm dự kiến ngoài khoảng đặt lịch {ONLINE_BOOKING_MAX_DAYS} ngày. Liên hệ phòng khám hoặc đặt lịch khi gần đến hạn.', 'warning')

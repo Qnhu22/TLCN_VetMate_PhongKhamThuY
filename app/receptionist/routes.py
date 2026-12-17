@@ -1110,7 +1110,9 @@ def appointment_create_form(pet_id):
     mode = data.get("intakeMode", "SCHEDULED")
     if vaccination and request.method == 'GET':
         from werkzeug.datastructures import MultiDict
+        from app.booking.vaccinations import suggested_service_id
         data = MultiDict(data)
+        data.setdefault('serviceID', suggested_service_id(vaccination, services))
         data.setdefault('scheduledDate',max(vaccination.nextDueDate,datetime.now(LOCAL_TZ).date()).isoformat())
         data.setdefault('reason','Tiêm phòng tiếp theo: '+vaccination.vaccine.name)
     service_id = data.get("serviceID", type=int)

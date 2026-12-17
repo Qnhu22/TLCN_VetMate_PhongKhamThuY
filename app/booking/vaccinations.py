@@ -49,3 +49,38 @@ def pet_choices(pet_id):
     rows = db.session.scalars(db.select(VaccinationRecord).where(VaccinationRecord.petID == pet_id,
         VaccinationRecord.nextDueDate.is_not(None)).order_by(VaccinationRecord.nextDueDate)).all()
     return [r for r in rows if can_book(r)]
+
+
+def suggested_service_id(vaccination, services):
+    """Return the best matching vaccination serviceID string for pre-filling."""
+    if vaccination is None or not services:
+        return ""
+    from app.models import Species
+    vaccine_name = (vaccination.vaccine.name or "").lower()
+    target_disease = (vaccination.vaccine.targetDisease or "").lower()
+    pet = db.session.get(Pet, vaccination.petID)
+    species = db.session.get(Species, pet.speciesID) if pet and pet.speciesID else None
+    pet_species = (species.name or "").lower() if species else ""
+
+    def sid(s):
+        return s["serviceID"] if isinstance(s, dict) else s.serviceID
+
+    def sname(s):
+        return (s["name"] if isinstance(s, dict) else s.name or "").lower()
+
+    vac_services = [s for s in services if "tiêm" in sname(s)]
+    if not vac_services:
+        return ""
+    if "rabisin" in vaccine_name or "dại" in target_disease or "rabies" in target_disease:
+        match = next((s for s in vac_services if "dại" in sname(s)), None)
+        if match:
+            return str(sid(match))
+    if "chó" in pet_species:
+        match = next((s for s in vac_services if "chó" in sname(s)), None)
+        if match:
+            return str(sid(match))
+    if "mèo" in pet_species:
+        match = next((s for s in vac_services if "mèo" in sname(s)), None)
+        if match:
+            return str(sid(match))
+    return str(sid(vac_services[0]))
