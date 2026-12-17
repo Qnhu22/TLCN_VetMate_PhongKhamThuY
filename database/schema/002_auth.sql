@@ -154,6 +154,10 @@ CREATE TABLE IF NOT EXISTS auth."verificationTokens" (
 
     "usedAt" TIMESTAMPTZ,
 
+    "failedAttempts" INTEGER
+        NOT NULL
+        DEFAULT 0,
+
     "createdAt" TIMESTAMPTZ
         NOT NULL
         DEFAULT CURRENT_TIMESTAMP,
@@ -201,6 +205,10 @@ CREATE TABLE IF NOT EXISTS auth."customerActivationLinks" (
         NOT NULL,
 
     "usedAt" TIMESTAMPTZ,
+
+    "failedAttempts" INTEGER
+        NOT NULL
+        DEFAULT 0,
 
     "createdAt" TIMESTAMPTZ
         NOT NULL

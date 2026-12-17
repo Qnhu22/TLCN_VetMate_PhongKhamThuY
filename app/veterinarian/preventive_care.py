@@ -66,7 +66,7 @@ def procedure_allowed(visit_id, vet_id):
 
 def vaccination_batches(vaccines):
     ids = [v.stockProductID for v in vaccines if v.stockProductID]
-    products = {p.productID:p for p in db.session.scalars(db.select(Product).join(ProductCategory, Product.categoryID==ProductCategory.productCategoryID).join(MedicineProfile, MedicineProfile.productID==Product.productID).where(Product.productID.in_(ids), Product.status=="ACTIVE", ProductCategory.isActive.is_(True), Product.onlineSalePolicy!="DIRECT")).all()}
+    products = {p.productID:p for p in db.session.scalars(db.select(Product).join(ProductCategory, Product.categoryID==ProductCategory.productCategoryID).where(Product.productID.in_(ids), Product.status=="ACTIVE", ProductCategory.isActive.is_(True), Product.onlineSalePolicy!="DIRECT")).all()}
     ids = list(products)
     batches = db.session.scalars(db.select(ProductBatch).where(ProductBatch.productID.in_(ids), ProductBatch.status=='ACTIVE', ProductBatch.expiryDate>=stock.today()).order_by(ProductBatch.expiryDate, ProductBatch.receivedAt, ProductBatch.batchID)).all()
     state = stock.balances([b.batchID for b in batches]); held = stock.reserved_quantities(state)
