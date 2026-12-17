@@ -16,10 +16,48 @@
   </div>
 
   <section class="receptionist-panel receptionist-detail-panel vm-booking-panel">
-    {% if follow_up_choices %}<form method="get" class="vm-booking-grid"><div class="vm-booking-field vm-booking-wide"><label for="follow-up-choice">Đề nghị tái khám</label><select id="follow-up-choice" name="followUpID"><option value="">Lịch khám thông thường</option>{% for item in follow_up_choices %}<option value="{{ item.followUpID }}" {{ 'selected' if follow_up and follow_up.followUpID == item.followUpID else '' }}>#{{ item.followUpID }} · {{ item.scheduledDate.strftime('%d/%m/%Y') }} · {{ item.reason[:80] }}</option>{% endfor %}</select></div><div class="vm-booking-wide"><button class="receptionist-pet-filter-btn" type="submit">Chọn đề nghị</button></div></form>{% endif %}
-    {% if follow_up %}<p>Đặt lịch tái khám #{{ follow_up.followUpID }} · Ngày bác sĩ đề nghị {{ follow_up.scheduledDate.strftime('%d/%m/%Y') }}. Ngày hẹn thực tế được lưu riêng, tự liên kết khi đặt thành công.</p>{% endif %}
-{% if vaccination_choices %}<form method="get" class="vm-booking-grid"><div class="vm-booking-field vm-booking-wide"><label>Tiêm phòng tiếp theo<select name="vaccinationID"><option value="">Chọn mũi cần đặt lịch</option>{% for r in vaccination_choices %}<option value="{{ r.vaccinationID }}" {{ 'selected' if vaccination and vaccination.vaccinationID == r.vaccinationID else '' }}>{{ r.vaccine.name }} · {{ r.nextDueDate.strftime('%d/%m/%Y') }}</option>{% endfor %}</select></label></div><button class="receptionist-pet-filter-btn">Chọn mũi tiêm</button></form>{% endif %}
-{% if vaccination %}<p>Đặt lịch tiêm {{ vaccination.vaccine.name }}. Ngày dự kiến {{ vaccination.nextDueDate.strftime('%d/%m/%Y') }}; ngày hẹn thực tế được lưu riêng.</p>{% endif %}
+    {% if follow_up_choices or vaccination_choices or follow_up or vaccination %}
+    <div class="vm-booking-prefill-box">
+      {% if follow_up_choices or vaccination_choices %}
+      <div class="vm-booking-prefill-grid">
+        {% if follow_up_choices %}
+        <form method="get" class="vm-booking-field">
+          <label for="follow-up-choice">Đề nghị tái khám</label>
+          <div class="vm-booking-prefill-row">
+            <select id="follow-up-choice" name="followUpID">
+              <option value="">Lịch khám thông thường</option>
+              {% for item in follow_up_choices %}
+              <option value="{{ item.followUpID }}" {{ 'selected' if follow_up and follow_up.followUpID == item.followUpID else '' }}>#{{ item.followUpID }} · {{ item.scheduledDate.strftime('%d/%m/%Y') }} · {{ item.reason[:80] }}</option>
+              {% endfor %}
+            </select>
+            <button class="receptionist-pet-filter-btn vm-booking-prefill-btn" type="submit">Chọn đề nghị</button>
+          </div>
+        </form>
+        {% endif %}
+        {% if vaccination_choices %}
+        <form method="get" class="vm-booking-field">
+          <label for="vaccination-choice">Tiêm phòng tiếp theo</label>
+          <div class="vm-booking-prefill-row">
+            <select id="vaccination-choice" name="vaccinationID">
+              <option value="">Chọn mũi cần đặt lịch</option>
+              {% for r in vaccination_choices %}
+              <option value="{{ r.vaccinationID }}" {{ 'selected' if vaccination and vaccination.vaccinationID == r.vaccinationID else '' }}>{{ r.vaccine.name }} · {{ r.nextDueDate.strftime('%d/%m/%Y') }}</option>
+              {% endfor %}
+            </select>
+            <button class="receptionist-pet-filter-btn vm-booking-prefill-btn" type="submit">Chọn mũi tiêm</button>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if follow_up %}
+      <p class="vm-booking-prefill-note">Đặt lịch tái khám <strong>#{{ follow_up.followUpID }}</strong> · Ngày bác sĩ đề nghị <strong>{{ follow_up.scheduledDate.strftime('%d/%m/%Y') }}</strong>. Ngày hẹn thực tế được lưu riêng, tự liên kết khi đặt thành công.</p>
+      {% endif %}
+      {% if vaccination %}
+      <p class="vm-booking-prefill-note">Đặt lịch tiêm <strong>{{ vaccination.vaccine.name }}</strong> · Ngày dự kiến <strong>{{ vaccination.nextDueDate.strftime('%d/%m/%Y') }}</strong>; ngày hẹn thực tế được lưu riêng.</p>
+      {% endif %}
+    </div>
+    {% endif %}
     <div id="booking-message" class="vm-booking-alert"
          role="status" aria-live="polite"
          {% if not error %}hidden{% endif %}>
