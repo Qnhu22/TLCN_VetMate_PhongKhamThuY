@@ -206,10 +206,6 @@ CREATE TABLE IF NOT EXISTS auth."customerActivationLinks" (
 
     "usedAt" TIMESTAMPTZ,
 
-    "failedAttempts" INTEGER
-        NOT NULL
-        DEFAULT 0,
-
     "createdAt" TIMESTAMPTZ
         NOT NULL
         DEFAULT CURRENT_TIMESTAMP,
