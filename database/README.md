@@ -20,12 +20,16 @@ Khi dựng mới, theo cột Bước trong bảng triển khai, không chạy h�
 database/
 ├── README.md
 ├── schema/               10 file cấu trúc nền, giữ riêng
-├── migrations/           16 file, tính cả shop/ và billing/
+├── migrations/           16 file, tính cả shop/ và billing/ (gồm 033_vaccination_courses_reminders.sql)
 │   ├── shop/              5 file theo thứ tự 021 → 025
 │   └── billing/           1 file 026_invoices_payments.sql
 ├── permissions/           3 file: bác sĩ, quản lý, lễ tân/chủ nuôi
-├── seeds/                 5 file dữ liệu nền/bổ sung hồ sơ và vaccine
-└── testing/               Dữ liệu kiểm thử và bản sao lưu cục bộ, giữ nguyên
+├── seeds/                 5 file dữ liệu nền/bổ sung hồ sơ và vaccine (034_vaccine_catalog.sql tùy chọn)
+├── data01/                4 file audit/cleanup/verify giai đoạn dọn dữ liệu mẫu (KHÔNG chạy khi nâng cấp)
+├── data02/               14 file + images/ chuẩn hóa danh mục thực tế
+├── data03/               16 file dữ liệu nền & tồn kho ban đầu
+├── data04/               10 file dữ liệu nghiệp vụ liên kết
+└── testing/               Dữ liệu kiểm thử cục bộ (ignored, nếu có)
 ```
 
 Tám schema nghiệp vụ: `auth`, `clinic`, `booking`, `medical`, `inventory`, `billing`, `notification`, `audit`. SHOP và hóa đơn có cả ORM lẫn SQL tham số hóa; danh sách model không thay thế danh sách bảng vật lý.
@@ -39,7 +43,28 @@ Tám schema nghiệp vụ: `auth`, `clinic`, `booking`, `medical`, `inventory`, 
 - Gặp `current transaction is aborted` / `25P02`: giữ thông báo lỗi đầu tiên, `ROLLBACK` phần giao dịch lỗi rồi kiểm tra; không tiếp tục chạy cả nhóm.
 - Các đường dẫn SQL trong source đã được đồng bộ. Nếu đang đọc tài liệu hoặc báo cáo cũ, dùng các bảng tra cứu dưới đây để tìm tên hiện tại.
 
-## Thứ tự khi dựng database mới
+## Phân tách 3 quy trình vận hành database
+
+### A. Khởi tạo database mới (dự kiến — xác nhận thực thi tại MERGE09)
+
+- Dành cho môi trường PostgreSQL trắng hoàn toàn.
+- Chạy lần lượt đúng thứ tự `001` → `033` trong bảng **Thứ tự khi dựng database mới** bên dưới (kiểm tra điều kiện tiên quyết từng bước; `028`–`029` chỉ chạy khi đã có tài khoản nhân viên/bác sĩ).
+- Bộ thứ tự gộp `001`–`033` trên môi trường trắng được đánh dấu **dự kiến**, sẽ kiểm thử thực thi end-to-end tại MERGE09.
+
+### B. Nâng cấp database hiện tại (`vetmate_integration`)
+
+1. **Backup bắt buộc** bằng `pg_dump -Fc` trước khi thực thi bất kỳ DDL/DML nào.
+2. **Không** chạy lại bộ `001`–`032` và **không** chạy lại `data01`–`data04`.
+3. Xác định migration còn thiếu: chạy `database/migrations/033_vaccination_courses_reminders.sql` (thêm `medical."vaccinationCourses"`, các cột phác đồ vaccine, `nextAppointmentID`, và `notification.notifications."emailDelivery"`).
+4. **Đồng bộ danh mục vaccine (không chạy nguyên bản `034_vaccine_catalog.sql`):** giữ nguyên 6 vaccine DATA02 (`vaccineID` 1, 7, 8, 9, 10, 11 và `stockProductID` 117–122) cùng 26 bản ghi tiêm DATA04; chỉ bổ sung `speciesID` phù hợp và rà soát chu kỳ theo xác nhận nghiệp vụ.
+5. Chạy audit và verify sau nâng cấp (thực hiện và kiểm chứng trên database clone tại MERGE09 trước khi áp dụng lên `vetmate_integration`).
+
+### C. Tạo dữ liệu demo (`DATA01`–`DATA04`)
+
+- `data01/` → `data04/` là quy trình tạo dữ liệu demo riêng cho môi trường thử nghiệm/báo cáo, **không nằm trong quy trình nâng cấp thông thường**.
+- **Cảnh báo:** `data01/DATA01_cleanup.sql` chứa thao tác dọn/xóa dữ liệu kiểm thử cũ — tuyệt đối **không** đưa vào quy trình cập nhật database đang vận hành hoặc đã có dữ liệu thật/demo hoàn chỉnh.
+
+## Thứ tự khi dựng database mới (dự kiến)
 
 Thứ tự dưới đây đã đối chiếu các phụ thuộc khai báo trong toàn bộ file gốc. Đây là hướng dẫn để người phụ trách chạy lần lượt, **không phải một script tự chạy hàng loạt**. Cần cấu hình kết nối và kiểm tra từng kết quả; chưa chạy thử bộ gộp này trên PostgreSQL.
 
