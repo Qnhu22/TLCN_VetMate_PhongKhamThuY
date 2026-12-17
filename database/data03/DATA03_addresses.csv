@@ -1,0 +1,21 @@
+OwnerEmail,RecipientName,Phone,Province,Ward,AddressLine,IsDefault,GhnProvinceId,GhnWardCode
+minhanh.nguyen@example.com,Nguyễn Minh Anh,0901234501,Hồ Chí Minh,Phường Dĩ An,12 Nguyễn Văn Cừ,True,1000001,1003594
+minhanh.nguyen@example.com,Nguyễn Minh Anh,0901234501,Hồ Chí Minh,Phường Tăng Nhơn Phú,Số 101 Lê Văn Việt,False,1000001,1003581
+ngocmai.tran@example.com,Trần Ngọc Mai,0901234502,Hồ Chí Minh,Phường Tăng Nhơn Phú,45 Lê Lợi,True,1000001,1003581
+ngocmai.tran@example.com,Trần Ngọc Mai,0901234502,Hồ Chí Minh,Phường Dĩ An,Số 104 Lê Văn Việt,False,1000001,1003594
+hoangnam.le@example.com,Lê Hoàng Nam,0901234503,Hồ Chí Minh,Phường Dĩ An,88 Võ Văn Ngân,True,1000001,1003594
+thuha.pham@example.com,Phạm Thu Hà,0901234504,Hồ Chí Minh,Phường Tăng Nhơn Phú,210 Phan Xích Long,True,1000001,1003581
+thuha.pham@example.com,Phạm Thu Hà,0901234504,Hồ Chí Minh,Phường Dĩ An,Số 110 Lê Văn Việt,False,1000001,1003594
+thanhtruc.vo@example.com,Võ Thanh Trúc,0901234505,Hồ Chí Minh,Phường Dĩ An,15 Cách Mạng Tháng 8,True,1000001,1003594
+quochuy.dang@example.com,Đặng Quốc Huy,0901234506,Hồ Chí Minh,Phường Tăng Nhơn Phú,67 Nguyễn Thị Thập,True,1000001,1003581
+khanhlinh.bui@example.com,Bùi Khánh Linh,0901234507,Hồ Chí Minh,Phường Dĩ An,104 Cộng Hòa,True,1000001,1003594
+giahan.ho@example.com,Hồ Gia Hân,0901234508,Hồ Chí Minh,Phường Tăng Nhơn Phú,29 Hai Bà Trưng,True,1000001,1003581
+quangminh.ngo@example.com,Ngô Quang Minh,0901234509,Hồ Chí Minh,Phường Dĩ An,320 Lý Thường Kiệt,True,1000001,1003594
+thuyduong.do@example.com,Đỗ Thùy Dương,0901234510,Hồ Chí Minh,Phường Tăng Nhơn Phú,56 Điện Biên Phủ,True,1000001,1003581
+tuankiet.vu@example.com,Vũ Tuấn Kiệt,0901234511,Hồ Chí Minh,Phường Dĩ An,190 Trường Chinh,True,1000001,1003594
+baongoc.ly@example.com,Lý Bảo Ngọc,0901234512,Hồ Chí Minh,Phường Tăng Nhơn Phú,78 Hoàng Văn Thụ,True,1000001,1003581
+baongoc.ly@example.com,Lý Bảo Ngọc,0901234512,Hồ Chí Minh,Phường Dĩ An,Số 134 Lê Văn Việt,False,1000001,1003594
+giabao.truong@example.com,Trương Gia Bảo,0901234513,Hồ Chí Minh,Phường Dĩ An,142 Kinh Dương Vương,True,1000001,1003594
+anhtuan.phan@example.com,Phan Anh Tuấn,0901234515,Hồ Chí Minh,Phường Dĩ An,401 Xa Lộ Hà Nội,True,1000001,1003594
+thaovy.vuong@example.com,Vương Thảo Vy,0901234522,Hồ Chí Minh,Phường Tăng Nhơn Phú,33 Nguyễn Đình Chiểu,True,1000001,1003581
+thaovy.vuong@example.com,Vương Thảo Vy,0901234522,Hồ Chí Minh,Phường Dĩ An,Số 164 Lê Văn Việt,False,1000001,1003594

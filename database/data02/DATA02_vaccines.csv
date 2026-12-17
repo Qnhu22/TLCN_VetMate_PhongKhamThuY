@@ -1,0 +1,7 @@
+﻿VaccineName,Manufacturer,TargetDisease,RecommendedIntervalDays,StockProductCode,ScheduleNote
+Vanguard Plus 5,Zoetis,"Care, Parvo, Viêm gan truyền nhiễm (CAV-1/CAV-2), Parainfluenza (Chó)",365,VAC-DOG-001,Nhắc lại hằng năm sau loạt mũi cơ bản cách nhau 21-28 ngày
+Vanguard Plus 5/CV-L,Zoetis,"Care, Parvo, Viêm gan, Parainfluenza, Coronavirus, Leptospira (7 bệnh Chó)",365,VAC-DOG-002,Nhắc lại hằng năm theo hướng dẫn nhà sản xuất
+Nobivac DHPPi,MSD Animal Health,"Care, Parvo, Viêm gan truyền nhiễm, Parainfluenza (4 bệnh cốt lõi Chó)",365,VAC-DOG-003,Nhắc lại hằng năm theo hướng dẫn nhà sản xuất
+Felocell 4,Zoetis,"Giảm bạch cầu (FPV), Herpesvirus, Calicivirus, Chlamydia (4 bệnh Mèo)",365,VAC-CAT-001,Nhắc lại hằng năm theo hướng dẫn nhà sản xuất
+Purevax RCPCh,Boehringer Ingelheim,"Giảm bạch cầu, Viêm mũi khí quản, Calicivirus, Chlamydia (4 bệnh Mèo không tá chất)",365,VAC-CAT-002,Nhắc lại hằng năm theo hướng dẫn nhà sản xuất
+Rabisin,Boehringer Ingelheim,Bệnh Dại (Rabies) cho Chó và Mèo,365,VAC-ALL-001,Nhắc lại hằng năm theo hướng dẫn nhà sản xuất

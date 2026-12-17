@@ -1,0 +1,26 @@
+ScenarioKey,BusinessReference,Description
+OWNER_ACTIVE_MULTI_PET,minhanh.nguyen@example.com,Chủ nuôi hoạt động có 3 thú cưng (Chó + Mèo) & 2 địa chỉ GHN
+OWNER_ACTIVE_SHOPPER,thuha.pham@example.com,Chủ nuôi hoạt động mua hàng Shop & thu thập nhiều voucher
+OWNER_ACTIVE_NO_PET,anhtuan.phan@example.com,Chủ nuôi mới chưa có thú cưng
+OWNER_WALKIN_PENDING,hoangphuc.duong@example.com,Chủ nuôi tiếp nhận tại quầy chưa kích hoạt tài khoản (có activationLink)
+PET_DOG_EXAM,Bông (minhanh.nguyen@example.com),Chó Poodle 5.4kg khám tổng quát/nội khoa
+PET_CAT_EXAM,Mochi (ngocmai.tran@example.com),Mèo Anh lông ngắn 3.8kg khám nội/da liễu
+PET_DOG_VACCINE,Pudding (khanhlinh.bui@example.com),Chó con 6 tháng tuổi phù hợp tiêm phòng
+PET_CAT_VACCINE,Tí (baongoc.ly@example.com),Mèo con 5 tháng tuổi phù hợp tiêm phòng
+VET_CLINIC_REGULAR,BS. Nguyễn Văn An (vetID=2),Bác sĩ có lịch khám bình thường & ngày nghỉ đã duyệt 22-23/12
+VET_EMERGENCY_LEAD,vetID 1..4 luân phiên theo ngày,Mỗi ngày có đúng 1 bác sĩ AVAILABLE giữ isEmergencyLead=TRUE
+VET_ON_LEAVE_FUTURE,BS. Nguyễn Văn An (2026-12-22..23),Đơn nghỉ phép APPROVED trong tương lai
+SVC_BOOKABLE_ONLINE,SVC-KHAM-01 / SVC-TIEM-01,Dịch vụ đặt lịch trực tuyến (isBookable=TRUE)
+SVC_INTERNAL,SVC-XN-01 / SVC-DT-02,Dịch vụ nội bộ phòng khám (isBookable=FALSE)
+SVC_EMERGENCY,SVC-CC-01,Dịch vụ cấp cứu (isEmergency=TRUE)
+SKU_ONLINE_DIRECT,FOOD-DOG-001 / FOOD-CAT-001,Sản phẩm bán trực tuyến có nhiều lô FEFO
+SKU_VARIANT_GROUP,FOOD-DOG-001 + FOOD-DOG-002,Biến thể cùng nhóm (800g và 2kg) tồn kho độc lập
+SKU_FEFO_MULTI_LOT,FOOD-DOG-001 / MED-PAR-001 / VAC-DOG-001,SKU >= 3 lô để test xuất kho FEFO qua nhiều lô
+SKU_LOW_STOCK,FOOD-DOG-004 / HYG-CAT-002 / MED-PAR-003,SKU sắp hết hàng (available <= minimumStock)
+SKU_OUT_OF_STOCK,FOOD-DOG-009 / ACC-BED-001,SKU hết hàng (đã xuất hết / chưa từng nhập)
+SKU_QUARANTINED_LOT,LOT-FOOD-DOG-001-L1 / LOT-FOOD-CAT-001-L1,Lô hết hạn hôm nay được khóa INACTIVE không xuất bán
+SKU_RX_MEDICINE,MED-PAR-001 / MED-ABX-001,Thuốc kê đơn (PRESCRIPTION_REQUIRED) đủ tồn kho
+SKU_VACCINE_STOCK,VAC-DOG-001 / VAC-CAT-001 / VAC-ALL-001,Vaccine đủ tồn kho để tiêm phòng DATA04
+VOUCHER_PRODUCT,PETDEC15 / PET30K,Voucher giảm tiền hàng
+VOUCHER_SHIPPING,PETSHIP25 / SHIP50,Voucher giảm phí vận chuyển
+VOUCHER_SCOPED,CATCARE15 / ROYAL20K,Voucher giới hạn danh mục / sản phẩm

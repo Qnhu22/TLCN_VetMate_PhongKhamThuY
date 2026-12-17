@@ -1,0 +1,43 @@
+OwnerEmail,Name,SpeciesID,BreedID,Sex,DateOfBirth,Color,Sterilized,WeightKg,Note,WeightCheckpointsCount
+minhanh.nguyen@example.com,Bông,1,10,FEMALE,2023-04-12,Trắng kem,True,5.4,"Poodle nhỏ ngoan, hay ăn",3
+minhanh.nguyen@example.com,Mướp,2,12,MALE,2022-08-20,Mướp vằn,True,4.6,Mèo ta hiền lành,2
+minhanh.nguyen@example.com,Bắp,1,8,MALE,2024-02-14,Vàng trắng,False,10.8,Corgi năng động,2
+ngocmai.tran@example.com,Mochi,2,18,FEMALE,2024-05-10,Xám xanh,True,3.8,Mèo Anh lông ngắn,2
+ngocmai.tran@example.com,Lucky,1,7,MALE,2021-11-05,Vàng kim,True,28.5,Golden Retriever trưởng thành,2
+hoangnam.le@example.com,Gấu,1,5,MALE,2022-01-18,Đen trắng,True,24.0,Husky thích vận động,2
+hoangnam.le@example.com,Simba,1,6,MALE,2020-06-22,Vàng nhạt,True,30.2,Labrador 6 tuổi,1
+thuha.pham@example.com,Miu,2,13,FEMALE,2023-09-01,Trắng nâu (Seal Bicolor),True,4.1,Ragdoll hiền,2
+thuha.pham@example.com,Cookie,1,3,FEMALE,2025-07-15,Nâu cam,False,2.3,Phốc sóc con,2
+thanhtruc.vo@example.com,Sữa,2,16,FEMALE,2023-03-11,Trắng muốt,True,3.6,Mèo Ba Tư lông dài,1
+thanhtruc.vo@example.com,Nấm,3,22,FEMALE,2025-03-10,Nâu xám,False,1.6,Thỏ Holland Lop tai cụp,2
+thanhtruc.vo@example.com,Bơ,3,20,MALE,2024-08-22,Trắng đốm đen,True,1.85,Thỏ Mini Rex lông mịn,1
+quochuy.dang@example.com,Cún,1,4,MALE,2023-01-30,Vàng trắng,True,9.8,Shiba Inu,2
+quochuy.dang@example.com,Oreo,2,11,MALE,2024-11-12,Đen trắng,False,3.4,Mèo lai,1
+khanhlinh.bui@example.com,Pudding,1,10,FEMALE,2026-06-10,Nâu đỏ,False,1.8,"Poodle con 6 tháng tuổi, chuẩn bị tiêm nhắc",3
+khanhlinh.bui@example.com,Mun,2,12,FEMALE,2022-12-03,Đen tuyền,True,4.0,Mèo ta trưởng thành,1
+giahan.ho@example.com,Đậu,1,8,FEMALE,2024-06-18,Tricolor,True,9.5,Corgi cái,2
+giahan.ho@example.com,Mây,2,17,FEMALE,2023-07-24,Trắng xám,True,4.3,Mèo Anh lông dài,1
+quangminh.ngo@example.com,Mít,1,2,MALE,2019-05-14,Vàng sẫm,True,14.5,Chó ta lớn tuổi (7 tuổi),2
+quangminh.ngo@example.com,Nala,2,15,FEMALE,2024-01-09,Kem tai nâu,True,3.5,Mèo Xiêm,1
+thuyduong.do@example.com,Chíp,4,26,MALE,2025-01-20,Xanh lá vàng,False,0.042,Vẹt yến phụng nhỏ,1
+thuyduong.do@example.com,Kem,3,21,FEMALE,2025-05-15,Trắng kem,False,1.15,Thỏ Netherland Dwarf nhỏ,1
+thuyduong.do@example.com,Sóc,5,30,MALE,2025-09-01,Vàng cam,False,0.145,Hamster Syrian,1
+tuankiet.vu@example.com,Nâu,1,1,MALE,2022-03-27,Nâu đen,True,12.2,Chó lai khỏe mạnh,2
+baongoc.ly@example.com,Tí,2,18,MALE,2026-07-05,Bicolor xám trắng,False,1.9,Mèo con 5 tháng tuổi,2
+baongoc.ly@example.com,Bánh Bao,2,14,MALE,2022-09-17,Nâu tabby,True,6.8,Maine Coon kích thước lớn,2
+giabao.truong@example.com,Rùa Nhỏ,6,31,UNKNOWN,2024-04-01,Xanh rêu sọc đỏ,False,0.42,Rùa tai đỏ,1
+giabao.truong@example.com,Bánh Mì,5,29,FEMALE,2026-01-10,Trắng xám,False,0.048,Hamster Winter White,1
+thanhthao.huynh@example.com,Milo,1,9,MALE,2023-10-11,Vàng nhạt,True,2.6,Chihuahua nhỏ,2
+hoangphuc.duong@example.com,Bơ Sữa,1,10,MALE,2024-03-08,Vàng mơ,True,4.9,Poodle,1
+hoangphuc.duong@example.com,Xoài,2,12,FEMALE,2023-08-19,Tam thể,True,3.7,Mèo tam thể,1
+ngocanh.ta@example.com,Cà Phê,1,4,FEMALE,2022-11-25,Đen nâu (Black & Tan),True,8.6,Shiba cái,1
+ngocanh.ta@example.com,Sóc Nâu,2,11,MALE,2025-02-14,Nâu xám,False,3.2,Mèo lai trẻ,1
+minhtri.chau@example.com,Bobo,1,6,MALE,2021-07-07,Đen,True,29.4,Labrador đực,1
+minhtri.chau@example.com,Kiki,1,3,FEMALE,2024-09-29,Trắng,False,2.8,Phốc sóc,1
+kieutrinh.lam@example.com,Bim,1,7,FEMALE,2026-05-20,Vàng nhạt,False,11.5,Golden con 7 tháng tuổi,2
+kieutrinh.lam@example.com,Mimi Nhỏ,2,18,FEMALE,2025-08-08,Lilac,False,3.1,Mèo Anh lông ngắn,1
+quockhanh.dinh@example.com,Bự,1,5,MALE,2023-06-01,Xám trắng,True,22.8,Husky,1
+thaovy.vuong@example.com,Lúa,2,13,FEMALE,2023-02-11,Blue Bicolor,True,4.4,Ragdoll,2
+thaovy.vuong@example.com,Gạo,2,16,MALE,2024-04-23,Bạc,True,4.0,Mèo Ba Tư,1
+thaovy.vuong@example.com,Khoai,2,14,FEMALE,2021-10-30,Đen khói,True,5.5,Maine Coon cái,1
+thaovy.vuong@example.com,Sắn,1,2,MALE,2020-02-15,Vàng mực,True,13.4,Chó ta 6 tuổi,1
