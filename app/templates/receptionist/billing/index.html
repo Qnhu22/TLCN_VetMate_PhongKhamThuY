@@ -66,7 +66,7 @@
     </form>
 
     {% if mode in ('returns', 'reconciliations') and not bill06_ready %}
-        <p class="bill-warning">Chưa chạy migration <code>database/BILL06_migration.sql</code>. Vui lòng chạy migration để sử dụng tính năng này.</p>
+        <p class="bill-warning">Chưa chạy migration <code>database/migrations/billing/026_invoices_payments.sql</code>. Vui lòng chạy migration để sử dụng tính năng này.</p>
     {% elif mode == 'returns' %}
         <p class="bill-muted">{{ count }} phiếu trả hàng / điều chỉnh</p>
         {% for a in data %}

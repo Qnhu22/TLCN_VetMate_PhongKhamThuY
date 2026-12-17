@@ -1081,6 +1081,16 @@ def appointment_create_form(pet_id):
     from app.booking.follow_ups import booking_context, can_book, pet_recommendations
     raw_follow_id = (request.form if request.method == "POST" else request.args).get("followUpID")
     follow_up = booking_context(raw_follow_id, pet_id=pet_id)
+    from app.booking.vaccinations import booking_context as vaccine_context, pet_choices as vaccine_choices
+    from app.vaccination import can_book as can_book_vaccine
+    vaccination = vaccine_context((request.form if request.method == 'POST' else request.args).get('vaccinationID'),pet_id=pet_id)
+    if vaccination:
+        if follow_up:
+            abort(400, description='Chỉ chọn một đề nghị tái khám hoặc một mũi tiêm.')
+        if not can_book_vaccine(vaccination):
+            if vaccination.nextAppointment:
+                return redirect(url_for('receptionist.appointment_detail',appointment_id=vaccination.nextAppointmentID))
+            abort(409, description='Mũi tiêm không còn cần đặt lịch.')
     if follow_up and request.method == "GET" and not can_book(follow_up):
         if follow_up.appointment and follow_up.appointment.status not in ("CANCELLED", "NO_SHOW"):
             return redirect(url_for("receptionist.appointment_detail", appointment_id=follow_up.appointmentID))
@@ -1098,6 +1108,11 @@ def appointment_create_form(pet_id):
         data.setdefault("veterinarianID", str(follow_up.veterinarianID or ""))
         data.setdefault("reason", ("Tái khám: " + follow_up.reason)[:2000])
     mode = data.get("intakeMode", "SCHEDULED")
+    if vaccination and request.method == 'GET':
+        from werkzeug.datastructures import MultiDict
+        data = MultiDict(data)
+        data.setdefault('scheduledDate',max(vaccination.nextDueDate,datetime.now(LOCAL_TZ).date()).isoformat())
+        data.setdefault('reason','Tiêm phòng tiếp theo: '+vaccination.vaccine.name)
     service_id = data.get("serviceID", type=int)
     vet_id = data.get("veterinarianID", type=int)
     day_str = data.get("scheduledDate", "").strip()
@@ -1191,6 +1206,9 @@ def appointment_create_form(pet_id):
                             if follow_up:
                                 from app.booking.follow_ups import attach
                                 attach(str(follow_up.followUpID), appointment)
+                            if vaccination:
+                                from app.booking.vaccinations import attach as attach_vaccine
+                                attach_vaccine(str(vaccination.vaccinationID),appointment)
                             db.session.commit()
                             if mode == "WALK_IN":
                                 flash("Đã tạo lịch khám trực tiếp. Xác nhận khách có mặt để tiếp nhận vào hàng đợi.", "success")
@@ -1222,6 +1240,7 @@ def appointment_create_form(pet_id):
         selected_mode=mode,
         reason=data.get("reason", ""), error=error,
         follow_up=follow_up, follow_up_choices=pet_recommendations(pet_id),
+        vaccination=vaccination, vaccination_choices=vaccine_choices(pet_id),
         today=today, max_date=today + timedelta(days=ONLINE_BOOKING_MAX_DAYS),
         max_booking_days=ONLINE_BOOKING_MAX_DAYS,
         csrf_token=get_customer_csrf_token(),
@@ -1629,9 +1648,16 @@ def appointment_queue():
         }
 
     # Render giao diện hàng đợi
+    emergency_entries = [entry for entry in entries if entry.appointment.appointmentType == "EMERGENCY"]
+    routine_entries = [entry for entry in entries if entry.appointment.appointmentType != "EMERGENCY"]
+    emergency_pending_count = Appointment.query.filter_by(appointmentType="EMERGENCY",
+        status="CHECKED_IN", veterinarianID=None).count()
     return render_template(
         "receptionist/appointments/queue.html",
         entries=entries,
+        emergency_entries=emergency_entries,
+        routine_entries=routine_entries,
+        emergency_pending_count=emergency_pending_count,
         selected_day=selected_day,
         selected_status=selected_status,
         total_count=sum(counts.values()),
@@ -1986,9 +2012,7 @@ def appointment_reject(appointment_id):
     return redirect(detail_url)
 
 
-# ==========================================================
-# RECEPTIONIST - MARK APPOINTMENT NO_SHOW
-# ==========================================================
+# receptionist - mark appointment no_show
 
 @receptionist_bp.post(
     "/appointments/<int:appointment_id>/no-show"

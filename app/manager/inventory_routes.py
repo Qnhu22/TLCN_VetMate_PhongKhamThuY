@@ -45,12 +45,15 @@ def inventory_categories():
 @inventory_required('QLPK_INVENTORY_VIEW')
 def inventory_products():
     q=request.args.get('q','').strip();status=request.args.get('status','');kind=request.args.get('kind','')
-    if len(q)>100 or status not in ('','ACTIVE','INACTIVE') or kind not in ('','MEDICINE','OTHER'):abort(400)
+    if len(q)>100 or status not in ('','ACTIVE','INACTIVE') or kind not in ('','MEDICINE','VACCINE','OTHER'):abort(400)
+    from app.models import Vaccine
+    vaccine_scope=db.exists().where(Vaccine.stockProductID==Product.productID)
     query=db.select(Product,ProductCategory.name,MedicineProfile,ProductCategory.isActive).join(ProductCategory,
         ProductCategory.productCategoryID==Product.categoryID).outerjoin(MedicineProfile,MedicineProfile.productID==Product.productID)
     if q:query=query.where(db.or_(Product.name.ilike(f'%{q}%'),Product.productCode.ilike(f'%{q}%'),MedicineProfile.activeIngredient.ilike(f'%{q}%')))
     if status:query=query.where(Product.status==status)
-    if kind=='MEDICINE':query=query.where(MedicineProfile.productID.is_not(None))
+    if kind=='MEDICINE':query=query.where(MedicineProfile.productID.is_not(None),~vaccine_scope)
+    elif kind=='VACCINE':query=query.where(vaccine_scope)
     elif kind=='OTHER':query=query.where(MedicineProfile.productID.is_(None))
     category=None
     if request.args.get('category'):
@@ -61,6 +64,7 @@ def inventory_products():
     return render_template('manager/inventory_products.html',keyword=q,status=status,kind=kind,selected_category=category,
         categories=db.session.scalars(db.select(ProductCategory).order_by(ProductCategory.name)).all(),
         group_names={g.productGroupID:g.name for g in db.session.scalars(db.select(ProductGroup))},
+        vaccine_product_ids=set(db.session.scalars(db.select(Vaccine.stockProductID).where(Vaccine.stockProductID.is_not(None)))),
         pagination=pagination(query.order_by(Product.productGroupID.asc().nullslast(),Product.name,Product.productID),request.args.get('page',1,type=int) or 1))
 
 
@@ -75,6 +79,7 @@ def product_stock(row):
 def inventory_product_detail(product_id):
     row=service.get(Product,product_id)
     return render_template('manager/inventory_product_detail.html',row=row,stock_info=product_stock(row),medicine=service.profile(product_id),
+        vaccine_profiles=service.vaccine_profiles(product_id),
         category=service.get(ProductCategory,row.categoryID),**service.shop_context(row))
 
 
@@ -133,7 +138,41 @@ def inventory_product_edit(product_id=None):
                     values[k]=getattr(source_med,k)
         elif not row and request.args.get('group',type=int):values['productGroupID']=request.args.get('group',type=int)
     else:ctx['species_ids']=[int(x) for x in request.form.getlist('speciesIDs') if x.isdigit()]
+    from app.models import Vaccine
+    from app.vaccination import require_schema
+    require_schema()
+    linked=service.vaccine_profiles(product_id) if row else []
+    if len(linked)>1:
+        abort(409,description='Sản phẩm đang có nhiều hồ sơ vaccine cũ. Cần đối chiếu trước khi chỉnh sửa, không tự gộp.')
+    selected=linked[0] if linked else None
+    preset_id=request.args.get('vaccineID',type=int) if not row and not source else None
+    if preset_id and request.method=='GET':
+        selected=service.get(Vaccine,preset_id)
+        if selected.stockProductID:
+            return redirect(url_for('manager.inventory_product_edit',product_id=selected.stockProductID))
+    if request.method=='GET':
+        values['productType']='VACCINE' if selected else 'MEDICINE' if values.get('isMedicine') else request.args.get('productType','OTHER')
+        if values['productType'] not in ('OTHER','MEDICINE','VACCINE'):abort(400)
+        if selected:
+            values.update(service.vaccine_values(selected),existingVaccineID=selected.vaccineID,isMedicine=True)
+            if not selected.isActive:
+                values['status']='INACTIVE'
+            ctx['species_ids']=[selected.speciesID] if selected.speciesID else []
+            if not row:
+                values.update(name=selected.name,manufacturer=selected.manufacturer,unit='liều',onlineSalePolicy='NOT_AVAILABLE')
+    else:
+        values=request.form.copy()
+        values['productType']=request.form.get('productType') or ('VACCINE' if selected else 'MEDICINE' if request.form.get('isMedicine')=='1' else 'OTHER')
+        if request.form.get('existingVaccineID') and not selected:
+            try:selected=service.get(Vaccine,service.positive_id(request.form['existingVaccineID']))
+            except ValueError:pass
+    choices=db.session.scalars(db.select(Vaccine).where(db.or_(Vaccine.stockProductID.is_(None),
+        Vaccine.stockProductID==product_id) if product_id else Vaccine.stockProductID.is_(None)).order_by(Vaccine.name)).all()
+    vaccine_choices={str(v.vaccineID):dict(id=v.vaccineID,name=v.name,manufacturer=v.manufacturer,
+        speciesID=v.speciesID,isActive=v.isActive,**service.vaccine_values(v),revision=service.revision(v)) for v in choices}
     return render_template('manager/inventory_product_form.html',row=row,stock_info=product_stock(row),values=values,medicine=medicine,error=error,
+        linked_vaccine=linked[0] if linked else None,vaccine_choices=vaccine_choices,
+        vaccine_revision=service.revision(selected) if selected else '',
         revision=service.revision(row) if row else None,source=source,**ctx,categories=db.session.scalars(db.select(ProductCategory).order_by(ProductCategory.name)).all())
 
 
@@ -191,34 +230,33 @@ def inventory_supplier_edit(supplier_id=None):
 @manager_bp.route('/inventory/vaccine-links', methods=['GET', 'POST'])
 @inventory_required('QLPK_PRODUCT_MANAGE')
 def inventory_vaccine_links():
-    from app.models import Vaccine
-    from app.manager.queries import table_ready
-    from app.manager.audit import append_event
-    from app.inventory import stock
-    if not table_ready(Vaccine.__table__, Vaccine.__table__.columns.keys()):
-        abort(503, description='Cần chạy migration MERGE04B_vaccination_stock.sql.')
-    eligible = db.select(Product).join(ProductCategory, Product.categoryID == ProductCategory.productCategoryID).join(MedicineProfile, MedicineProfile.productID == Product.productID).where(Product.status == 'ACTIVE', ProductCategory.isActive.is_(True), Product.onlineSalePolicy != 'DIRECT')
     if request.method == 'POST':
-        try:
-            stock.lock_management()
-            vaccine = service.get(Vaccine, service.positive_id(request.form.get('vaccineID')), True)
-            old = vaccine.stockProductID
-            if request.form.get('previous', '') != str(old or ''):
-                raise ValueError('Liên kết đã thay đổi. Vui lòng kiểm tra lại.')
-            raw = request.form.get('productID', '')
-            new = service.positive_id(raw) if raw else None
-            if new is not None:
-                if not vaccine.isActive:
-                    raise ValueError('Vaccine đã ngừng hoạt động.')
-                stock.lock_products([new])
-                if db.session.scalar(eligible.where(Product.productID == new)) is None:
-                    raise ValueError('Chỉ chọn thuốc đang hoạt động, không bán trực tiếp online.')
-            if old != new:
-                vaccine.stockProductID = new
-                append_event('UPDATE', 'VACCINE_STOCK_LINK', vaccine.vaccineID, before={'stockProductID':old}, after={'stockProductID':new})
-            db.session.commit()
-            flash('Đã lưu liên kết vaccine.', 'success')
-        except (ValueError, SQLAlchemyError) as exc:
-            flash(failure(exc), 'error')
-        return redirect(url_for('manager.inventory_vaccine_links'), code=303)
-    return render_template('manager/inventory_vaccine_links.html', vaccines=db.session.scalars(db.select(Vaccine).order_by(Vaccine.name)).all(), products=db.session.scalars(eligible.order_by(Product.name)).all(), all_products={p.productID:p for p in db.session.scalars(db.select(Product)).all()})
+        abort(409,description='Vaccine đã được gộp vào hồ sơ sản phẩm. Mở Thuốc và sản phẩm để cập nhật; không đổi liên kết riêng.')
+    return redirect(url_for('manager.inventory_vaccines'))
+
+
+@manager_bp.route('/inventory/vaccines', methods=['GET'])
+@inventory_required('QLPK_INVENTORY_VIEW')
+def inventory_vaccines():
+    from app.models import Vaccine
+    from app.vaccination import require_schema
+    require_schema()
+    query = db.select(Vaccine).order_by(Vaccine.name, Vaccine.vaccineID)
+    page = db.paginate(query, page=max(1, request.args.get('page', 1, type=int) or 1), per_page=10, error_out=False)
+    return render_template('manager/vaccines.html', pagination=page)
+
+
+@manager_bp.route('/inventory/vaccines/create', methods=['GET', 'POST'])
+@manager_bp.route('/inventory/vaccines/<int:vaccine_id>/edit', methods=['GET', 'POST'])
+@inventory_required('QLPK_PRODUCT_MANAGE')
+def inventory_vaccine_edit(vaccine_id=None):
+    from app.models import Vaccine
+    from app.vaccination import require_schema
+    require_schema()
+    if request.method == 'POST':
+        abort(409,description='Form vaccine đã gộp vào sản phẩm. Mở lại form mới trước khi lưu.')
+    vaccine=service.get(Vaccine,vaccine_id) if vaccine_id else None
+    if vaccine and vaccine.stockProductID:
+        return redirect(url_for('manager.inventory_product_edit',product_id=vaccine.stockProductID))
+    return redirect(url_for('manager.inventory_product_edit',productType='VACCINE',
+        **({'vaccineID':vaccine.vaccineID} if vaccine else {})))

@@ -57,7 +57,7 @@ with app.app_context():
     if role is None:
         raise RuntimeError(
             "Chưa có role SYSTEM_ADMIN. "
-            "Hãy chạy 03_seed_auth.sql trước."
+            "Hãy chạy 003_auth_roles_permissions.sql trước."
         )
 
     user = User.query.filter_by(

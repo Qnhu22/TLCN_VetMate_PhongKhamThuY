@@ -28,7 +28,7 @@ def require_prices(snapshots=False):
         table = model.__table__
         if (not inspector.has_table(table.name, schema=table.schema)
                 or not set(table.columns.keys()) <= {c["name"] for c in inspector.get_columns(table.name, schema=table.schema)}):
-            abort(503, description="Chưa có dữ liệu giá/snapshot. Người phụ trách chạy database/migrations/QLPK_05_service_pricing.sql.")
+            abort(503, description="Chưa có dữ liệu giá/snapshot. Người phụ trách chạy database/migrations/016_service_pricing.sql.")
 
 
 def money(raw):

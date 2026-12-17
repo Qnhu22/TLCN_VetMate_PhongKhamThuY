@@ -196,9 +196,7 @@
     .manager-body .manager-nav a { font-size:13px; padding:10px; gap:10px; }
 }
 
-/* =========================================
-   SIDEBAR NAVIGATION GROUPS
-========================================= */
+/* sidebar navigation groups */
 
 .manager-rail {
     gap: 8px;

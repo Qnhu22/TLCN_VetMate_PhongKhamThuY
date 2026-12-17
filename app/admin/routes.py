@@ -288,9 +288,7 @@ def dashboard():
         .count()
     )
 
-    # =====================================================
-    # USER CREATED IN LAST 7 DAYS
-    # =====================================================
+    # user created in last 7 days
 
     seven_days_ago = (
         datetime.combine(now.date() - timedelta(days=6), datetime.min.time(), tzinfo=local_zone)
@@ -304,9 +302,7 @@ def dashboard():
         .count()
     )
 
-    # =====================================================
-    # ROLE DISTRIBUTION
-    # =====================================================
+    # role distribution
 
     role_rows = (
         db.session.query(
@@ -344,10 +340,8 @@ def dashboard():
         for row in role_rows
     ]
 
-    # =====================================================
-    # ACCOUNT ACTIVITY CHART
-    # Last 90 days so frontend can switch 7/30/90
-    # =====================================================
+    # account activity chart
+    # last 90 days so frontend can switch 7/30/90
 
     chart_start_date = (
         now.date()
@@ -584,9 +578,7 @@ def roles():
 
     per_page = get_safe_per_page()
 
-    # =====================================================
-    # BASE QUERY
-    # =====================================================
+    # base query
 
     query = (
         db.session.query(
@@ -614,9 +606,7 @@ def roles():
         )
     )
 
-    # =====================================================
-    # SEARCH
-    # =====================================================
+    # search
 
     if search:
         keyword = f"%{search}%"
@@ -629,9 +619,7 @@ def roles():
             )
         )
 
-    # =====================================================
-    # STATUS
-    # =====================================================
+    # status
 
     if status == "ACTIVE":
         query = query.filter(
@@ -643,9 +631,7 @@ def roles():
             Role.isActive.is_(False)
         )
 
-    # =====================================================
-    # GROUP / SORT
-    # =====================================================
+    # group / sort
 
     query = (
         query
@@ -673,9 +659,7 @@ def roles():
         for row in pagination.items
     ]
 
-    # =====================================================
-    # SUMMARY
-    # =====================================================
+    # summary
 
     total_roles = Role.query.count()
 
@@ -731,9 +715,7 @@ def role_detail(role_id):
         role_id
     )
 
-    # =====================================================
-    # PERMISSIONS OF THIS ROLE
-    # =====================================================
+    # permissions of this role
 
     permissions = (
         Permission.query
@@ -766,9 +748,7 @@ def role_detail(role_id):
             [],
         ).append(permission)
 
-    # =====================================================
-    # USER COUNT
-    # =====================================================
+    # user count
 
     user_count = (
         db.session.query(
@@ -786,9 +766,7 @@ def role_detail(role_id):
         or 0
     )
 
-    # =====================================================
-    # ACTIVE USER COUNT
-    # =====================================================
+    # active user count
 
     active_user_count = (
         db.session.query(
@@ -812,9 +790,7 @@ def role_detail(role_id):
         or 0
     )
 
-    # =====================================================
-    # RECENT USERS
-    # =====================================================
+    # recent users
 
     recent_users = (
         User.query
@@ -886,9 +862,7 @@ def permissions():
 
     per_page = get_safe_per_page()
 
-    # =====================================================
-    # BASE QUERY
-    # =====================================================
+    # base query
 
     query = (
         db.session.query(
@@ -906,9 +880,7 @@ def permissions():
         )
     )
 
-    # =====================================================
-    # SEARCH
-    # =====================================================
+    # search
 
     if search:
         keyword = f"%{search}%"
@@ -930,18 +902,14 @@ def permissions():
             )
         )
 
-    # =====================================================
-    # MODULE FILTER
-    # =====================================================
+    # module filter
 
     if module:
         query = query.filter(
             Permission.module == module
         )
 
-    # =====================================================
-    # STATUS FILTER
-    # =====================================================
+    # status filter
 
     if status == "ACTIVE":
         query = query.filter(
@@ -953,9 +921,7 @@ def permissions():
             Permission.isActive.is_(False)
         )
 
-    # =====================================================
-    # GROUP / SORT
-    # =====================================================
+    # group / sort
 
     query = (
         query
@@ -982,9 +948,7 @@ def permissions():
         for row in pagination.items
     ]
 
-    # =====================================================
-    # MODULE OPTIONS
-    # =====================================================
+    # module options
 
     module_rows = (
         db.session.query(
@@ -1006,9 +970,7 @@ def permissions():
         for row in module_rows
     ]
 
-    # =====================================================
-    # SUMMARY
-    # =====================================================
+    # summary
 
     total_permissions = (
         Permission.query.count()
@@ -1067,9 +1029,7 @@ def permission_detail(permission_id):
         )
     )
 
-    # =====================================================
-    # ROLES USING THIS PERMISSION
-    # =====================================================
+    # roles using this permission
 
     assigned_roles = (
         Role.query
@@ -1089,11 +1049,9 @@ def permission_detail(permission_id):
         .all()
     )
 
-    # =====================================================
-    # USER IMPACT
-    # Distinct users who inherit this permission
+    # user impact
+    # distinct users who inherit this permission
     # through at least one assigned role.
-    # =====================================================
 
     affected_user_count = (
         db.session.query(
@@ -1116,9 +1074,7 @@ def permission_detail(permission_id):
         or 0
     )
 
-    # =====================================================
-    # ACTIVE ROLE COUNT
-    # =====================================================
+    # active role count
 
     active_role_count = sum(
         1
@@ -1231,9 +1187,7 @@ def create_user():
             "status": status,
         }
 
-        # =================================================
-        # VALIDATION
-        # =================================================
+        # validation
 
         if not full_name:
             errors["fullName"] = (
@@ -1322,9 +1276,7 @@ def create_user():
                 "Vai trò đã chọn hiện không khả dụng."
             )
 
-        # =================================================
-        # CREATE USER
-        # =================================================
+        # create user
 
         if not errors:
             try:
@@ -1434,9 +1386,7 @@ def user_detail(user_id):
 
         errors = {}
 
-        # =========================
-        # Full name validation
-        # =========================
+        # full name validation
 
         if not full_name:
             errors["fullName"] = (
@@ -1453,9 +1403,7 @@ def user_detail(user_id):
                 "Họ và tên không được vượt quá 150 ký tự."
             )
 
-        # =========================
-        # Phone validation
-        # =========================
+        # phone validation
 
         if phone:
             if (
@@ -1590,9 +1538,7 @@ def update_user_status(user_id):
         "INACTIVE",
     }
 
-    # =========================================
-    # STATUS VALIDATION
-    # =========================================
+    # status validation
 
     if new_status not in allowed_statuses:
         flash(
@@ -1607,9 +1553,7 @@ def update_user_status(user_id):
             )
         )
 
-    # =========================================
-    # SAME STATUS
-    # =========================================
+    # same status
 
     if new_status == user.status:
         flash(
@@ -1624,9 +1568,7 @@ def update_user_status(user_id):
             )
         )
 
-    # =========================================
-    # SELF PROTECTION
-    # =========================================
+    # self protection
 
     if (
         user.userID == current_user.userID
@@ -1748,9 +1690,7 @@ def update_user_password(user_id):
 
     password_errors = {}
 
-    # =========================================
-    # CURRENT PASSWORD
-    # =========================================
+    # current password
 
     if is_self:
         if not current_password:
@@ -1766,9 +1706,7 @@ def update_user_password(user_id):
                 "Mật khẩu hiện tại không chính xác."
             )
 
-    # =========================================
-    # NEW PASSWORD
-    # =========================================
+    # new password
 
     if not new_password:
         password_errors["newPassword"] = (
@@ -1791,9 +1729,7 @@ def update_user_password(user_id):
             "Mật khẩu mới phải khác mật khẩu hiện tại."
         )
 
-    # =========================================
-    # CONFIRM PASSWORD
-    # =========================================
+    # confirm password
 
     if not confirm_password:
         password_errors["confirmPassword"] = (
@@ -1805,9 +1741,7 @@ def update_user_password(user_id):
             "Mật khẩu xác nhận không khớp."
         )
 
-    # =========================================
-    # VALIDATION FAILED
-    # =========================================
+    # validation failed
 
     if password_errors:
         return render_template(
@@ -1825,9 +1759,7 @@ def update_user_password(user_id):
             password_errors=password_errors,
         )
 
-    # =========================================
-    # SAVE
-    # =========================================
+    # save
 
     try:
         record_event("PASSWORD_CHANGE" if is_self else "PASSWORD_RESET", "USER", user.userID, actor_role="SYSTEM_ADMIN")
@@ -1905,9 +1837,7 @@ def update_user_avatar(user_id):
     new_avatar_path = None
     uploaded_file_path = None
 
-    # =========================================
-    # PRESET AVATAR
-    # =========================================
+    # preset avatar
 
     if avatar_source == "preset":
         default_avatar = (
@@ -1942,9 +1872,7 @@ def update_user_avatar(user_id):
         else:
             new_avatar_path = preset_avatar
 
-    # =========================================
-    # UPLOAD AVATAR
-    # =========================================
+    # upload avatar
 
     elif avatar_source == "upload":
 
@@ -2046,9 +1974,7 @@ def update_user_avatar(user_id):
             )
         )
 
-    # =========================================
-    # SAVE DATABASE
-    # =========================================
+    # save database
 
     try:
         record_event("UPDATE", "USER", user.userID, actor_role="SYSTEM_ADMIN", after={"avatarChanged": old_avatar_path != new_avatar_path})

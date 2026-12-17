@@ -22,7 +22,7 @@ def require_schema():
     from app.manager.queries import table_ready
     for model in (StaffLeave,StaffLeaveDay,LeaveCoverage):
         if not table_ready(model.__table__,model.__table__.columns.keys()):
-            abort(503,description='Chưa có chính sách nghỉ 24 giờ. Chạy database/migrations/QLPK_09_leave_policy.sql trước các SQL giai đoạn 5.')
+            abort(503,description='Chưa có chính sách nghỉ 24 giờ. Chạy database/migrations/017_schedules_leaves.sql trước các SQL giai đoạn 5.')
 
 
 def deadline(row):

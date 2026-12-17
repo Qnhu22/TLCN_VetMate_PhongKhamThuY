@@ -99,17 +99,12 @@ def save_vaccination(visit_id, vet_id, form):
             .with_for_update().execution_options(populate_existing=True))
         if vaccine is None or not vaccine.isActive:
             errors["vaccineID"] = "Vaccine không tồn tại hoặc đã ngừng hoạt động."
-        elif mode == "AUTO" and vaccine.recommendedIntervalDays:
-            try:
-                next_day = day + timedelta(days=vaccine.recommendedIntervalDays)
-                if next_day.year > 9998:
-                    raise OverflowError
-            except OverflowError:
-                errors["nextDueDate"] = "Khoảng cách tiêm vượt giới hạn ngày. Chọn ngày thủ công hoặc kiểm tra danh mục vaccine."
     if errors:
         db.session.rollback()
         return None, errors
     try:
+        from app.vaccination import prepare_record
+        course_data = prepare_record(visit, vaccine, form, day, mode, next_day, vet_id)
         if not vaccine.stockProductID:
             raise ValueError('Vaccine chưa liên kết sản phẩm kho. Liên hệ quản lý.')
         stock.lock_products([vaccine.stockProductID])
@@ -122,11 +117,11 @@ def save_vaccination(visit_id, vet_id, form):
         if not selected or Decimal(selected['available']) < qty:
             raise ValueError('Lô không hợp lệ hoặc không đủ tồn khả dụng.')
         data.update(lotNumber=selected['lot'], stockBatchID=batch_id, stockQuantity=qty, stockUnitPrice=product.salePrice, stockName=product.name)
-    except (ValueError, ArithmeticError) as exc:
+    except (ValueError, ArithmeticError, OverflowError) as exc:
         db.session.rollback()
         return None, {'stockBatchID':str(exc)}
     row = VaccinationRecord(petID=visit.petID, visitID=visit_id, veterinarianID=vet_id,
-        vaccineID=vaccine_id, vaccinationDate=day, nextDueDate=next_day, **data)
+        vaccineID=vaccine_id, vaccinationDate=day, **course_data, **data)
     db.session.add(row)
     visit.updatedAt = datetime.now(timezone.utc)
     db.session.flush()

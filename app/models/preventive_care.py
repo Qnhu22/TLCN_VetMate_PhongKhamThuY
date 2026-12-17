@@ -1,4 +1,4 @@
-"""Mappings for database/schema/12_medical_vaccinations_followups.sql."""
+"""Mappings for database/schema/011_vaccinations_followups.sql."""
 from app.extensions import db
 
 
@@ -17,6 +17,22 @@ class Vaccine(db.Model):
     targetDisease = db.Column(db.Text, nullable=False)
     recommendedIntervalDays = db.Column(db.Integer)
     isActive = db.Column(db.Boolean, nullable=False, server_default=db.true())
+    speciesID = db.Column(db.BigInteger, db.ForeignKey("medical.species.speciesID", ondelete="RESTRICT"))
+    primaryDoseCount = db.Column(db.Integer, nullable=False, default=1, server_default="1")
+    primaryIntervals = db.Column(db.JSON, nullable=False, default=list, server_default="[]")
+    boosterIntervalDays = db.Column(db.Integer)
+
+
+class VaccinationCourse(db.Model):
+    __tablename__ = "vaccinationCourses"
+    __table_args__ = ({"schema": "medical"},)
+    courseID = db.Column(db.BigInteger, db.Identity(), primary_key=True)
+    petID = db.Column(db.BigInteger, db.ForeignKey("medical.pets.petID", ondelete="RESTRICT"), nullable=False)
+    vaccineID = db.Column(db.BigInteger, db.ForeignKey("medical.vaccines.vaccineID", ondelete="RESTRICT"), nullable=False)
+    planSnapshot = db.Column(db.JSON, nullable=False)
+    createdByVeterinarianID = db.Column(db.BigInteger, db.ForeignKey("clinic.veterinarians.veterinarianID", ondelete="RESTRICT"), nullable=False)
+    createdAt = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
+    note = db.Column(db.String(500))
 
 
 class VaccinationRecord(db.Model):
@@ -28,6 +44,8 @@ class VaccinationRecord(db.Model):
         db.Index("idxVaccinationRecordsVisit", "visitID"),
         db.Index("idxVaccinationRecordsVaccine", "vaccineID"),
         db.Index("idxVaccinationRecordsVet", "veterinarianID"),
+        db.UniqueConstraint("courseID", "doseNumber", name="uqVaccinationCourseDose"),
+        db.UniqueConstraint("nextAppointmentID", name="uqVaccinationNextAppointment"),
         {"schema": "medical"},
     )
     vaccinationID = db.Column(db.BigInteger, primary_key=True)
@@ -45,6 +63,12 @@ class VaccinationRecord(db.Model):
     stockQuantity = db.Column(db.Numeric(12,3))
     stockUnitPrice = db.Column(db.Numeric(14,2))
     stockName = db.Column(db.String(200))
+    courseID = db.Column(db.BigInteger, db.ForeignKey("medical.vaccinationCourses.courseID", ondelete="RESTRICT"))
+    doseNumber = db.Column(db.Integer)
+    nextDateReason = db.Column(db.String(500))
+    nextAppointmentID = db.Column(db.BigInteger, db.ForeignKey("booking.appointments.appointmentID", ondelete="RESTRICT"))
+    course = db.relationship("VaccinationCourse", lazy="selectin")
+    nextAppointment = db.relationship("Appointment", foreign_keys=[nextAppointmentID], lazy="selectin")
     vaccine = db.relationship("Vaccine", lazy="selectin")
 
 

@@ -234,7 +234,7 @@ def default_refund_method(invoice_id: int) -> str:
 def billing_return_create(invoice_id):
     require_reception()
     if not bill06_schema_ready():
-        abort(503, description='Chưa chạy migration BILL06_migration.sql.')
+        abort(503, description='Chưa chạy migration 026_invoices_payments.sql.')
 
     inv = _rows(
         '''SELECT i.*, coalesce(i."customerName", u."fullName", 'Khách lẻ') AS customer
@@ -417,7 +417,7 @@ def billing_return_create(invoice_id):
 def billing_return_detail(adjustment_id):
     require_reception()
     if not bill06_schema_ready():
-        abort(503, description='Chưa chạy migration BILL06_migration.sql.')
+        abort(503, description='Chưa chạy migration 026_invoices_payments.sql.')
 
     adj = _rows(
         '''SELECT a.*, i."invoiceType", i."visitID", i."createdAt" AS "invoiceCreatedAt",

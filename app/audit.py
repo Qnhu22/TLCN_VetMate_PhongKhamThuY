@@ -17,6 +17,7 @@ from app.models.clinic import ClinicStaff
 
 # Entity determines the module and safe fields. Extend deliberately per workflow.
 ENTITY_RULES = {
+    "VACCINE": ("MEDICAL", {"name", "manufacturer", "targetDisease", "speciesID", "stockProductID", "primaryDoseCount", "primaryIntervals", "boosterIntervalDays", "recommendedIntervalDays", "isActive"}),
     "SHOP_VOUCHER": ("BILLING", {"code","name","value","maxDiscount","minSubtotal","usageLimit","perOwnerLimit","collectFrom","collectUntil","validFrom","validUntil","kind","scope","audience","payment","fulfillment","isPublic","isActive"}),
     "VACCINE_STOCK_LINK": ("INVENTORY", {"stockProductID"}),
     "PRODUCT_GROUP": ("INVENTORY", {"name"}),

@@ -24,6 +24,7 @@
         {% endif %}
         <h2 style="margin:24px 0 8px;font-size:16px;color:#683744;">Bước tiếp theo</h2>
         <p style="margin:0;font-size:14px;line-height:1.8;">{{ next_step }}</p>
+        {% if action_url %}<p style="margin:22px 0;"><a href="{{ action_url }}" style="display:inline-block;padding:13px 22px;background:#894d5b;color:#ffffff;text-decoration:none;border-radius:4px;font-weight:bold;">Đặt lịch / xem lịch tiêm</a></p>{% endif %}
         {% if notice %}<p style="margin:20px 0 0;padding:14px;background-color:#edf9fd;border-radius:10px;font-size:13px;line-height:1.7;color:#2f312c;">{{ notice }}</p>{% endif %}
         <p style="margin:26px 0 0;font-size:14px;line-height:1.8;">Trân trọng,<br><strong>Phòng khám thú y VetMate</strong></p>
     </td></tr>

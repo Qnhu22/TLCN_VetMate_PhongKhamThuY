@@ -16,6 +16,7 @@ class Notification(db.Model):
     type = db.Column(db.String(50), nullable=False)
     title = db.Column(db.String(200), nullable=False)
     content = db.Column(db.Text, nullable=False)
+    emailDelivery = db.Column(db.JSON)
     referenceType = db.Column(db.String(50), nullable=True)
     referenceID = db.Column(db.BigInteger, nullable=True)
     isRead = db.Column(db.Boolean, nullable=False, server_default=db.false())

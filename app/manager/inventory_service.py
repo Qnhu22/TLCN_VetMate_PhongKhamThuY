@@ -14,13 +14,14 @@ from app.manager.schedule_service import positive_id
 from app.models.inventory import ProductGroup, ProductSpecies
 from app.models import Species
 from app.models import ProductCategory,Product,MedicineProfile,Supplier,ProductPriceChange,PrescriptionItem
+from app.models import Vaccine
 
 
 def require_schema(write=False):
     for model in (ProductCategory,Product,MedicineProfile,Supplier,ProductPriceChange):
         if not table_ready(model.__table__,model.__table__.columns.keys()):
-            abort(503,description='Thiếu danh mục thuốc/nhà cung cấp/lịch sử giá. Kiểm tra SQL 21 rồi chạy database/migrations/QLPK_12_inventory_catalog.sql.')
-    if write and not audit_ready():abort(503,description='Thiếu audit chung. Kiểm tra database/migrations/QLPK_02_shared_audit.sql.')
+            abort(503,description='Thiếu danh mục thuốc/nhà cung cấp/lịch sử giá. Kiểm tra database/schema/013_product_catalog.sql rồi đối chiếu database/migrations/018_inventory_stock.sql.')
+    if write and not audit_ready():abort(503,description='Thiếu audit chung. Kiểm tra database/migrations/015_audit_log.sql.')
 
 
 def get(model,key,lock=False):
@@ -37,6 +38,61 @@ def profile(product_id,lock=False):
     return db.session.scalar(query.execution_options(populate_existing=True))
 
 
+def vaccine_profiles(product_id, lock=False):
+    if not product_id or not table_ready(Vaccine.__table__, Vaccine.__table__.columns.keys()):
+        return []
+    query = db.select(Vaccine).where(Vaccine.stockProductID == product_id).order_by(Vaccine.vaccineID)
+    if lock:
+        query = query.with_for_update()
+    return db.session.scalars(query.execution_options(populate_existing=True)).all()
+
+
+def vaccine_values(row):
+    return {key:getattr(row,key) for key in ('targetDisease','primaryDoseCount','primaryIntervals','boosterIntervalDays')}
+
+
+def save_product_vaccine(product, form, linked):
+    from app.vaccination import require_schema, plan_values
+    require_schema()
+    if len(linked)>1:
+        raise ValueError('Sản phẩm đang liên kết nhiều hồ sơ vaccine cũ. Cần đối chiếu dữ liệu; không tự gộp.')
+    raw = form.get('existingVaccineID','').strip()
+    vaccine = linked[0] if linked else None
+    if vaccine:
+        if raw != str(vaccine.vaccineID):
+            raise ValueError('Không đổi/xóa hồ sơ vaccine đã gắn với sản phẩm. Mở lại form để kiểm tra.')
+    elif raw:
+        vaccine = get(Vaccine,positive_id(raw),True)
+        verify(vaccine,form.get('vaccineRevision',''))
+        if vaccine.stockProductID is not None:
+            raise ValueError('Vaccine đã có sản phẩm kho. Mở đúng sản phẩm để chỉnh sửa.')
+    values=plan_values(form)
+    ids=set(positive_id(x) for x in form.getlist('speciesIDs'))
+    if len(ids)>1:
+        raise ValueError('Hồ sơ vaccine hiện hỗ trợ tối đa một loài. Chọn một loài hoặc để trống để không giới hạn.')
+    for ident in ids:
+        if not get(Species,ident).isActive:
+            raise ValueError('Loài áp dụng phải đang hoạt động.')
+    values.update(name=product.name,manufacturer=product.manufacturer,targetDisease=text(form,'targetDisease',2000,True),
+        speciesID=next(iter(ids),None),stockProductID=product.productID,isActive=product.status=='ACTIVE')
+    values['recommendedIntervalDays']=values['primaryIntervals'][0] if values['primaryIntervals'] else values['boosterIntervalDays']
+    other = db.select(Vaccine.vaccineID).where(db.func.lower(db.func.trim(Vaccine.name))==product.name.strip().lower())
+    if vaccine:other=other.where(Vaccine.vaccineID!=vaccine.vaccineID)
+    if db.session.scalar(other.limit(1)):
+        raise ValueError('Tên vaccine đã có trong danh mục. Chọn hồ sơ có sẵn thay vì tạo trùng.')
+    before=None if vaccine is None else {k:getattr(vaccine,k) for k in values}
+    if before:before['primaryIntervals']=','.join(map(str,before['primaryIntervals'] or []))
+    if vaccine is None:
+        vaccine=Vaccine();db.session.add(vaccine)
+    for key,value in values.items():setattr(vaccine,key,value)
+    db.session.flush()
+    after={**values,'primaryIntervals':','.join(map(str,values['primaryIntervals']))}
+    if before!=after:
+        record_event('UPDATE' if before else 'CREATE','VACCINE',vaccine.vaccineID,actor_role='CLINIC_MANAGER',
+            before=before,after=after,reason='Lưu vaccine cùng sản phẩm kho; giữ nguyên lịch sử và bản lịch đợt tiêm.')
+    return vaccine
+
+
 def revision(row):
     values={c.name:str(getattr(row,c.name)) for c in row.__table__.columns}
     if isinstance(row,Product):
@@ -44,6 +100,7 @@ def revision(row):
         values['shop_spec']=shop_context(row)['spec']
         values['species']=sorted(shop_context(row)['species_ids'])
         values['medicine']=None if med is None else {c.name:str(getattr(med,c.name)) for c in med.__table__.columns}
+        values['vaccines']=[{c.name:str(getattr(v,c.name)) for c in v.__table__.columns} for v in vaccine_profiles(row.productID)]
     digest=hashlib.sha256(json.dumps(values,sort_keys=True).encode()).hexdigest()
     return URLSafeTimedSerializer(current_app.secret_key,salt='manager-inventory-v1').dumps([row.__tablename__,digest])
 
@@ -194,7 +251,15 @@ def save_product(form,key=None):
     duplicate(Product,Product.productCode,values['productCode'],key)
     category=get(ProductCategory,values['categoryID'])
     if values['status']=='ACTIVE' and not category.isActive:raise ValueError('Sản phẩm ACTIVE phải thuộc nhóm đang hoạt động.')
-    is_medicine=flag(form,'isMedicine')
+    linked=vaccine_profiles(key,True) if row else []
+    product_type=form.get('productType') or ('VACCINE' if linked else 'MEDICINE' if flag(form,'isMedicine') else 'OTHER')
+    if product_type not in ('OTHER','MEDICINE','VACCINE'):
+        raise ValueError('Loại sản phẩm không hợp lệ.')
+    if linked and product_type!='VACCINE':
+        raise ValueError('Không chuyển vaccine đã có hồ sơ thành thuốc/sản phẩm khác. Có thể ngừng hoạt động.')
+    if row and not linked and product_type=='VACCINE' and has_prescriptions(row.productID):
+        raise ValueError('Sản phẩm đã có trong đơn thuốc; không chuyển thành vaccine. Hãy tạo sản phẩm vaccine mới.')
+    is_medicine=product_type in ('MEDICINE','VACCINE')
     if med and not is_medicine:raise ValueError('Không xóa/chuyển bỏ hồ sơ thuốc đã có. Có thể ngừng sử dụng sản phẩm.')
     medical=None
     if is_medicine:
@@ -205,7 +270,14 @@ def save_product(form,key=None):
         identity_change=(row.unit!=values['unit'] or (is_medicine and not med)
             or (med and any(getattr(med,k)!=medical[k] for k in ('activeIngredient','strength','dosageForm'))))
         if identity_change:ensure_identity_mutable(row.productID)
-    extra,spec,ids=shop_values(form,values,medical,key)
+    shop_form=form
+    if product_type=='VACCINE':
+        shop_form=form.copy()
+        for field in ('isPublished','isFeatured','isShippable'):
+            shop_form.poplist(field) if hasattr(shop_form,'poplist') else shop_form.pop(field,None)
+    extra,spec,ids=shop_values(shop_form,values,medical,key)
+    if product_type=='VACCINE':
+        extra['onlineSalePolicy']='NOT_AVAILABLE'
     if medical:medical.update({k:text(form,k,n) for k,n in MED_FIELDS.items()})
     values.update(extra)
     old_shop=shop_context(row) if row else None
@@ -243,6 +315,8 @@ def save_product(form,key=None):
             after={'productID':row.productID,'oldPrice':old_price,'newPrice':row.salePrice,'oldUnit':old_unit,'unit':row.unit},reason=change.reason)
     record_event('UPDATE' if before else 'CREATE','PRODUCT',row.productID,actor_role='CLINIC_MANAGER',before=before,
                  after={**{k:getattr(row,k) for k in safe},'descriptionChanged':description_changed})
+    if product_type=='VACCINE':
+        save_product_vaccine(row,form,linked)
     db.session.commit();return row
 
 

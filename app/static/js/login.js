@@ -44,9 +44,7 @@ document.addEventListener(
             );
 
 
-        /* =====================================================
-           USERNAME / EMAIL
-           ===================================================== */
+        /* username / email */
 
         function updateMascotEyes() {
 
@@ -152,9 +150,7 @@ document.addEventListener(
         }
 
 
-        /* =====================================================
-           PASSWORD STATE CONTROLLER
-           ===================================================== */
+        /* password state controller */
 
         function updatePasswordMascot() {
 
@@ -223,9 +219,7 @@ document.addEventListener(
         }
 
 
-        /* =====================================================
-           PASSWORD FOCUS / BLUR
-           ===================================================== */
+        /* password focus / blur */
 
         if (passwordInput) {
 
@@ -254,9 +248,7 @@ document.addEventListener(
         }
 
 
-        /* =====================================================
-           SHOW PASSWORD
-           ===================================================== */
+        /* show password */
 
         if (
             showPasswordCheck &&

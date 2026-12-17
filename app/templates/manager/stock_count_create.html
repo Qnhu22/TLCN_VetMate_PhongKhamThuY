@@ -1,5 +1,5 @@
 {% extends 'layouts/manager.html' %}{% from 'manager/_staff_macros.html' import token with context %}
-{% macro num(v) %}{{ ('{:,.3f}'.format(v|float)).rstrip('0').rstrip('.').replace(',', '@').replace('.', ',').replace('@', '.') }}{% endmacro %}
+{% macro num(v) %}{{ v|quantity }}{% endmacro %}
 {% block title %}Điều chỉnh tồn kho | VetMate{% endblock %}{% block breadcrumb %}KHO / ĐIỀU CHỈNH TỒN{% endblock %}
 {% block content %}<h1>Điều chỉnh tồn kho sau kiểm kê</h1>{% include 'manager/_stock_nav.html' %}
 <style>.vm-count-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.vm-count-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.vm-count-stats>div{border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0}.vm-count-stats strong{display:block;font-size:1.3rem;margin-top:6px}.vm-count-grid select{width:100%;min-width:0}.vm-count-stats small{color:var(--text-secondary)}@media(max-width:600px){.vm-count-grid,.vm-count-stats{grid-template-columns:1fr}}</style>

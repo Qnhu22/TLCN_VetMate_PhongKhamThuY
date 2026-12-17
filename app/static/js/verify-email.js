@@ -39,9 +39,7 @@ document.addEventListener(
             );
 
 
-        /* =============================================
-           AUTO DISMISS ALERTS
-           ============================================= */
+        /* auto dismiss alerts */
 
         const autoDismissAlerts =
             document.querySelectorAll(
@@ -73,9 +71,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           OTP INPUT
-           ============================================= */
+        /* otp input */
 
         const syncOtp = () => {
 
@@ -150,9 +146,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           PASTE OTP
-           ============================================= */
+        /* paste otp */
 
         inputs.forEach(
             (input) => {
@@ -218,9 +212,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           SUBMIT
-           ============================================= */
+        /* submit */
 
         form?.addEventListener(
             "submit",
@@ -246,9 +238,7 @@ document.addEventListener(
         );
 
 
-        /* =============================================
-           OTP EXPIRY
-           ============================================= */
+        /* otp expiry */
 
         const expiresAt =
             window.VETMATE_OTP_EXPIRES_AT
@@ -339,9 +329,7 @@ document.addEventListener(
             );
 
 
-        /* =============================================
-           RESEND COOLDOWN
-           ============================================= */
+        /* resend cooldown */
 
         const resendAvailableAt =
             window
@@ -429,9 +417,7 @@ document.addEventListener(
             );
 
 
-        /* =============================================
-           INITIAL FOCUS
-           ============================================= */
+        /* initial focus */
 
         window.addEventListener(
             "pageshow",

@@ -2,9 +2,7 @@ document.addEventListener(
     "DOMContentLoaded",
     () => {
 
-        /* =====================================================
-           MOBILE NAVIGATION
-           ===================================================== */
+        /* mobile navigation */
 
         const navToggle =
             document.getElementById("navToggle");
@@ -73,9 +71,7 @@ document.addEventListener(
         }
 
 
-        /* =====================================================
-           SEARCH
-           ===================================================== */
+        /* search */
 
         const searchToggle =
             document.getElementById("searchToggle");
@@ -183,9 +179,7 @@ document.addEventListener(
         }
 
 
-        /* =====================================================
-        THEME
-        ===================================================== */
+        /* theme */
 
         const themeToggle =
             document.getElementById("themeToggle");
@@ -388,9 +382,7 @@ document.addEventListener(
         }
 
         
-        /* =====================================================
-           ACCOUNT DROPDOWN
-           ===================================================== */
+        /* account dropdown */
 
         const accountToggle =
             document.getElementById("accountToggle");
@@ -458,9 +450,7 @@ document.addEventListener(
                 });
         }
 
-        /* =====================================================
-           CLICK OUTSIDE
-           ===================================================== */
+        /* click outside */
 
         document.addEventListener(
             "click",
@@ -538,9 +528,7 @@ document.addEventListener(
         );
 
 
-        /* =====================================================
-           ESC KEY
-           ===================================================== */
+        /* esc key */
 
         document.addEventListener(
             "keydown",

@@ -9,9 +9,7 @@ from app.booking.scheduling import (
 )
 
 
-# =====================================================
-# 1. HẰNG SỐ NGHIỆP VỤ
-# =====================================================
+# 1. hằng số nghiệp vụ
 
 ACTIVE_APPOINTMENT_STATUSES = frozenset({
     "PENDING",
@@ -36,9 +34,7 @@ GROUP_ATTENTION = "attention"
 GROUP_HISTORY = "history"
 
 
-# =====================================================
-# 2. XỬ LÝ THỜI GIAN
-# =====================================================
+# 2. xử lý thời gian
 
 def local_now():
     """Thời điểm hiện tại theo múi giờ Việt Nam."""
@@ -120,9 +116,7 @@ def has_appointment_ended(appointment, now=None):
     return now >= end_at
 
 
-# =====================================================
-# 3. PHÂN NHÓM LỊCH HẸN
-# =====================================================
+# 3. phân nhóm lịch hẹn
 
 def get_appointment_group(appointment, now=None):
     """
@@ -210,9 +204,7 @@ def get_attention_reason(appointment, now=None):
     return "Lịch hẹn cần được phòng khám kiểm tra."
 
 
-# =====================================================
-# 4. QUYỀN THAO TÁC CỦA CHỦ NUÔI
-# =====================================================
+# 4. quyền thao tác của chủ nuôi
 
 def can_owner_edit(appointment, now=None):
     """
@@ -278,9 +270,7 @@ def is_valid_online_start(start_at, now=None):
     )
 
 
-# =====================================================
-# 5. QUYỀN XÁC NHẬN CỦA LỄ TÂN
-# =====================================================
+# 5. quyền xác nhận của lễ tân
 
 def can_receptionist_confirm(appointment, now=None):
     """Chỉ xác nhận lịch online hợp lệ, chưa đến giờ."""
@@ -332,9 +322,7 @@ def can_receptionist_mark_no_show(
 
     return now >= end_at
 
-# =====================================================
-# 6. TỔNG HỢP THÔNG TIN HIỂN THỊ
-# =====================================================
+# 6. tổng hợp thông tin hiển thị
 
 def get_appointment_policy(appointment, now=None):
     """Dữ liệu nghiệp vụ dùng cho route và template."""

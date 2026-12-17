@@ -60,6 +60,24 @@ def follow_up_display_status(row):
     return display_status(row)
 
 
+@booking_bp.app_template_global()
+def vaccination_can_book(row):
+    from app.vaccination import can_book
+    return can_book(row)
+
+
+@booking_bp.app_template_global()
+def vaccination_progress(row):
+    from app.vaccination import progress
+    return progress(row)
+
+
+@booking_bp.app_template_global()
+def vaccination_dose_label(row):
+    from app.vaccination import dose_label
+    return dose_label(row)
+
+
 def _owned_appointment(owner_id, appointment_id, lock=False):
     query = (db.session.query(Appointment)
              .join(Pet, Appointment.petID == Pet.petID)
@@ -283,9 +301,7 @@ def my_appointments():
         ),
     )
 
-# ==========================================================
-# PET OWNER - ONLINE APPOINTMENT BOOKING
-# ==========================================================
+# pet owner - online appointment booking
 def _require_pet_owner():
     if (
         current_user.status != "ACTIVE"
@@ -436,9 +452,7 @@ def _duplicate_booking_message(
         "xem lịch hẹn hiện tại."
     )
 
-# ==========================================================
-# API - AVAILABLE VETERINARIANS AND TIME SLOTS
-# ==========================================================
+# api - available veterinarians and time slots
 
 
 @booking_bp.get("/appointments/availability")
@@ -675,9 +689,7 @@ def appointment_availability():
     })
 
 
-# ==========================================================
-# CREATE ONLINE APPOINTMENT
-# ==========================================================
+# create online appointment
 
 
 @booking_bp.route(
@@ -717,6 +729,16 @@ def _appointment_form(appointment_id=None):
     from app.booking.follow_ups import booking_context, can_book
     follow_up = booking_context((request.form if request.method == "POST" else request.args).get("followUpID"),
         owner_id=owner_id)
+    from app.booking.vaccinations import booking_context as vaccine_context
+    from app.vaccination import can_book as can_book_vaccine
+    vaccination = vaccine_context((request.form if request.method == "POST" else request.args).get('vaccinationID'), owner_id=owner_id)
+    if vaccination:
+        if follow_up or appointment_id is not None:
+            abort(400, description='Không gắn đồng thời đề nghị tái khám và mũi tiêm hoặc gắn mới khi sửa lịch.')
+        if not can_book_vaccine(vaccination):
+            if vaccination.nextAppointment:
+                return redirect(url_for('booking.appointment_detail',appointment_id=vaccination.nextAppointmentID))
+            abort(409, description='Mũi tiêm không còn cần đặt lịch.')
     if follow_up and request.method == "GET" and not can_book(follow_up):
         if follow_up.appointment and follow_up.appointment.status not in ("CANCELLED", "NO_SHOW"):
             return redirect(url_for("booking.appointment_detail", appointment_id=follow_up.appointmentID))
@@ -779,6 +801,14 @@ def _appointment_form(appointment_id=None):
             scheduledDate=max(follow_up.scheduledDate, today).isoformat(),
             veterinarianID=str(follow_up.veterinarianID or ""), reason=("Tái khám: " + follow_up.reason)[:1000])
         pets = [pet for pet in pets if pet.petID == follow_up.petID]
+
+    if vaccination and request.method == 'GET':
+        form_data.update(petID=str(vaccination.petID), scheduledDate=max(vaccination.nextDueDate,today).isoformat(),
+            reason=('Tiêm phòng tiếp theo: '+vaccination.vaccine.name)[:1000])
+        if vaccination.nextDueDate > max_date:
+            form_data['scheduledDate'] = ''
+            flash(f'Ngày tiêm dự kiến ngoài khoảng đặt lịch {ONLINE_BOOKING_MAX_DAYS} ngày. Liên hệ phòng khám hoặc đặt lịch khi gần đến hạn.', 'warning')
+        pets = [pet for pet in pets if pet.petID == vaccination.petID]
 
     if editing is not None:
         form_data = {
@@ -1071,6 +1101,10 @@ def _appointment_form(appointment_id=None):
                         from app.booking.follow_ups import attach
                         db.session.flush()
                         attach(str(follow_up.followUpID), appointment, owner_id=owner_id)
+                    if vaccination:
+                        from app.booking.vaccinations import attach as attach_vaccine
+                        db.session.flush()
+                        attach_vaccine(str(vaccination.vaccinationID), appointment, owner_id=owner_id)
                     db.session.commit()
                     flash("Đã cập nhật lịch hẹn." if editing is not None else
                           "Đã gửi yêu cầu đặt lịch thành công! Vui lòng chờ Lễ tân xác nhận.", "success")
@@ -1125,11 +1159,10 @@ def _appointment_form(appointment_id=None):
         editing=editing,
         appointment_id=appointment_id,
         follow_up=follow_up,
+        vaccination=vaccination,
     )
     
-# ==========================================================
-# PET OWNER - APPOINTMENT DETAIL
-# ==========================================================
+# pet owner - appointment detail
 
 
 @booking_bp.get("/appointments/<int:appointment_id>")

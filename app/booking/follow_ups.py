@@ -23,7 +23,7 @@ def booking_context(raw_id, *, owner_id=None, pet_id=None, lock=False):
     if not raw_id:
         return None
     if not ready():
-        abort(503, description="Chưa có cấu trúc tái khám. Kiểm tra SQL database/schema/12_medical_vaccinations_followups.sql.")
+        abort(503, description="Chưa có cấu trúc tái khám. Kiểm tra SQL database/schema/011_vaccinations_followups.sql.")
     try:
         follow_id = int(raw_id)
         if not 0 < follow_id <= 9223372036854775807:
@@ -48,6 +48,8 @@ def linked_recommendation(appointment_id):
 
 
 def validate_linked_edit(appointment, pet_id, day):
+    from app.booking.vaccinations import validate_linked_edit as validate_vaccine
+    validate_vaccine(appointment, pet_id, day)
     # Caller holds the appointment lock; clinical linking also locks it.
     row = linked_recommendation(appointment.appointmentID)
     if row is None:

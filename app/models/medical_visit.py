@@ -1,4 +1,4 @@
-"""Mappings for database/schema/10_medical_visits.sql; no automatic schema creation."""
+"""Mappings for database/schema/009_medical_visits.sql; no automatic schema creation."""
 from app.extensions import db
 
 

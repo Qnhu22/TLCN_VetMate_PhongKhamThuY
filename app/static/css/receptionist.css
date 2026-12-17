@@ -1,7 +1,5 @@
 
-/* ========================================
-   VETMATE - RECEPTIONIST
-   ======================================== */
+/* vetmate - receptionist */
 
 .receptionist-nav-disabled {
     opacity: 0.48;
@@ -38,9 +36,7 @@
 }
 
 
-/* ========================================
-   RECEPTIONIST DASHBOARD
-   ======================================== */
+/* receptionist dashboard */
 
 .receptionist-dashboard {
     width: 100%;
@@ -252,9 +248,7 @@
 }
 
 
-/* ========================================
-   RECEPTIONIST - CUSTOMER LIST
-   ======================================== */
+/* receptionist - customer list */
 
 .receptionist-customers {
     width: 100%;
@@ -441,9 +435,7 @@
 }
 
 
-/* ========================================
-   CUSTOMER DETAIL
-   ======================================== */
+/* customer detail */
 
 .receptionist-detail-heading {
     margin-bottom: 26px;
@@ -576,9 +568,7 @@
 }
 
 
-/* =========================================
-   RECEPTIONIST - CREATE CUSTOMER
-========================================= */
+/* receptionist - create customer */
 
 .customer-create-page {
     max-width: 1050px;
@@ -819,12 +809,9 @@
 }
 
 
-/* =========================================
-   VETMATE - CREATE CUSTOMER THEME SUPPORT
-   Dán vào cuối receptionist.css
-   ========================================= */
+/* vetmate - create customer theme support dán vào cuối receptionist.css */
 
-/* Tiêu đề và mô tả */
+/* tiêu đề và mô tả */
 .customer-create-header h1 {
     color: var(--text-primary, #382a33);
 }
@@ -909,9 +896,7 @@
 }
 
 
-/* ==========================================
-   RECEPTIONIST - PET MANAGEMENT
-   ========================================== */
+/* receptionist - pet management */
 
 .receptionist-pets-page {
     width: 100%;
@@ -1152,7 +1137,7 @@
 }
 
 
-/* ===== Receptionist - Create Pet ===== */
+/* receptionist - create pet */
 
 .receptionist-pet-create-form {
     margin-top: 24px;
@@ -1264,7 +1249,7 @@
     }
 }
 
-/* ===== XEM TRƯỚC ẢNH THÚ CƯNG ===== */
+/* xem trước ảnh thú cưng */
 
 .receptionist-pet-upload {
     display: flex;
@@ -1316,7 +1301,7 @@
     }
 }
 
-/* ===== NÚT THÊM THÚ CƯNG ===== */
+/* nút thêm thú cưng */
 
 .receptionist-pets-heading {
     display: flex;
@@ -1367,9 +1352,7 @@
     }
 }
 
-/* =========================================
-   CUSTOMER DETAIL - PET SECTION HEADER
-   ========================================= */
+/* customer detail - pet section header */
 
 .receptionist-pets-section-header {
     display: flex;
@@ -1420,7 +1403,7 @@
     }
 }
 
-/* ===== VETMATE - RECEPTIONIST APPOINTMENTS ===== */
+/* vetmate - receptionist appointments */
 .receptionist-appointments-page { color: var(--text-primary, #283044); }
 .receptionist-appointments-heading { display:flex; justify-content:space-between; align-items:center; gap:20px; }
 .receptionist-appointments-heading h1 { color:var(--text-primary, #283044); }
@@ -1572,7 +1555,7 @@
 }
 
 
-/* ===== VETMATE - APPOINTMENT CHECK-IN ===== */
+/* vetmate - appointment check-in */
 
 .vm-checkin-section {
     margin-top: 26px;
@@ -1652,7 +1635,7 @@
 }
 
 
-/* ===== VETMATE - RECEPTIONIST QUEUE ===== */
+/* vetmate - receptionist queue */
 
 .vm-queue-page {
     max-width: 1500px;
@@ -1811,7 +1794,7 @@
 }
 
 
-/* ===== VETMATE - ONLINE APPOINTMENT APPROVAL ===== */
+/* vetmate - online appointment approval */
 
 .vm-approval-section {
     margin-top: 26px;
@@ -1894,12 +1877,9 @@
 }
 
 
-/* ==========================================
-   VETMATE - RECEPTIONIST THEME FIX
-   Default / Light / Dark
-   ========================================== */
+/* vetmate - receptionist theme fix default / light / dark */
 
-/* Đồng bộ biến màu với theme.css */
+/* đồng bộ biến màu với theme.css */
 
 .receptionist-body {
     --border-color: var(--border);
@@ -2075,10 +2055,7 @@ html[data-theme="dark"]
     }
 }
 
-/* ==========================================
-   VETMATE - APPOINTMENT MANAGEMENT V2
-   Stage 6.1
-   ========================================== */
+/* vetmate - appointment management v2 stage 6.1 */
 
 .vm-appointment-stats {
     margin-bottom: 22px;
@@ -2273,9 +2250,7 @@ html[data-theme="dark"] .vm-appointment-tab.is-active {
     }
 }
 
-/* =====================================================
-   APPOINTMENTS - CLICKABLE ROW & STATUS ALIGNMENT
-   ===================================================== */
+/* appointments - clickable row & status alignment */
 
 .receptionist-appointment-table .vm-appointment-status-stack {
     display: inline-flex;
@@ -2342,10 +2317,7 @@ html[data-theme="dark"] .vm-appointment-tab.is-active {
     }
 }
 
-/* =====================================================
-   VETMATE - RECEPTIONIST APPOINTMENT CONFIRMATION
-   Stage 6.4
-   ===================================================== */
+/* vetmate - receptionist appointment confirmation stage 6.4 */
 
 .vm-reception-detail-warning {
     margin: 18px 0 24px;
@@ -2456,9 +2428,7 @@ html[data-theme="dark"] .vm-reception-confirmation-notice.is-available {
 }
 
 
-/* =====================================================
-   6.5.2 - APPOINTMENT ACTIONS
-   ===================================================== */
+/* 6.5.2 - appointment actions */
 
 .vm-appointment-action-fold {
     margin-top: 18px;
@@ -2576,3 +2546,8 @@ html[data-theme="dark"] .vm-no-show-section {
 .vm-cancel-request .vm-approval-reject-form { margin-top: 0; }
 .vm-cancel-request .vm-action-help { color: var(--text-secondary); }
 @media (max-width: 767px) { .vm-cancel-request { padding: 16px; } .vm-cancel-request summary { box-sizing: border-box; } }
+
+/* Emergency cases stay visibly separate from routine queue numbers. */
+.receptionist-body .vm-queue-group th { background: var(--dashboard-primary-soft); color: var(--dashboard-text); padding: 14px 12px; font-weight: 750; }
+.receptionist-body .vm-queue-emergency-notice { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:18px 0; padding:14px 18px; border:1px solid var(--dashboard-border); border-inline-start:4px solid var(--dashboard-danger); border-radius:12px; background:var(--dashboard-surface-solid); color:var(--dashboard-text); }
+.receptionist-body .vm-queue-emergency-notice a { color:var(--dashboard-text); font-weight:700; text-decoration:underline; text-underline-offset:3px; }

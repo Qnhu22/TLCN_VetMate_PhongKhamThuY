@@ -240,9 +240,7 @@ document.addEventListener(
         );
 
 
-        /* =================================================
-           UPDATE CHART WHEN THEME CHANGES
-           ================================================= */
+        /* update chart when theme changes */
 
         const observer =
             new MutationObserver(

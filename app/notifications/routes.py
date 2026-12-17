@@ -47,6 +47,13 @@ def role():
 
 def owned(view):
     q = Notification.query.filter_by(userID=current_user.userID)
+    # Waiting alerts represent current work, not a permanent claim that a case
+    # is unassigned. Preserve records while hiding resolved alerts and badges.
+    waiting_emergency = db.exists().where(Appointment.appointmentID == Notification.referenceID,
+        Appointment.appointmentType == "EMERGENCY", Appointment.status == "CHECKED_IN",
+        Appointment.veterinarianID.is_(None))
+    q = q.filter(db.or_(Notification.type.notin_(("EMERGENCY_WAITING", "MANAGER_EMERGENCY_WAITING")),
+        db.and_(Notification.referenceType == "APPOINTMENT", waiting_emergency)))
     if view == "manager":
         allowed=[]
         if all(current_user.has_permission(p) for p in ("QLPK_LEAVE_VIEW", "QLPK_LEAVE_REVIEW")):
@@ -59,6 +66,18 @@ def owned(view):
         return q.filter(Notification.type.startswith("MANAGER_", autoescape=True),db.or_(*allowed) if allowed else db.false())
     if view == "veterinarian":
         staff_id, vet_id = g.notification_staff.staffID, g.notification_veterinarian.veterinarianID
+        # Older coordination events reference the lead's schedule. Match their
+        # exact generated case-code prefix without exposing unassigned records.
+        coordination_pending = db.exists(db.select(1).select_from(Appointment).join(WorkingSchedule,
+            WorkingSchedule.workDate == Appointment.scheduledDate).where(
+            WorkingSchedule.scheduleID == Notification.referenceID,
+            WorkingSchedule.veterinarianID == vet_id, WorkingSchedule.isEmergencyLead.is_(True),
+            WorkingSchedule.status == "AVAILABLE", Appointment.appointmentType == "EMERGENCY",
+            Appointment.status == "CHECKED_IN", Appointment.veterinarianID.is_(None),
+            db.func.substr(Notification.content, 1, db.func.length(Appointment.appointmentCode) + len("Lượt "))
+                == db.literal("Lượt ") + Appointment.appointmentCode))
+        q = q.filter(db.or_(Notification.type != "VET_EMERGENCY_COORDINATION",
+            db.and_(Notification.referenceType == "WORKING_SCHEDULE", coordination_pending)))
         allowed = []
         if current_user.has_permission("VISIT_VIEW_ASSIGNED"):
             allowed.append(db.and_(Notification.referenceType == "MEDICAL_VISIT", db.exists(
@@ -87,7 +106,7 @@ def owned(view):
                     VisitVeterinarian.veterinarianID == vet_id))))
         return q.filter(Notification.type.startswith("VET_", autoescape=True),
             db.or_(*allowed) if allowed else db.false())
-    vaccine_notice = Notification.type.in_(("VACCINATION_DUE_SOON", "VACCINATION_DUE"))
+    vaccine_notice = Notification.type.startswith("VACCINATION_", autoescape=True)
     follow_notice = Notification.type.startswith("FOLLOW_UP_", autoescape=True)
     if view == "booking":
         q=q.filter(Notification.type!="EMERGENCY_WAITING")
@@ -157,7 +176,7 @@ def target(n, view):
             pet = Pet.query.join(OwnerProfile).filter(Pet.petID == record.petID,
                 OwnerProfile.userID == current_user.userID).first()
             if pet:
-                return url_for("pets.health", pet_id=pet.petID) + "#vaccines"
+                return url_for("pets.health", pet_id=pet.petID) + f"#vaccination-{record.vaccinationID}"
         return None
     if view == "receptionist" and n.type == "EMERGENCY_WAITING" and n.referenceType == "APPOINTMENT":
         return url_for("receptionist.emergency_detail",appointment_id=n.referenceID)

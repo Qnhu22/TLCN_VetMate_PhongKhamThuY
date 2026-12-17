@@ -1,0 +1,15 @@
+{% extends 'layouts/manager.html' %}
+{% block title %}Thiết lập vaccine | VetMate{% endblock %}
+{% block content %}<div class="manager-section-heading"><h1>{{ 'Chỉnh sửa' if row else 'Thêm' }} vaccine</h1><a class="manager-button manager-button-secondary" href="{{ url_for('manager.inventory_vaccines') }}">← Danh mục vaccine</a></div>
+<section class="manager-panel">{% if error %}<p class="manager-notice manager-notice-error" role="alert">{{ error }}</p>{% endif %}<form method="post" class="manager-form"><input type="hidden" name="csrf_token" value="{{ manager_csrf_token() }}"><input type="hidden" name="revision" value="{{ revision }}">
+<label>Tên vaccine<input name="name" maxlength="200" required value="{{ values.get('name','') or '' }}"></label>
+<label>Nhà sản xuất<input name="manufacturer" maxlength="200" value="{{ values.get('manufacturer','') or '' }}"></label>
+<label>Bệnh phòng ngừa<textarea name="targetDisease" required maxlength="2000">{{ values.get('targetDisease','') or '' }}</textarea></label>
+<label>Loài áp dụng<select name="speciesID"><option value="">Không giới hạn theo loài</option>{% for s in species %}<option value="{{ s.speciesID }}" {{ 'selected' if values.get('speciesID','')|string == s.speciesID|string }}>{{ s.name }}</option>{% endfor %}</select></label>
+<label>Sản phẩm vaccine trong kho<select name="stockProductID"><option value="">Chưa liên kết</option>{% for p in products %}<option value="{{ p.productID }}" {{ 'selected' if values.get('stockProductID','')|string == p.productID|string }}>{{ p.productCode }} · {{ p.name }} · {{ p.unit }} · {{ p.status }}</option>{% endfor %}</select></label>
+<label>Số mũi cơ bản<input name="primaryDoseCount" type="number" min="1" max="10" required value="{{ values.get('primaryDoseCount',1) }}"></label>
+{% set intervals=values.get('primaryIntervals',[]) %}<label>Khoảng cách từng mũi, tính bằng ngày<input name="primaryIntervals" value="{{ intervals if intervals is string else intervals|join(', ') }}" maxlength="80" placeholder="Ví dụ cấu trúc: 21, 28"></label>
+<p>Hai khoảng cách tương ứng đợt ba mũi. Nhập theo tài liệu sản phẩm đã được đối chiếu, không dùng ví dụ làm lịch tiêm mặc định.</p>
+<label>Chu kỳ tiêm nhắc lại sau đợt cơ bản (ngày)<input name="boosterIntervalDays" type="number" min="1" max="3650" value="{{ values.get('boosterIntervalDays','') or '' }}"></label>
+<label class="manager-check"><input type="checkbox" name="isActive" value="1" {{ 'checked' if values.get('isActive') in [true,'1'] }}>Đang hoạt động</label>
+<p>Thay đổi lịch chỉ áp dụng cho đợt mới. Các đợt đã bắt đầu giữ lịch đã chốt; bác sĩ có thể điều chỉnh ngày từng mũi có lý do.</p><button class="manager-button manager-button-primary">Lưu vaccine</button></form></section>{% endblock %}

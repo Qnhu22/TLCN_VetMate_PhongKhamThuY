@@ -67,6 +67,7 @@ def create_app() -> Flask:
     )
 
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    app.config["PUBLIC_BASE_URL"] = os.getenv("PUBLIC_BASE_URL", "http://127.0.0.1:5000").rstrip('/')
     app.config["SERVICE_PRICING_ENABLED"] = os.getenv("SERVICE_PRICING_ENABLED", "true").lower() == "true"
     
     app.config["MAX_CONTENT_LENGTH"] = (

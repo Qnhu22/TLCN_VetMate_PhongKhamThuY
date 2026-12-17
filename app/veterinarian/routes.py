@@ -26,13 +26,8 @@ def vet_local(value):
 
 @veterinarian_bp.app_template_filter("vet_qty")
 def vet_qty(value):
-    from decimal import Decimal
-    if value is None:
-        return "—"
-    raw = format(Decimal(str(value)), ",f")
-    if "." in raw:
-        raw = raw.rstrip("0").rstrip(".")
-    return raw.translate(str.maketrans({",": ".", ".": ","}))
+    from app import format_quantity
+    return format_quantity(value)
 
 
 @veterinarian_bp.context_processor

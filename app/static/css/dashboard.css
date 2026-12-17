@@ -1,12 +1,7 @@
-/* =========================================================
-   VETMATE DASHBOARD
-   File: app/static/css/dashboard.css
-   ========================================================= */
+/* vetmate dashboard file: app/static/css/dashboard.css */
 
 
-/* =========================================================
-   1. THEME TOKENS
-   ========================================================= */
+/* 1. theme tokens */
 
 :root {
     --dashboard-bg: #f7f4f7;
@@ -58,9 +53,7 @@
 }
 
 
-/* =========================================================
-   2. LIGHT THEME
-   ========================================================= */
+/* 2. light theme */
 
 html[data-theme="light"] {
     --dashboard-bg: #f4f8fb;
@@ -85,9 +78,7 @@ html[data-theme="light"] {
 }
 
 
-/* =========================================================
-   3. DARK THEME
-   ========================================================= */
+/* 3. dark theme */
 
 html[data-theme="dark"] {
     --dashboard-bg: #131a29;
@@ -124,9 +115,7 @@ html[data-theme="dark"] {
 }
 
 
-/* =========================================================
-   4. RESET
-   ========================================================= */
+/* 4. reset */
 
 * {
     box-sizing: border-box;
@@ -188,9 +177,7 @@ img {
 }
 
 
-/* =========================================================
-   5. MAIN SHELL
-   ========================================================= */
+/* 5. main shell */
 
 .dashboard-shell {
     min-height: 100vh;
@@ -210,9 +197,7 @@ img {
 }
 
 
-/* =========================================================
-   6. SIDEBAR
-   ========================================================= */
+/* 6. sidebar */
 
 .dashboard-sidebar {
     position: fixed;
@@ -390,9 +375,7 @@ img {
 }
 
 
-/* =========================================================
-   7. SIDEBAR NAVIGATION
-   ========================================================= */
+/* 7. sidebar navigation */
 
 .sidebar-nav {
     display: flex;
@@ -487,9 +470,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   8. SIDEBAR FOOTER
-   ========================================================= */
+/* 8. sidebar footer */
 
 .sidebar-footer {
     padding-top: 18px;
@@ -528,9 +509,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   9. OVERLAY
-   ========================================================= */
+/* 9. overlay */
 
 .dashboard-overlay {
     position: fixed;
@@ -554,9 +533,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   10. TOPBAR
-   ========================================================= */
+/* 10. topbar */
 
 .dashboard-topbar {
     position: sticky;
@@ -622,9 +599,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   11. TOPBAR SEARCH
-   ========================================================= */
+/* 11. topbar search */
 
 .topbar-search {
     width: min(480px, 100%);
@@ -702,9 +677,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   12. TOPBAR BUTTONS
-   ========================================================= */
+/* 12. topbar buttons */
 
 .topbar-button {
     position: relative;
@@ -759,9 +732,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   13. PROFILE TRIGGER
-   ========================================================= */
+/* 13. profile trigger */
 
 .topbar-profile {
     position: relative;
@@ -847,9 +818,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   14. PROFILE DROPDOWN
-   ========================================================= */
+/* 14. profile dropdown */
 
 .profile-dropdown {
     position: absolute;
@@ -972,9 +941,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   15. CONTENT
-   ========================================================= */
+/* 15. content */
 
 .dashboard-content {
     width: 100%;
@@ -985,9 +952,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   16. DASHBOARD HEADING
-   ========================================================= */
+/* 16. dashboard heading */
 
 .dashboard-heading {
     display: flex;
@@ -1074,9 +1039,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   17. BUTTONS
-   ========================================================= */
+/* 17. buttons */
 
 .dashboard-primary-button,
 .dashboard-secondary-button {
@@ -1173,9 +1136,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   18. STAT CARDS
-   ========================================================= */
+/* 18. stat cards */
 
 .stats-grid {
     display: grid;
@@ -1322,9 +1283,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   19. DASHBOARD GRID
-   ========================================================= */
+/* 19. dashboard grid */
 
 .dashboard-grid {
     display: grid;
@@ -1344,9 +1303,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   20. PANELS
-   ========================================================= */
+/* 20. panels */
 
 .dashboard-panel {
     min-width: 0;
@@ -1409,9 +1366,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   21. SELECT / FILTER
-   ========================================================= */
+/* 21. select / filter */
 
 .dashboard-select {
     min-height: 36px;
@@ -1437,9 +1392,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   22. CHART AREA
-   ========================================================= */
+/* 22. chart area */
 
 .chart-placeholder {
     position: relative;
@@ -1476,9 +1429,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   23. ROLE SUMMARY
-   ========================================================= */
+/* 23. role summary */
 
 .role-summary {
     display: flex;
@@ -1543,9 +1494,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   24. ACTIVITY
-   ========================================================= */
+/* 24. activity */
 
 .activity-list {
     display: flex;
@@ -1612,9 +1561,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   25. QUICK ACTIONS
-   ========================================================= */
+/* 25. quick actions */
 
 .quick-actions {
     display: grid;
@@ -1683,9 +1630,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   26. EMPTY STATE
-   ========================================================= */
+/* 26. empty state */
 
 .empty-state {
     padding: 24px 12px;
@@ -1697,9 +1642,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   27. DASHBOARD MASCOT
-   ========================================================= */
+/* 27. dashboard mascot */
 
 .sidebar-mascot {
     width: 100%;
@@ -1756,9 +1699,7 @@ html[data-theme="light"] .sidebar-item.is-active {
     text-align: center;
 }
 
-/* =========================================================
-   LOGIN MASCOT PLACEMENT
-   ========================================================= */
+/* login mascot placement */
 
 .login-card > .vetmate-mascot {
     position: absolute;
@@ -1782,9 +1723,7 @@ html[data-theme="light"] .sidebar-item.is-active {
     transform: rotate(5deg);
 }
 
-/* =========================================================
-   28. MASCOT INTERACTION
-   ========================================================= */
+/* 28. mascot interaction */
 
 .mascot-message {
     opacity: 0.86;
@@ -1801,9 +1740,7 @@ html[data-theme="light"] .sidebar-item.is-active {
 }
 
 
-/* =========================================================
-   29. ACCESSIBILITY
-   ========================================================= */
+/* 29. accessibility */
 
 button:focus-visible,
 a:focus-visible,
@@ -1827,9 +1764,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   30. TABLET
-   ========================================================= */
+/* 30. tablet */
 
 @media (max-width: 1180px) {
     .stats-grid {
@@ -1844,9 +1779,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   31. MOBILE / SMALL TABLET SIDEBAR
-   ========================================================= */
+/* 31. mobile / small tablet sidebar */
 
 @media (max-width: 1024px) {
     .dashboard-main {
@@ -1902,9 +1835,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   32. MOBILE
-   ========================================================= */
+/* 32. mobile */
 
 @media (max-width: 720px) {
     :root {
@@ -2033,9 +1964,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   33. VERY SMALL MOBILE
-   ========================================================= */
+/* 33. very small mobile */
 
 @media (max-width: 460px) {
     .topbar-search input::placeholder {
@@ -2081,9 +2010,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   34. REDUCED MOTION
-   ========================================================= */
+/* 34. reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
     *,
@@ -2098,9 +2025,7 @@ select:focus-visible {
     }
 }
 
-/* =========================================================
-   WELCOME + MASCOT
-   ========================================================= */
+/* welcome + mascot */
 
 .dashboard-welcome {
     min-width: 0;
@@ -2208,9 +2133,7 @@ select:focus-visible {
         translateX(0);
 }
 
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
+/* responsive */
 
 @media (max-width: 900px) {
     .dashboard-welcome-mascot .mascot-message {
@@ -2241,9 +2164,7 @@ select:focus-visible {
     }
 }
 
-/* =========================================================
-   DESKTOP SIDEBAR COLLAPSED
-   ========================================================= */
+/* desktop sidebar collapsed */
 
 @media (min-width: 1025px) {
 
@@ -2330,9 +2251,7 @@ select:focus-visible {
     }
 }
 
-/* =========================================================
-   ADMIN USERS PAGE
-   ========================================================= */
+/* admin users page */
 
 .page-heading {
     display: flex;
@@ -3122,9 +3041,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   USERS RESPONSIVE
-   ========================================================= */
+/* users responsive */
 
 @media (max-width: 1100px) {
     .users-filter-form {
@@ -3218,9 +3135,7 @@ select:focus-visible {
     }
 }
 
-/* =========================================================
-   CREATE USER PAGE
-   ========================================================= */
+/* create user page */
 
 .create-user-page {
     width: 100%;
@@ -3818,9 +3733,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   CREATE USER RESPONSIVE
-   ========================================================= */
+/* create user responsive */
 
 @media (max-width: 1000px) {
     .create-user-layout {
@@ -3867,9 +3780,7 @@ select:focus-visible {
     }
 }
 
-/* =========================================================
-   USER ACTION MENU
-   ========================================================= */
+/* user action menu */
 
 .user-action-cell {
     position: relative;
@@ -4116,9 +4027,7 @@ select:focus-visible {
     line-height: 1.4;
 }
 
-/* =========================================================
-   ACCOUNT DETAIL PAGE
-   ========================================================= */
+/* account detail page */
 
 .account-detail-page {
     width: 100%;
@@ -5123,9 +5032,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   MODAL BASE
-   ========================================================= */
+/* modal base */
 
 .vm-modal {
     position: fixed;
@@ -5221,9 +5128,7 @@ select:focus-visible {
     gap: 8px;
 }
 
-/* =========================================================
-   ROLE MANAGEMENT MODAL
-   ========================================================= */
+/* role management modal */
 
 .account-role-modal-panel {
     width: min(610px, 100%);
@@ -5542,9 +5447,7 @@ select:focus-visible {
 
 }
 
-/* =========================================================
-   STATUS MANAGEMENT MODAL
-   ========================================================= */
+/* status management modal */
 
 .account-status-modal-panel {
     width: min(600px, 100%);
@@ -5897,9 +5800,7 @@ select:focus-visible {
     cursor: pointer;
 }
 
-/* =========================================================
-   PASSWORD MANAGEMENT MODAL
-   ========================================================= */
+/* password management modal */
 
 .account-password-modal-panel {
     width: min(540px, 100%);
@@ -6180,9 +6081,7 @@ select:focus-visible {
 
 }
 
-/* =========================================================
-   AVATAR MANAGEMENT MODAL
-   ========================================================= */
+/* avatar management modal */
 
 .account-avatar-modal-panel {
     width: min(620px, 100%);
@@ -6709,9 +6608,7 @@ select:focus-visible {
 
 }
 
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
+/* responsive */
 
 @media (max-width: 1100px) {
 
@@ -6832,9 +6729,7 @@ select:focus-visible {
 
 }
 
-/* =========================================================
-   USER ACTIVITY PLACEHOLDER
-   ========================================================= */
+/* user activity placeholder */
 
 .user-activity-page {
     width: 100%;
@@ -6948,9 +6843,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   MOBILE ACTION MENU
-   ========================================================= */
+/* mobile action menu */
 
 @media (max-width: 760px) {
 
@@ -7015,9 +6908,7 @@ select:focus-visible {
 
 }
 
-/* =========================================================
-   DASHBOARD TOAST
-   ========================================================= */
+/* dashboard toast */
 
 .dashboard-toast-container {
     position: fixed;
@@ -7163,9 +7054,7 @@ select:focus-visible {
     }
 }
 
-/* =========================================================
-   ADMIN USER DETAIL
-   ========================================================= */
+/* admin user detail */
 
 .user-detail-page {
     width: 100%;
@@ -7175,9 +7064,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   HEADER
-   ========================================================= */
+/* header */
 
 .user-detail-header {
     display: flex;
@@ -7258,9 +7145,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   EDIT NOTICE
-   ========================================================= */
+/* edit notice */
 
 .user-edit-notice {
     display: flex;
@@ -7332,9 +7217,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   MAIN LAYOUT
-   ========================================================= */
+/* main layout */
 
 .user-detail-layout {
     display: grid;
@@ -7348,9 +7231,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   PROFILE CARD
-   ========================================================= */
+/* profile card */
 
 .user-profile-card {
     position: sticky;
@@ -7589,9 +7470,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   CONTENT
-   ========================================================= */
+/* content */
 
 .user-detail-content {
     min-width: 0;
@@ -7673,9 +7552,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   FIELDS
-   ========================================================= */
+/* fields */
 
 .user-detail-fields {
     display: grid;
@@ -7810,9 +7687,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   TWO CARD GRID
-   ========================================================= */
+/* two card grid */
 
 .user-detail-grid {
     display: grid;
@@ -7823,9 +7698,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   ROLE
-   ========================================================= */
+/* role */
 
 .user-role-list {
     display: flex;
@@ -7895,9 +7768,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   STATUS
-   ========================================================= */
+/* status */
 
 .user-status-panel {
     display: flex;
@@ -7974,9 +7845,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   EDIT-ONLY CARD ACTION
-   ========================================================= */
+/* edit-only card action */
 
 .user-detail-card-action {
     width: 100%;
@@ -8021,9 +7890,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   SECURITY
-   ========================================================= */
+/* security */
 
 .user-security-row {
     display: flex;
@@ -8082,9 +7949,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   SYSTEM INFO
-   ========================================================= */
+/* system info */
 
 .user-system-grid {
     display: grid;
@@ -8124,9 +7989,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   EMPTY
-   ========================================================= */
+/* empty */
 
 .user-detail-empty {
     padding: 18px;
@@ -8142,9 +8005,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   DIALOG / MODAL
-   ========================================================= */
+/* dialog / modal */
 
 .dashboard-dialog {
     position: fixed;
@@ -8232,9 +8093,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   DANGER BUTTON
-   ========================================================= */
+/* danger button */
 
 .dashboard-danger-button {
     display: inline-flex;
@@ -8269,9 +8128,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   RESPONSIVE - TABLET
-   ========================================================= */
+/* responsive - tablet */
 
 @media (max-width: 1080px) {
 
@@ -8289,9 +8146,7 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   RESPONSIVE - SMALL TABLET / MOBILE
-   ========================================================= */
+/* responsive - small tablet / mobile */
 
 @media (max-width: 760px) {
 
@@ -8334,9 +8189,7 @@ select:focus-visible {
 
 }
 
-/* =========================================================
-   DARK MODE NATIVE SELECT
-   ========================================================= */
+/* dark mode native select */
 
 html[data-theme="dark"] select {
     color-scheme: dark;
@@ -8374,9 +8227,7 @@ html[data-theme="dark"]
     color: #f5eef4;
 }
 
-/* =========================================================
-   ADMIN AUDIT LOG / ACTIVITY PAGE
-   ========================================================= */
+/* admin audit log / activity page */
 
 .audit-panel {
     background: var(--dashboard-surface-solid, var(--surface, #ffffff));
