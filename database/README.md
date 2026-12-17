@@ -29,6 +29,7 @@ database/
 ├── data02/               14 file + images/ chuẩn hóa danh mục thực tế
 ├── data03/               16 file dữ liệu nền & tồn kho ban đầu
 ├── data04/               10 file dữ liệu nghiệp vụ liên kết
+├── merge09/              Bộ SQL nâng cấp chính thức cho vetmate_integration (audit, upgrade, verify)
 └── testing/               Dữ liệu kiểm thử cục bộ (ignored, nếu có)
 ```
 
@@ -45,11 +46,11 @@ Tám schema nghiệp vụ: `auth`, `clinic`, `booking`, `medical`, `inventory`, 
 
 ## Phân tách 3 quy trình vận hành database
 
-### A. Khởi tạo database mới (dự kiến — xác nhận thực thi tại MERGE09)
+### A. Khởi tạo database mới (đã kiểm thử thực tế trên `vetmate_merge09_fresh`)
 
 - Dành cho môi trường PostgreSQL trắng hoàn toàn.
-- Chạy lần lượt đúng thứ tự `001` → `033` trong bảng **Thứ tự khi dựng database mới** bên dưới (kiểm tra điều kiện tiên quyết từng bước; `028`–`029` chỉ chạy khi đã có tài khoản nhân viên/bác sĩ).
-- Bộ thứ tự gộp `001`–`033` trên môi trường trắng được đánh dấu **dự kiến**, sẽ kiểm thử thực thi end-to-end tại MERGE09.
+- Chạy lần lượt đúng thứ tự `001` → `033` trong bảng **Thứ tự khi dựng database mới** bên dưới (kiểm tra điều kiện tiên quyết từng bước; `028`–`029` chỉ chạy khi đã có tài khoản nhân viên/bác sĩ; `034` tùy chọn cho 4 vaccine MSD).
+- Bộ thứ tự `001`–`034` đã được chạy thử với `psql -v ON_ERROR_STOP=1` trên `vetmate_merge09_fresh`: `34/34` bước thành công (`0` lỗi), tạo đủ **94 bảng** khớp với database nâng cấp (đã bổ sung `auth."customerActivationLinks"` vào `schema/002_auth.sql`).
 
 ### B. Nâng cấp database hiện tại (`vetmate_integration`)
 
