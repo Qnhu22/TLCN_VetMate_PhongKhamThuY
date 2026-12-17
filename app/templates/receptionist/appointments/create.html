@@ -24,7 +24,7 @@
         <form method="get" class="vm-booking-field">
           <label for="follow-up-choice">Đề nghị tái khám</label>
           <div class="vm-booking-prefill-row">
-            <select id="follow-up-choice" name="followUpID">
+            <select id="follow-up-choice" name="followUpID" onchange="this.form.submit()">
               <option value="">Lịch khám thông thường</option>
               {% for item in follow_up_choices %}
               <option value="{{ item.followUpID }}" {{ 'selected' if follow_up and follow_up.followUpID == item.followUpID else '' }}>#{{ item.followUpID }} · {{ item.scheduledDate.strftime('%d/%m/%Y') }} · {{ item.reason[:80] }}</option>
@@ -38,7 +38,7 @@
         <form method="get" class="vm-booking-field">
           <label for="vaccination-choice">Tiêm phòng tiếp theo</label>
           <div class="vm-booking-prefill-row">
-            <select id="vaccination-choice" name="vaccinationID">
+            <select id="vaccination-choice" name="vaccinationID" onchange="this.form.submit()">
               <option value="">Chọn mũi cần đặt lịch</option>
               {% for r in vaccination_choices %}
               <option value="{{ r.vaccinationID }}" {{ 'selected' if vaccination and vaccination.vaccinationID == r.vaccinationID else '' }}>{{ r.vaccine.name }} · {{ r.nextDueDate.strftime('%d/%m/%Y') }}</option>
