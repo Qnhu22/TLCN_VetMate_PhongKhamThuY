@@ -62,9 +62,14 @@ def create_app() -> Flask:
         "vetmate-development-secret-key",
     )
 
-    app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
-        "DATABASE_URL"
-    )
+    db_url = os.getenv("DATABASE_URL")
+    if db_url:
+        if db_url.startswith("postgres://"):
+            db_url = "postgresql+psycopg://" + db_url[len("postgres://"):]
+        elif db_url.startswith("postgresql://"):
+            db_url = "postgresql+psycopg://" + db_url[len("postgresql://"):]
+
+    app.config["SQLALCHEMY_DATABASE_URI"] = db_url
 
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["PUBLIC_BASE_URL"] = os.getenv("PUBLIC_BASE_URL", "http://127.0.0.1:5000").rstrip('/')
