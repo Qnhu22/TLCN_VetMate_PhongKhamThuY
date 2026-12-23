@@ -25,6 +25,6 @@
 <button type="submit" form="shop-filter-form" class="shop-outline">Áp dụng</button></div></div>
 {% if error %}<p class="shop-empty" role="alert">{{ error }}</p>{% endif %}
 <div class="shop-grid">{% for item in result["items"] %}{% set p=item.product %}{% include 'shop/_product_card.html' %}{% else %}{% if not error %}<div class="shop-empty"><i class="bi bi-search" aria-hidden="true"></i><h3>Chưa tìm thấy sản phẩm phù hợp</h3><p>Thử đổi từ khóa hoặc khoảng giá để tìm sản phẩm cho bé yêu.</p><a class="shop-button" href="{{ url_for('shop.index') }}">Xóa bộ lọc</a></div>{% endif %}{% endfor %}</div>
-{% if result.pages>1 %}<nav class="shop-pagination" aria-label="Phân trang">{% if result.page>1 %}<a href="{{ url_for('shop.index',page=result.page-1,**filters) }}">← Trước</a>{% endif %}<span>Trang {{ result.page }} / {{ result.pages }}</span>{% if result.page<result.pages %}<a href="{{ url_for('shop.index',page=result.page+1,**filters) }}">Sau →</a>{% endif %}</nav>{% endif %}</div></div></section>
+{% from "components/pagination_u449.html" import render_u449_pagination %}{{ render_u449_pagination(result.page, result.pages, aria_label="Phân trang", endpoint="shop.index", extra_args=filters) }}</div></div></section>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static',filename='js/shop.js') }}" defer></script>{% endblock %}

@@ -61,6 +61,16 @@ def home():
                 "lịch tiêm phòng và các mốc chăm sóc quan trọng."
             ),
         },
+        {
+            "image": "images/home/hero-04.jpg",
+            "position": "center 42%",
+            "eyebrow": "Chăm sóc toàn diện",
+            "title": "An tâm đồng hành cùng phòng khám VetMate",
+            "description": (
+                "Đặt lịch khám, theo dõi tiêm phòng và mua sắm "
+                "sản phẩm chăm sóc thú cưng tại một nơi."
+            ),
+        },
     ]
 
     from app.shop.vouchers import cards, viewer

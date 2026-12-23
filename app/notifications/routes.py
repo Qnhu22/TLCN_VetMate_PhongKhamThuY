@@ -13,6 +13,10 @@ def role():
     if current_user.status != "ACTIVE":
         abort(403)
     view = request.args.get("view", "owner")
+    if view == "admin":
+        if not current_user.has_role("SYSTEM_ADMIN"):
+            abort(403)
+        return "admin"
     if view in ("manager", "veterinarian"):
         role_code = "CLINIC_MANAGER" if view == "manager" else "VETERINARIAN"
         if not current_user.has_role(role_code):
@@ -54,6 +58,8 @@ def owned(view):
         Appointment.veterinarianID.is_(None))
     q = q.filter(db.or_(Notification.type.notin_(("EMERGENCY_WAITING", "MANAGER_EMERGENCY_WAITING")),
         db.and_(Notification.referenceType == "APPOINTMENT", waiting_emergency)))
+    if view == "admin":
+        return q.filter(Notification.type.startswith("ADMIN_", autoescape=True))
     if view == "manager":
         allowed=[]
         if all(current_user.has_permission(p) for p in ("QLPK_LEAVE_VIEW", "QLPK_LEAVE_REVIEW")):
@@ -136,6 +142,12 @@ def owned(view):
 
 
 def target(n, view):
+    if view == "admin":
+        if n.referenceType == "USER" and n.referenceID:
+            from app.models import User
+            if db.session.get(User, n.referenceID) is not None:
+                return url_for("admin.user_detail", user_id=n.referenceID)
+        return url_for("admin.system_audit")
     if view == "manager":
         if n.type == "MANAGER_EMERGENCY_WAITING" and n.referenceType == "APPOINTMENT":
             return url_for("receptionist.emergency_detail",appointment_id=n.referenceID)
@@ -199,9 +211,9 @@ def target(n, view):
 
 def notification_item(n, view):
     url = target(n, view)
-    item = dict(id=str(n.notificationID), title=n.title, kind=n.referenceType,
+    item = dict(id=str(n.notificationID), title=n.title, kind=n.referenceType, type=n.type,
                 content=n.content, read=n.isRead, created=n.createdAt.isoformat(), url=url)
-    item['actionLabel'] = ('Xem đơn hàng' if n.referenceType == 'SHOP_ORDER' else 'Xem hồ sơ tái khám' if n.referenceType == 'FOLLOW_UP' else 'Xem hồ sơ tiêm' if n.referenceType == 'VACCINATION' else 'Xem chi tiết' if view in ('manager', 'veterinarian') else 'Xem lịch hẹn')
+    item['actionLabel'] = ('Xem đơn hàng' if n.referenceType == 'SHOP_ORDER' else 'Xem hồ sơ tái khám' if n.referenceType == 'FOLLOW_UP' else 'Xem hồ sơ tiêm' if n.referenceType == 'VACCINATION' else 'Xem chi tiết' if view in ('manager', 'veterinarian', 'admin') else 'Xem lịch hẹn')
     if n.referenceType == 'SHOP_ORDER' and url:
         order = db.session.execute(db.text('SELECT "orderCode", "deliveryMethod", "createdAt" FROM billing.orders WHERE "orderID"=:id'), {'id': n.referenceID}).mappings().first()
         if order:
@@ -234,10 +246,11 @@ def index():
         token = secrets.token_urlsafe(32)
         session["notification_csrf"] = token
     page = min(max(request.args.get("page", 1, type=int) or 1, 1), 100000)
+    per_page = 10 if view == "admin" else 20
     q = owned(view)
     unread = q.filter_by(isRead=False).count()
-    rows = q.order_by(Notification.createdAt.desc(), Notification.notificationID.desc()).offset((page-1)*20).limit(21).all()
-    return response(dict(csrf=token, unread=unread, more=len(rows)>20, items=[notification_item(n, view) for n in rows[:20]]))
+    rows = q.order_by(Notification.createdAt.desc(), Notification.notificationID.desc()).offset((page-1)*per_page).limit(per_page+1).all()
+    return response(dict(csrf=token, unread=unread, more=len(rows)>per_page, items=[notification_item(n, view) for n in rows[:per_page]]))
 
 
 @notifications_bp.post("/read")

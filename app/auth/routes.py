@@ -657,6 +657,15 @@ def register():
             db.session.add(user)
             db.session.flush()
 
+            from app.notifications.services import publish_admin_event
+            publish_admin_event(
+                "ADMIN_NEW_ACCOUNT",
+                "Tài khoản mới đăng ký",
+                f"Chủ nuôi {user.fullName} vừa đăng ký tài khoản (chờ xác minh email).",
+                "USER",
+                user.userID,
+            )
+
             otp, verification_token = (
                 create_otp_token(
                     user.userID,
@@ -886,6 +895,15 @@ def verify_email():
                                 userID=user.userID
                             )
                             db.session.add(owner)
+
+                        from app.notifications.services import publish_admin_event
+                        publish_admin_event(
+                            "ADMIN_ACCOUNT_VERIFIED",
+                            "Xác minh tài khoản hoàn tất",
+                            f"Chủ nuôi {user.fullName} đã hoàn tất xác minh email.",
+                            "USER",
+                            user.userID,
+                        )
 
                         db.session.commit()
 

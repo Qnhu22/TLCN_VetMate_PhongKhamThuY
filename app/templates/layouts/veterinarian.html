@@ -37,6 +37,8 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/veterinarian.css', v=5) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-switch-u447.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pagination-u449.css') }}">
     {% block head %}{% endblock %}
 </head>
 
@@ -194,13 +196,8 @@
                     {% set notification_view = "veterinarian" %}
                     {% include "notifications/bell.html" %}
 
-                    <button type="button"
-                            class="topbar-button"
-                            id="themeToggle"
-                            title="Đổi giao diện"
-                            aria-label="Đổi giao diện">
-                        ☾
-                    </button>
+                    {% set hide_u447_menu_btn = true %}
+                    {% include "components/theme_switch_u447.html" %}
 
                     <div class="topbar-profile">
 
@@ -286,6 +283,7 @@
 
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pagination-u449.js') }}"></script>
 
     {% block scripts %}{% endblock %}
 

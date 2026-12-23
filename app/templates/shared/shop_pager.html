@@ -1,1 +1,7 @@
-{% macro pagination(p,endpoint,args={}) %}<nav class="vm-pager" aria-label="Phân trang"><span>Hiển thị {{ p.offset+1 if p.total else 0 }}–{{ [p.offset+p.limit,p.total]|min }} / {{ p.total }}</span><div>{% if p.page>1 %}<a href="{{ url_for(endpoint,page=p.page-1,**args) }}">‹ Trước</a>{% endif %}{% for n in range([1,p.page-2]|max,[p.pages,p.page+2]|min+1) %}<a href="{{ url_for(endpoint,page=n,**args) }}" {% if n==p.page %}aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}{% if p.page<p.pages %}<a href="{{ url_for(endpoint,page=p.page+1,**args) }}">Sau ›</a>{% endif %}</div></nav>{% endmacro %}
+{% from "components/pagination_u449.html" import render_u449_pagination %}
+{% macro pagination(p,endpoint,args={}) %}
+<div class="vm-pager-wrap">
+    <span>Hiển thị {{ p.offset+1 if p.total else 0 }}–{{ [p.offset+p.limit,p.total]|min }} / {{ p.total }}</span>
+    {{ render_u449_pagination(p.page, p.pages, aria_label="Phân trang", endpoint=endpoint, extra_args=args) }}
+</div>
+{% endmacro %}

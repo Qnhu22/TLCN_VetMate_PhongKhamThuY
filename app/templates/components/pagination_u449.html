@@ -1,0 +1,74 @@
+{# Lucian UX/UI Prompt #449 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#449 #}
+{% macro render_u449_pagination(current_page, total_pages, aria_label="Phân trang", page_param="page", endpoint=None, extra_args=None) %}
+{% set cur = [1, (current_page or 1)|int]|max %}
+{% set total = (total_pages or 1)|int %}
+{% if total >= 1 %}
+    {% set cur = [cur, total]|min %}
+    {% set target_endpoint = endpoint or request.endpoint %}
+    {% set base_args = request.args.to_dict() %}
+    {% if request.view_args %}
+        {% set _ = base_args.update(request.view_args) %}
+    {% endif %}
+    {% if extra_args %}
+        {% set _ = base_args.update(extra_args) %}
+    {% endif %}
+
+    {% if total <= 7 %}
+        {% set win = range(1, total + 1)|list %}
+    {% elif cur <= 4 %}
+        {% set win = [1, 2, 3, 4, 5, '', total] %}
+    {% elif cur >= total - 3 %}
+        {% set win = [1, '', total - 4, total - 3, total - 2, total - 1, total] %}
+    {% else %}
+        {% set win = [1, '', cur - 1, cur, cur + 1, '', total] %}
+    {% endif %}
+
+    <div class="ux u449" data-page="{{ cur }}" data-total="{{ total }}">
+        <nav class="u449-nav" aria-label="{{ aria_label }}">
+            {% if cur > 1 %}
+                {% set prev_args = dict(base_args) %}
+                {% set _ = prev_args.update({page_param: cur - 1}) %}
+                <a class="u449-ar u449-pv" href="{{ url_for(target_endpoint, **prev_args) }}" aria-label="Trang trước">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+                </a>
+            {% else %}
+                <button type="button" class="u449-ar u449-pv" disabled aria-label="Trang trước">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+                </button>
+            {% endif %}
+
+            <div class="u449-sl" style="--u449-cols: {{ win|length }};">
+                <span class="u449-pill" aria-hidden="true"></span>
+                {% for v in win %}
+                    {% if v == '' %}
+                        <span class="u449-n is-dots" aria-hidden="true" data-v=""><span>…</span></span>
+                    {% else %}
+                        {% set page_args = dict(base_args) %}
+                        {% set _ = page_args.update({page_param: v}) %}
+                        <a
+                            class="u449-n"
+                            href="{{ url_for(target_endpoint, **page_args) }}"
+                            data-v="{{ v }}"
+                            aria-label="Trang {{ v }}"
+                            {% if v == cur %}aria-current="page"{% endif %}
+                        ><span>{{ v }}</span></a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            {% if cur < total %}
+                {% set next_args = dict(base_args) %}
+                {% set _ = next_args.update({page_param: cur + 1}) %}
+                <a class="u449-ar u449-nx" href="{{ url_for(target_endpoint, **next_args) }}" aria-label="Trang sau">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+            {% else %}
+                <button type="button" class="u449-ar u449-nx" disabled aria-label="Trang sau">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </button>
+            {% endif %}
+        </nav>
+        <p class="u449-live" role="status">Trang {{ cur }} / {{ total }}</p>
+    </div>
+{% endif %}
+{% endmacro %}

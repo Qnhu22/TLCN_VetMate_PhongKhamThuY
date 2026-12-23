@@ -291,6 +291,18 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        if (themeToggle.classList.contains("u447-b")) {
+            themeToggle.setAttribute("data-theme-mode", theme);
+            themeToggle.setAttribute("aria-checked", String(theme === "dark"));
+            const labels = {
+                default: "Giao diện mặc định (bấm để chuyển sang Sáng)",
+                light: "Giao diện sáng (bấm để chuyển sang Tối)",
+                dark: "Giao diện tối (bấm để chuyển sang Mặc định)",
+            };
+            themeToggle.title = labels[theme] || labels.default;
+            return;
+        }
+
         if (theme === "dark") {
             themeToggle.textContent = "☾";
             themeToggle.title =

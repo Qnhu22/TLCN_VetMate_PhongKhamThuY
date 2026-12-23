@@ -36,6 +36,8 @@
           href="{{ url_for('static', filename='css/receptionist.css') }}">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-switch-u447.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pagination-u449.css') }}">
 {% block head %}{% endblock %}
 </head>
 
@@ -171,13 +173,8 @@
 
                 <div class="topbar-actions">
 
-                    <button type="button"
-                            class="topbar-button"
-                            id="themeToggle"
-                            title="Đổi giao diện"
-                            aria-label="Đổi giao diện">
-                        ☾
-                    </button>
+                    {% set hide_u447_menu_btn = true %}
+                    {% include "components/theme_switch_u447.html" %}
 
 {% set notification_view = "receptionist" %}{% include "notifications/bell.html" %}
                     <div class="topbar-profile">
@@ -262,6 +259,7 @@
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 
     <script defer src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pagination-u449.js') }}"></script>
 {% block scripts %}{% endblock %}
 
 {% if current_user.is_authenticated and current_user.assigned_role_codes()|length > 1 %}<a href="{{ url_for('auth.choose_working_role') }}" style="position:fixed;bottom:18px;right:20px;z-index:100;background:#854b59;color:white;padding:10px 16px;border-radius:10px;text-decoration:none">Chuyển vai trò</a>{% endif %}

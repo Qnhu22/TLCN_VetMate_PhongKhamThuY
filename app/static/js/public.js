@@ -184,6 +184,9 @@ document.addEventListener(
         const themeToggle =
             document.getElementById("themeToggle");
 
+        const themeMenuToggle =
+            document.getElementById("themeMenuToggle");
+
         const themeMenu =
             document.getElementById("themeMenu");
 
@@ -244,6 +247,17 @@ document.addEventListener(
             );
 
 
+            if (themeToggle) {
+                themeToggle.setAttribute("data-theme-mode", theme);
+                themeToggle.setAttribute("aria-checked", String(theme === "dark"));
+                const labels = {
+                    default: "Giao diện: Mặc định (bấm để chuyển sang Sáng)",
+                    light: "Giao diện: Sáng (bấm để chuyển sang Tối)",
+                    dark: "Giao diện: Tối (bấm để chuyển sang Mặc định)",
+                };
+                themeToggle.title = labels[theme] || labels.default;
+            }
+
                 if (!themeIcon) {
                     return;
                 }
@@ -273,7 +287,7 @@ document.addEventListener(
 
         const closeThemeMenu = () => {
 
-            if (!themeMenu || !themeToggle) {
+            if (!themeMenu) {
                 return;
             }
 
@@ -283,7 +297,7 @@ document.addEventListener(
             );
 
 
-            themeToggle.setAttribute(
+            (themeMenuToggle || themeToggle)?.setAttribute(
                 "aria-expanded",
                 "false"
             );
@@ -296,9 +310,22 @@ document.addEventListener(
         );
 
 
-        if (themeToggle && themeMenu) {
+        if (themeToggle) {
+            const themeOrder = ["default", "light", "dark"];
+            themeToggle.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const current = getPreferredTheme();
+                const nextTheme = themeOrder[(themeOrder.indexOf(current) + 1) % themeOrder.length];
+                localStorage.setItem("vetmate-theme", nextTheme);
+                applyTheme(nextTheme);
+                closeThemeMenu();
+            });
+        }
 
-            themeToggle.addEventListener(
+        const menuTrigger = themeMenuToggle || themeToggle;
+        if (themeMenuToggle && themeMenu) {
+
+            themeMenuToggle.addEventListener(
                 "click",
                 (event) => {
 
@@ -311,15 +338,16 @@ document.addEventListener(
                         );
 
 
-                    themeToggle.setAttribute(
+                    menuTrigger?.setAttribute(
                         "aria-expanded",
                         String(isOpen)
                     );
 
                 }
             );
+        }
 
-
+        if (themeMenu) {
             themeMenu.addEventListener(
                 "click",
                 (event) => {
@@ -501,7 +529,7 @@ document.addEventListener(
                 const clickedThemeToggle =
                     themeToggle?.contains(
                         event.target
-                    );
+                    ) || themeMenuToggle?.contains(event.target);
 
 
                 if (

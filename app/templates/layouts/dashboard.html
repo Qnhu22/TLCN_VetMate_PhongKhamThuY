@@ -56,6 +56,30 @@
         ) }}"
     >
 
+    <link
+        rel="stylesheet"
+        href="{{ url_for(
+            'static',
+            filename='css/admin-notifications.css'
+        ) }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for(
+            'static',
+            filename='css/theme-switch-u447.css'
+        ) }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for(
+            'static',
+            filename='css/pagination-u449.css'
+        ) }}"
+    >
+
     {% block head %}{% endblock %}
 </head>
 
@@ -323,24 +347,12 @@
 
             <div class="topbar-actions">
 
-                <button
-                    type="button"
-                    class="topbar-button"
-                    id="themeToggle"
-                    title="Đổi giao diện"
-                >
-                    ☾
-                </button>
+                {% set hide_u447_menu_btn = true %}
+                {% include "components/theme_switch_u447.html" %}
 
-                <button
-                    type="button"
-                    class="topbar-button notification-button"
-                    title="Thông báo"
-                >
-                    ♢
-
-                    <span class="notification-dot"></span>
-                </button>
+                {% if current_user.is_authenticated and current_user.has_role("SYSTEM_ADMIN") %}
+                    {% include "notifications/admin_bell.html" %}
+                {% endif %}
 
 
                 <div class="topbar-profile">
@@ -475,6 +487,16 @@
 
 <script
     src="{{ url_for('static', filename='js/dashboard.js') }}"
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/admin-notifications.js') }}"
+    defer
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/pagination-u449.js') }}"
+    defer
 ></script>
 
 {% block scripts %}{% endblock %}

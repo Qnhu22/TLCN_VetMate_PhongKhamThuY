@@ -139,23 +139,8 @@
         </div>
         {% endif %}
 
-        <nav class="audit-pagination" aria-label="Phân trang nhật ký">
-            {% if page.has_prev %}
-            <a class="audit-page-btn" href="?{{ {'page':page.prev_num,'q':keyword,'module':module,'action':action}|urlencode }}">
-                <i class="bi bi-chevron-left" aria-hidden="true"></i> Trang trước
-            </a>
-            {% else %}
-            <span class="audit-page-btn is-disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i> Trang trước</span>
-            {% endif %}
-            <span class="audit-page-info">Trang <strong>{{ page.page }}</strong> / {{ page.pages or 1 }}</span>
-            {% if page.has_next %}
-            <a class="audit-page-btn" href="?{{ {'page':page.next_num,'q':keyword,'module':module,'action':action}|urlencode }}">
-                Trang sau <i class="bi bi-chevron-right" aria-hidden="true"></i>
-            </a>
-            {% else %}
-            <span class="audit-page-btn is-disabled">Trang sau <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
-            {% endif %}
-        </nav>
+        {% from "components/pagination_u449.html" import render_u449_pagination %}
+        {{ render_u449_pagination(page.page, page.pages or 1, aria_label="Phân trang nhật ký") }}
     </section>
 </section>
 {% endblock %}

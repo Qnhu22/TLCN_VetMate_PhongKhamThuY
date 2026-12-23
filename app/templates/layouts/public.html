@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/public-pages.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='css/cart.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/vouchers.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/theme-switch-u447.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pagination-u449.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/seasonal-winter.css') }}">
 {% block page_styles %}{% endblock %}
 {% endblock %}
@@ -40,20 +42,7 @@
             <!-- Theme -->
             <div class="theme-picker">
 
-                <button
-                    id="themeToggle"
-                    class="utility-icon-button"
-                    type="button"
-                    aria-label="Chọn giao diện"
-                    aria-expanded="false"
-                    aria-controls="themeMenu"
-                    title="Chọn giao diện"
-                >
-                    <i
-                        id="themeIcon"
-                        class="bi bi-sun"
-                    ></i>
-                </button>
+                {% include "components/theme_switch_u447.html" %}
 
 
                 <div
@@ -525,5 +514,6 @@
 <script defer src="{{ url_for('static', filename='js/public-scroll.js') }}"></script>
 <script src="{{ url_for('static',filename='js/cart.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/seasonal-winter.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/pagination-u449.js') }}" defer></script>
 {% block page_scripts %}{% endblock %}
 {% endblock %}{% if current_user.is_authenticated and current_user.assigned_role_codes()|length > 1 %}<a href="{{ url_for('auth.choose_working_role') }}" style="position:fixed;bottom:18px;right:20px;z-index:100;background:#854b59;color:white;padding:10px 16px;border-radius:10px;text-decoration:none">Chuyển vai trò</a>{% endif %}

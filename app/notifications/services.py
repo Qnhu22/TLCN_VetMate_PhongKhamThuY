@@ -6,12 +6,18 @@ from app.extensions import db
 from app.models import ClinicStaff, Notification, Role, User, Veterinarian
 
 
-def require_ready():
+def is_ready():
     table = Notification.__table__
     inspector = inspect(db.session.connection())
-    if (not inspector.has_table(table.name, schema=table.schema)
-            or not set(table.columns.keys()) <= {
-                c["name"] for c in inspector.get_columns(table.name, schema=table.schema)}):
+    return (
+        inspector.has_table(table.name, schema=table.schema)
+        and set(table.columns.keys()) <= {
+            c["name"] for c in inspector.get_columns(table.name, schema=table.schema)}
+    )
+
+
+def require_ready():
+    if not is_ready():
         abort(503, description="Chưa có cấu trúc thông báo phù hợp. Kiểm tra database/migrations/014_notifications.sql và 033_vaccination_courses_reminders.sql.")
 
 
@@ -46,6 +52,23 @@ def doctor_users(staff_id, *permissions):
 
 def manager_users():
     return active_staff_users("CLINIC_MANAGER", ("QLPK_LEAVE_VIEW", "QLPK_LEAVE_REVIEW"))
+
+
+def admin_users():
+    query = db.select(User).where(
+        User.status == "ACTIVE",
+        User.roles.any(db.and_(Role.roleCode == "SYSTEM_ADMIN", Role.isActive.is_(True))),
+    )
+    return list(db.session.scalars(query).unique())
+
+
+def publish_admin_event(kind, title, content, reference_type=None, reference_id=None):
+    """Create an admin notification in the caller's transaction when ready."""
+    if not is_ready():
+        return
+    if (reference_type is None) != (reference_id is None):
+        reference_type, reference_id = None, None
+    publish(admin_users(), kind, title[:200], content, reference_type, reference_id)
 
 
 def unfinished_visits(vet, day):

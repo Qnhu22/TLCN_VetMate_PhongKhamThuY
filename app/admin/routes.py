@@ -1296,6 +1296,14 @@ def create_user():
                 user.roles = [r for r in roles if r.roleCode in selected]
                 sync_staff_identity(user, selected)
                 record_event("CREATE", "USER", user.userID, actor_role="SYSTEM_ADMIN", after={"status": status, "roleCode": ", ".join(sorted(selected))})
+                from app.notifications.services import publish_admin_event
+                publish_admin_event(
+                    "ADMIN_USER_CREATED",
+                    "Tạo tài khoản nhân sự",
+                    f"{current_user.fullName} đã tạo tài khoản {user.fullName} ({', '.join(sorted(selected))}).",
+                    "USER",
+                    user.userID,
+                )
                 db.session.commit()
 
                 flash(
@@ -1507,6 +1515,14 @@ def update_user_roles(user_id):
         sync_staff_identity(user, selected)
         if old != selected:
             record_event("ASSIGN", "USER_ROLE", user.userID, actor_role="SYSTEM_ADMIN", before={"roleCode": ", ".join(sorted(old))}, after={"roleCode": ", ".join(sorted(selected))})
+            from app.notifications.services import publish_admin_event
+            publish_admin_event(
+                "ADMIN_ROLE_CHANGE",
+                "Cập nhật phân quyền",
+                f"Quyền truy cập của {user.fullName} đã được cập nhật sang: {', '.join(sorted(selected))}.",
+                "USER",
+                user.userID,
+            )
         db.session.commit()
         flash("Đã lưu phân quyền nhân viên.", "success")
     except ValueError as exc:
@@ -1612,13 +1628,20 @@ def update_user_status(user_id):
                 reject_impact([vet.veterinarianID], schedules=True)
         user.status = new_status
         record_event("STATUS_CHANGE", "USER", user.userID, actor_role="SYSTEM_ADMIN", before={"status": old_status}, after={"status": new_status}, reason=reason)
-        db.session.commit()
-
         status_labels = {
             "ACTIVE": "Đang hoạt động",
             "LOCKED": "Đã khóa",
             "INACTIVE": "Ngừng hoạt động",
         }
+        from app.notifications.services import publish_admin_event
+        publish_admin_event(
+            "ADMIN_STATUS_CHANGE",
+            "Khóa tài khoản" if new_status == "LOCKED" else "Cập nhật trạng thái tài khoản",
+            f"Tài khoản {user.fullName} đã chuyển từ {status_labels.get(old_status, old_status)} sang {status_labels.get(new_status, new_status)}.",
+            "USER",
+            user.userID,
+        )
+        db.session.commit()
 
         flash(
             (

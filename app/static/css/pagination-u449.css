@@ -1,0 +1,250 @@
+/* Lucian UX/UI Prompt #449 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#449 */
+/* Scoped to .ux.u449 and mapped to VetMate's 3-theme CSS variables (default, light, dark). */
+
+.ux.u449 {
+    --ux-surface: var(--public-surface, var(--dashboard-surface-solid, var(--surface, #ffffff)));
+    --ux-surface-2: var(--public-surface-soft, var(--dashboard-primary-soft, var(--manager-table-head, #f7eef3)));
+    --ux-ink: var(--public-text, var(--dashboard-text, var(--text-primary, #25252d)));
+    --ux-ink-2: var(--public-muted, var(--dashboard-muted, var(--text-secondary, #57535f)));
+    --ux-ink-3: var(--public-muted, var(--dashboard-muted, var(--text-secondary, #8e8a97)));
+    --ux-line: var(--public-border, var(--dashboard-border, var(--border, rgba(22, 21, 27, 0.10))));
+    --ux-accent: var(--public-primary, var(--dashboard-primary, var(--magenta, #c25587)));
+    --ux-shadow-strong: rgba(40, 20, 35, 0.22);
+    --ux-ease: cubic-bezier(.2, .8, .2, 1);
+    --ux-spring: cubic-bezier(.34, 1.45, .64, 1);
+
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: auto;
+    height: auto;
+    margin: 14px 0 4px;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme="dark"] .ux.u449 {
+    --ux-shadow-strong: rgba(0, 0, 0, 0.55);
+}
+
+.ux.u449 *,
+.ux.u449 *::before,
+.ux.u449 *::after {
+    box-sizing: border-box;
+}
+
+.u449-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--ux-surface);
+    box-shadow:
+        inset 0 0 0 1px var(--ux-line),
+        0 10px 26px -18px var(--ux-shadow-strong);
+    max-width: 100%;
+}
+
+.u449-ar {
+    width: 32px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ux-ink-2);
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .2s, color .2s, opacity .25s, transform .35s var(--ux-spring);
+}
+
+.u449-ar:hover:not(:disabled):not(.is-disabled) {
+    background: var(--ux-surface-2);
+    color: var(--ux-ink);
+}
+
+.u449-ar:active:not(:disabled):not(.is-disabled) {
+    transform: scale(.9);
+}
+
+.u449-ar:disabled,
+.u449-ar.is-disabled {
+    opacity: .3;
+    cursor: default;
+    pointer-events: none;
+}
+
+.u449-ar svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.u449 a:focus-visible,
+.u449 button:focus-visible {
+    outline: 2px solid var(--ux-accent);
+    outline-offset: 1px;
+}
+
+.u449-sl {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--u449-cols, 7), 32px);
+    gap: 2px;
+}
+
+.u449-pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 32px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--ux-accent);
+    transform: translateX(var(--x, 0px));
+    transition: transform .55s var(--ux-spring);
+    pointer-events: none;
+}
+
+.u449-pill.is-sq {
+    animation: u449-sq .55s var(--ux-ease);
+}
+
+@keyframes u449-sq {
+    35% {
+        scale: 1.22 .9;
+    }
+}
+
+.u449-n {
+    position: relative;
+    width: 32px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ux-ink-2);
+    text-decoration: none;
+    overflow: hidden;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    transition: color .3s, background .2s;
+}
+
+.u449-n:hover:not(.is-dots):not([aria-current]) {
+    background: var(--ux-surface-2);
+    color: var(--ux-ink);
+}
+
+.u449-n[aria-current="page"] {
+    color: #ffffff;
+}
+
+.u449-n.is-dots {
+    cursor: default;
+    color: var(--ux-ink-3);
+}
+
+.u449-n span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+}
+
+.u449-n span.is-in {
+    animation: u449-in .4s var(--ux-spring);
+}
+
+.u449-n span.is-out {
+    animation: u449-out .3s var(--ux-ease) forwards;
+}
+
+.u449-n.is-back span.is-in {
+    animation-name: u449-in-b;
+}
+
+.u449-n.is-back span.is-out {
+    animation-name: u449-out-b;
+}
+
+@keyframes u449-in {
+    from {
+        transform: translateY(22px);
+        opacity: 0;
+    }
+}
+
+@keyframes u449-out {
+    to {
+        transform: translateY(-22px);
+        opacity: 0;
+    }
+}
+
+@keyframes u449-in-b {
+    from {
+        transform: translateY(-22px);
+        opacity: 0;
+    }
+}
+
+@keyframes u449-out-b {
+    to {
+        transform: translateY(22px);
+        opacity: 0;
+    }
+}
+
+.u449-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .u449-nav {
+        gap: 3px;
+        padding: 4px;
+    }
+
+    .u449-sl {
+        grid-template-columns: repeat(var(--u449-cols, 7), 28px);
+    }
+
+    .u449-ar,
+    .u449-pill,
+    .u449-n {
+        width: 28px;
+        height: 34px;
+        font-size: 12.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ux.u449,
+    .ux.u449 *,
+    .ux.u449 *::before,
+    .ux.u449 *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+    }
+}

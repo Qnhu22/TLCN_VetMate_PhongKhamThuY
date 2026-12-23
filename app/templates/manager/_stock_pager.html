@@ -1,1 +1,7 @@
-{% macro stock_pager(p) %}<div class="manager-pagination"><span>{{ p.total }} kết quả · Trang {{ p.page }}/{{ p.pages }}</span><div>{% for n in [p.page-1,p.page+1] if 1 <= n <= p.pages %}<a class="manager-button manager-button-secondary" href="{{ url_for(request.endpoint, **dict(request.args.to_dict(),page=n)) }}">{{ '← Trước' if n<p.page else 'Sau →' }}</a>{% endfor %}</div></div>{% endmacro %}
+{% from "components/pagination_u449.html" import render_u449_pagination %}
+{% macro stock_pager(p) %}
+<div class="manager-pagination">
+    <span>{{ p.total }} kết quả · Trang {{ p.page }}/{{ p.pages or 1 }}</span>
+    {{ render_u449_pagination(p.page, p.pages or 1, aria_label="Phân trang") }}
+</div>
+{% endmacro %}

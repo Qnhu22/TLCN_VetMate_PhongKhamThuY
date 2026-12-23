@@ -145,36 +145,8 @@ Quản lý khách hàng | VetMate
 
         </div>
 
-        <div class="receptionist-pagination">
-
-            <span>
-                Trang {{ pagination.page }}
-                / {{ pagination.pages }}
-            </span>
-
-            <div>
-                {% if pagination.has_prev %}
-                <a href="{{ url_for(
-                    'receptionist.customers',
-                    q=keyword,
-                    page=pagination.prev_num
-                ) }}">
-                    ← Trước
-                </a>
-                {% endif %}
-
-                {% if pagination.has_next %}
-                <a href="{{ url_for(
-                    'receptionist.customers',
-                    q=keyword,
-                    page=pagination.next_num
-                ) }}">
-                    Tiếp →
-                </a>
-                {% endif %}
-            </div>
-
-        </div>
+        {% from "components/pagination_u449.html" import render_u449_pagination %}
+        {{ render_u449_pagination(pagination.page, pagination.pages, aria_label="Phân trang khách hàng", endpoint="receptionist.customers", extra_args={"q": keyword}) }}
 
         {% else %}
 

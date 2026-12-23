@@ -243,5 +243,56 @@ document.addEventListener(
 
         showSlide(0);
         startAutomaticSlide();
+
+        /* Slide-style scroll reveal cho các phần bên dưới */
+        const registerReveal = (el, variant = "up", delayMs = 0) => {
+            if (!el || el.classList.contains("vm-reveal")) return;
+            el.classList.add("vm-reveal");
+            if (variant !== "up") {
+                el.dataset.reveal = variant;
+            }
+            if (delayMs > 0) {
+                el.style.setProperty("--reveal-delay", `${delayMs}ms`);
+            }
+        };
+
+        document.querySelectorAll(
+            ".vm-voucher-section, .home-section-top, .home-process .home-section-heading"
+        ).forEach((el) => registerReveal(el, "up", 0));
+
+        document.querySelectorAll(
+            ".home-service-grid, .home-doctor-grid, .home-shop-grid, .home-process-grid"
+        ).forEach((grid) => {
+            [...grid.children].forEach((child, idx) => {
+                registerReveal(child, "up", Math.min(idx * 85, 340));
+            });
+        });
+
+        registerReveal(document.querySelector(".home-benefits-card"), "left", 0);
+        registerReveal(document.querySelector(".home-mascot-card"), "right", 120);
+        registerReveal(document.querySelector(".home-cta-card"), "scale", 0);
+
+        const revealTargets = [...document.querySelectorAll(".vm-reveal")];
+        if (revealTargets.length > 0) {
+            if (!("IntersectionObserver" in window)) {
+                revealTargets.forEach((el) => el.classList.add("is-revealed"));
+            } else {
+                const observer = new IntersectionObserver(
+                    (entries) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add("is-revealed");
+                                observer.unobserve(entry.target);
+                            }
+                        });
+                    },
+                    {
+                        threshold: 0.12,
+                        rootMargin: "0px 0px -36px 0px",
+                    }
+                );
+                revealTargets.forEach((el) => observer.observe(el));
+            }
+        }
     }
 );

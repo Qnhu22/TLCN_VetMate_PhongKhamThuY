@@ -20,10 +20,13 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/manager.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-switch-u447.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pagination-u449.css') }}">
 
     <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/manager.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/notifications.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/pagination-u449.js') }}" defer></script>
 
     {% block head %}{% endblock %}
 </head>
@@ -675,13 +678,8 @@
             <div class="manager-topbar-actions">
             {% set notification_view = "manager" %}
             {% include "notifications/bell.html" %}
-            <button type="button"
-                    class="topbar-button manager-theme-toggle"
-                    id="themeToggle"
-                    title="Đổi giao diện"
-                    aria-label="Đổi giao diện">
-                ☾
-            </button>
+            {% set hide_u447_menu_btn = true %}
+            {% include "components/theme_switch_u447.html" %}
             {% set header_avatar_path = current_user.avatarUrl or 'images/avatars/avatar-default.webp' %}
             <div class="topbar-profile">
                 <button type="button" class="profile-trigger" id="profileTrigger"
