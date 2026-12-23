@@ -42,13 +42,54 @@ def profile():
         if action == "change_password":
             return change_password()
 
+        if action == "update_avatar":
+            return update_own_avatar()
+
         flash("Yêu cầu không hợp lệ.", "error")
         return redirect(url_for("account.profile"))
+
+    from app.account.avatar_service import DEFAULT_AVATAR, PRESET_AVATARS
+    from app.models import ClinicStaff, Specialty, Veterinarian, VeterinarianSpecialty
+
+    staff = ClinicStaff.query.filter_by(userID=current_user.userID).first()
+    vet = Veterinarian.query.filter_by(staffID=staff.staffID).first() if staff else None
+    vet_specialties = []
+    if vet:
+        vet_specialties = [
+            s.name
+            for s in db.session.scalars(
+                db.select(Specialty)
+                .join(VeterinarianSpecialty, VeterinarianSpecialty.specialtyID == Specialty.specialtyID)
+                .where(VeterinarianSpecialty.veterinarianID == vet.veterinarianID)
+                .order_by(VeterinarianSpecialty.isPrimary.desc(), Specialty.name)
+            ).all()
+        ]
 
     return render_template(
         "account/profile.html",
         owner=owner,
+        staff=staff,
+        vet=vet,
+        vet_specialties=vet_specialties,
+        is_owner=current_user.has_role("PET_OWNER"),
+        preset_avatars=PRESET_AVATARS,
+        default_avatar=DEFAULT_AVATAR,
     )
+
+
+def update_own_avatar():
+    from app.account.avatar_service import apply_user_avatar_update
+    from app.auth.csrf import validate_activation_csrf
+
+    validate_activation_csrf()
+    ok, msg = apply_user_avatar_update(
+        current_user,
+        request.form.get("avatarSource", "").strip(),
+        request.form.get("presetAvatar", "").strip(),
+        request.files.get("avatarFile"),
+    )
+    flash(msg, "success" if ok else "error")
+    return redirect(url_for("account.profile", _anchor="profileAvatarSection"))
 
 
 def update_profile(owner):

@@ -1676,13 +1676,12 @@ html[data-theme="dark"]
         border-radius: 18px;
 
         background:
-            var(--public-surface);
+            var(--public-bg, #ffffff);
 
         box-shadow:
             var(--public-header-shadow);
 
-        backdrop-filter:
-            blur(20px);
+        z-index: 1020;
     }
 
 
@@ -1817,6 +1816,7 @@ html[data-theme="dark"]
 
     .site-footer {
         margin-top: 56px;
+        padding-bottom: 58px;
     }
 
 
@@ -1934,6 +1934,23 @@ html[data-theme="dark"]
 .account-dropdown {
     position: relative;
     min-width: 0;
+}
+
+.account-header-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.account-menu-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
 }
 
 .account-toggle {

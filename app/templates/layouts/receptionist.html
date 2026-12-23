@@ -118,8 +118,8 @@
 
             <nav class="sidebar-nav">
 <p class="sidebar-label">TIẾP NHẬN & ĐIỀU PHỐI</p>
-<a href="{{ url_for('receptionist.emergency_index') }}" class="sidebar-item {% if request.endpoint and request.endpoint.startswith('receptionist.emergency') %}is-active{% endif %}" title="Cấp cứu"><span class="sidebar-icon" aria-hidden="true">✚</span><span>Tiếp nhận cấp cứu</span></a>
 <a href="{{ url_for('receptionist.dashboard') }}" class="sidebar-item {% if request.endpoint and (request.endpoint == 'receptionist.dashboard') %}is-active{% endif %}" title="Tổng quan"><span class="sidebar-icon" aria-hidden="true">⌂</span><span>Tổng quan</span></a>
+<a href="{{ url_for('receptionist.emergency_index') }}" class="sidebar-item {% if request.endpoint and request.endpoint.startswith('receptionist.emergency') %}is-active{% endif %}" title="Cấp cứu"><span class="sidebar-icon" aria-hidden="true">✚</span><span>Tiếp nhận cấp cứu</span></a>
 <a href="{{ url_for('receptionist.appointments') }}" class="sidebar-item {% if request.endpoint and (request.endpoint.startswith('receptionist.appointment') and request.endpoint != 'receptionist.appointment_queue') %}is-active{% endif %}" title="Lịch hẹn"><span class="sidebar-icon" aria-hidden="true">▦</span><span>Lịch hẹn</span></a>
 <a href="{{ url_for('receptionist.appointment_queue') }}" class="sidebar-item {% if request.endpoint and (request.endpoint == 'receptionist.appointment_queue') %}is-active{% endif %}" title="Hàng đợi khám"><span class="sidebar-icon" aria-hidden="true">☷</span><span>Hàng đợi khám</span></a>
 <p class="sidebar-label">HỒ SƠ KHÁCH HÀNG</p>
@@ -221,6 +221,12 @@
                             </div>
 
                             <div class="profile-dropdown-divider"></div>
+
+                            <a href="{{ url_for('account.profile') }}"
+                               class="profile-dropdown-item">
+                                <span>☺</span>
+                                Hồ sơ cá nhân
+                            </a>
 
                             <a href="{{ url_for('main.home') }}"
                                class="profile-dropdown-item">

@@ -13,9 +13,13 @@
 <section class="account-page">
     <div class="page-container">
 
+        {% set current_avatar_path = current_user.avatarUrl or default_avatar %}
         <div class="profile-heading">
             <span class="profile-avatar">
-                <i class="bi bi-person-circle"></i>
+                <img
+                    src="{{ url_for('static', filename=current_avatar_path) }}"
+                    alt="Avatar của {{ current_user.fullName }}"
+                >
             </span>
 
             <div>
@@ -68,6 +72,73 @@
             {% endif %}
         {% endwith %}
 
+
+        <form
+            id="profileAvatarSection"
+            method="post"
+            action="{{ url_for('account.profile') }}"
+            enctype="multipart/form-data"
+            class="profile-card"
+        >
+            <input type="hidden" name="csrf_token" value="{{ role_csrf_token() }}">
+            <input type="hidden" name="action" value="update_avatar">
+            <input type="hidden" name="avatarSource" id="profileAvatarSource" value="preset">
+            <input type="hidden" name="presetAvatar" id="profilePresetAvatar" value="{{ current_avatar_path }}">
+
+            <div class="profile-section-title">
+                <i class="bi bi-person-bounding-box"></i>
+                <h2>Ảnh đại diện</h2>
+            </div>
+
+            <div class="profile-avatar-editor">
+                <div class="profile-avatar-preview-wrap">
+                    <img
+                        id="profileAvatarPreview"
+                        src="{{ url_for('static', filename=current_avatar_path) }}"
+                        alt="Xem trước ảnh đại diện"
+                        class="profile-avatar-preview"
+                    >
+                    <small>JPG, PNG, WEBP · Tối đa 5 MB</small>
+                </div>
+
+                <div class="profile-avatar-controls">
+                    <div class="profile-avatar-presets" role="group" aria-label="Chọn ảnh có sẵn">
+                        {% for path, label in preset_avatars %}
+                        <button
+                            type="button"
+                            class="profile-preset-btn {% if current_avatar_path == path %}is-selected{% endif %}"
+                            data-preset-path="{{ path }}"
+                            data-preset-url="{{ url_for('static', filename=path) }}"
+                        >
+                            <img src="{{ url_for('static', filename=path) }}" alt="{{ label }}">
+                            <span>{{ label }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+
+                    <div class="profile-avatar-upload-row">
+                        <label for="profileAvatarFile" class="profile-upload-label">
+                            <i class="bi bi-upload"></i> Tải ảnh từ thiết bị
+                        </label>
+                        <input
+                            type="file"
+                            id="profileAvatarFile"
+                            name="avatarFile"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                            hidden
+                        >
+                        <span id="profileAvatarFileName" class="profile-upload-name">Chưa chọn tệp</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-actions">
+                <button type="submit" class="profile-save-button">
+                    <i class="bi bi-check2-circle"></i>
+                    Lưu ảnh đại diện
+                </button>
+            </div>
+        </form>
 
         <form
             id="profileInfoSection"
@@ -132,6 +203,7 @@
 
             </div>
 
+            {% if is_owner %}
             <div class="profile-section-title profile-section-spacing">
                 <i class="bi bi-house-heart"></i>
                 <h2>Thông tin chủ nuôi</h2>
@@ -195,6 +267,7 @@
                 </label>
 
             </div>
+            {% endif %}
 
             <div class="profile-actions">
                 <button type="submit" class="profile-save-button">
@@ -203,6 +276,70 @@
                 </button>
             </div>
         </form>
+
+        {% if staff %}
+        <section id="profileWorkSection" class="profile-card">
+            <div class="profile-section-title">
+                <i class="bi bi-person-badge"></i>
+                <h2>Hồ sơ công việc</h2>
+            </div>
+
+            <div class="profile-grid">
+                <div class="profile-field">
+                    <label>Mã nhân viên</label>
+                    <input type="text" value="{{ staff.staffCode }}" readonly>
+                </div>
+
+                <div class="profile-field">
+                    <label>Vị trí công tác</label>
+                    {% set staff_labels = {
+                        'RECEPTIONIST': 'Nhân viên lễ tân',
+                        'VETERINARIAN': 'Bác sĩ thú y',
+                        'CLINIC_MANAGER': 'Quản lý phòng khám',
+                        'LAB_TECHNICIAN': 'Kỹ thuật viên xét nghiệm',
+                        'ASSISTANT': 'Trợ lý thú y'
+                    } %}
+                    <input type="text" value="{{ staff_labels.get(staff.staffType, staff.staffType) }}" readonly>
+                </div>
+
+                <div class="profile-field">
+                    <label>Trạng thái công tác</label>
+                    <input type="text" value="{{ 'Đang hoạt động' if staff.status == 'ACTIVE' else 'Ngừng hoạt động' }}" readonly>
+                </div>
+
+                {% if staff.hireDate %}
+                <div class="profile-field">
+                    <label>Ngày vào làm</label>
+                    <input type="text" value="{{ staff.hireDate.strftime('%d/%m/%Y') }}" readonly>
+                </div>
+                {% endif %}
+
+                {% if vet %}
+                <div class="profile-field">
+                    <label>Kinh nghiệm</label>
+                    <input type="text" value="{{ (vet.yearsExperience ~ ' năm') if vet.yearsExperience is not none else 'Chưa cập nhật' }}" readonly>
+                </div>
+
+                <div class="profile-field">
+                    <label>Chứng chỉ hành nghề</label>
+                    <input type="text" value="{{ vet.licenseNumber or 'Chưa cập nhật' }}" readonly>
+                </div>
+
+                <div class="profile-field profile-field-full">
+                    <label>Chuyên khoa</label>
+                    <input type="text" value="{{ vet_specialties | join(', ') if vet_specialties else 'Khám & điều trị tổng quát' }}" readonly>
+                </div>
+
+                {% if vet.bio %}
+                <div class="profile-field profile-field-full">
+                    <label>Giới thiệu chuyên môn</label>
+                    <textarea rows="2" readonly>{{ vet.bio }}</textarea>
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
 
         <form
             id="profileSecuritySection"
@@ -292,4 +429,41 @@
     src="{{ url_for('static', filename='js/account.js') }}"
     defer
 ></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const sourceInput = document.getElementById("profileAvatarSource");
+    const presetInput = document.getElementById("profilePresetAvatar");
+    const previewImg = document.getElementById("profileAvatarPreview");
+    const fileInput = document.getElementById("profileAvatarFile");
+    const fileNameEl = document.getElementById("profileAvatarFileName");
+    const presetBtns = [...document.querySelectorAll(".profile-preset-btn")];
+
+    presetBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            presetBtns.forEach((b) => b.classList.remove("is-selected"));
+            btn.classList.add("is-selected");
+            if (sourceInput) sourceInput.value = "preset";
+            if (presetInput) presetInput.value = btn.dataset.presetPath || "";
+            if (previewImg && btn.dataset.presetUrl) previewImg.src = btn.dataset.presetUrl;
+            if (fileInput) fileInput.value = "";
+            if (fileNameEl) fileNameEl.textContent = "Chưa chọn tệp";
+        });
+    });
+
+    fileInput?.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        presetBtns.forEach((b) => b.classList.remove("is-selected"));
+        if (sourceInput) sourceInput.value = "upload";
+        if (fileNameEl) fileNameEl.textContent = file.name;
+        if (previewImg) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                if (e.target && e.target.result) previewImg.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+});
+</script>
 {% endblock %}

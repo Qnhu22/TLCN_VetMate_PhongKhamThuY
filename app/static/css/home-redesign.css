@@ -280,6 +280,15 @@
     .home-shop-card {
         padding: 10px;
     }
+    .home-shop-foot {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+    .home-shop-foot strong,
+    .home-shop-foot span {
+        white-space: nowrap;
+    }
 }
 
 @media (max-width: 390px) {

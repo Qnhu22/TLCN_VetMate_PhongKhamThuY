@@ -692,6 +692,12 @@
                 <div class="profile-dropdown" id="profileDropdown" hidden>
                     <a class="profile-dropdown-item" href="{{ url_for('account.profile') }}">Hồ sơ của tôi</a>
                     <a class="profile-dropdown-item" href="{{ url_for('main.home') }}">Trang chủ VetMate</a>
+                    <div class="profile-dropdown-divider"></div>
+                    <form method="POST" action="{{ url_for('auth.logout') }}">
+                        <button type="submit" class="profile-dropdown-item profile-dropdown-logout">
+                            Đăng xuất
+                        </button>
+                    </form>
                 </div>
             </div>
             </div>

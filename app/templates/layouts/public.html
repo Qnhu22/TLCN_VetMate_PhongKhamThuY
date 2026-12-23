@@ -113,7 +113,12 @@
                             aria-controls="accountMenu"
                             aria-haspopup="true"
                         >
-                            <i class="bi bi-person-circle"></i>
+                            {% set header_avatar_path = current_user.avatarUrl or 'images/avatars/avatar-default.webp' %}
+                            <img
+                                src="{{ url_for('static', filename=header_avatar_path) }}"
+                                alt="Avatar của {{ current_user.fullName }}"
+                                class="account-header-avatar"
+                            >
 
                             <span class="account-toggle-name">
                                 {{ current_user.fullName }}
@@ -131,7 +136,10 @@
 
                             <div class="account-menu-header">
                                 <span class="account-menu-avatar">
-                                    <i class="bi bi-person-circle"></i>
+                                    <img
+                                        src="{{ url_for('static', filename=header_avatar_path) }}"
+                                        alt="Avatar của {{ current_user.fullName }}"
+                                    >
                                 </span>
 
                                 <div class="account-menu-user">
