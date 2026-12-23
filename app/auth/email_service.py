@@ -9,7 +9,7 @@ from flask_mail import Message
 from app.extensions import mail
 
 
-def _deliver_email(subject, recipient_email, body):
+def _deliver_email(subject, recipient_email, body, html_body=None):
     """Gửi email qua HTTPS API (Brevo/Resend) nếu cấu hình, hoặc SMTP có timeout ngắn."""
     sender = (
         os.getenv("MAIL_DEFAULT_SENDER")
@@ -20,12 +20,15 @@ def _deliver_email(subject, recipient_email, body):
 
     brevo_key = os.getenv("BREVO_API_KEY", "").strip()
     if brevo_key:
-        payload = json.dumps({
+        data = {
             "sender": {"name": "VetMate", "email": sender},
             "to": [{"email": recipient_email}],
             "subject": subject,
             "textContent": body,
-        }).encode("utf-8")
+        }
+        if html_body:
+            data["htmlContent"] = html_body
+        payload = json.dumps(data).encode("utf-8")
         req = urllib.request.Request(
             "https://api.brevo.com/v3/smtp/email",
             data=payload,
@@ -44,12 +47,15 @@ def _deliver_email(subject, recipient_email, body):
     resend_key = os.getenv("RESEND_API_KEY", "").strip()
     if resend_key:
         from_addr = os.getenv("RESEND_FROM_EMAIL", "").strip() or f"VetMate <{sender}>"
-        payload = json.dumps({
+        data = {
             "from": from_addr,
             "to": [recipient_email],
             "subject": subject,
             "text": body,
-        }).encode("utf-8")
+        }
+        if html_body:
+            data["html"] = html_body
+        payload = json.dumps(data).encode("utf-8")
         req = urllib.request.Request(
             "https://api.resend.com/emails",
             data=payload,

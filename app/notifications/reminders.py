@@ -175,18 +175,27 @@ def deliver_pending(result, *, retry_uncertain=False, day=None):
                 lines.extend(['Đặt lịch / xem lịch tiêm: '+presentation['action_url']])
             body = current_app.jinja_env.get_template('notifications/reminder_email.html').render(
                 title=notice.title, recipient_name=owner.fullName or 'Quý khách', **presentation)
-            message = Message(subject=f'VetMate · {notice.title}', recipients=[owner.email], body='\n'.join(lines), html=body)
-            message.msgId = f'<vetmate-reminder-{notice.notificationID}@vetmate.local>'
-            with mail.connect() as connection:
+            import os
+            if os.getenv("BREVO_API_KEY", "").strip() or os.getenv("RESEND_API_KEY", "").strip():
+                from app.auth.email_service import _deliver_email
                 notice.emailDelivery = {**state,'status':'SENDING','attempts':attempts}
                 db.session.commit()
                 sending = True
-                try:
-                    connection.send(message)
-                except Exception as error:
-                    send_error = error
-                    raise
+                _deliver_email(f'VetMate · {notice.title}', owner.email, '\n'.join(lines), html_body=body)
                 accepted = True
+            else:
+                message = Message(subject=f'VetMate · {notice.title}', recipients=[owner.email], body='\n'.join(lines), html=body)
+                message.msgId = f'<vetmate-reminder-{notice.notificationID}@vetmate.local>'
+                with mail.connect() as connection:
+                    notice.emailDelivery = {**state,'status':'SENDING','attempts':attempts}
+                    db.session.commit()
+                    sending = True
+                    try:
+                        connection.send(message)
+                    except Exception as error:
+                        send_error = error
+                        raise
+                    accepted = True
         except Exception as error:
             if accepted:
                 # SMTP accepted DATA; a failing QUIT must not trigger another email.
