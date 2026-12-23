@@ -1,7 +1,80 @@
-from flask import url_for
+import json
+import os
+import socket
+import urllib.request
+
+from flask import current_app, url_for
 from flask_mail import Message
 
 from app.extensions import mail
+
+
+def _deliver_email(subject, recipient_email, body):
+    """Gửi email qua HTTPS API (Brevo/Resend) nếu cấu hình, hoặc SMTP có timeout ngắn."""
+    sender = (
+        os.getenv("MAIL_DEFAULT_SENDER")
+        or current_app.config.get("MAIL_DEFAULT_SENDER")
+        or os.getenv("MAIL_USERNAME")
+        or "no-reply@vetmate.id.vn"
+    )
+
+    brevo_key = os.getenv("BREVO_API_KEY", "").strip()
+    if brevo_key:
+        payload = json.dumps({
+            "sender": {"name": "VetMate", "email": sender},
+            "to": [{"email": recipient_email}],
+            "subject": subject,
+            "textContent": body,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=payload,
+            headers={
+                "api-key": brevo_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status >= 400:
+                raise RuntimeError(f"Brevo API error: HTTP {resp.status}")
+        return
+
+    resend_key = os.getenv("RESEND_API_KEY", "").strip()
+    if resend_key:
+        from_addr = os.getenv("RESEND_FROM_EMAIL", "").strip() or f"VetMate <{sender}>"
+        payload = json.dumps({
+            "from": from_addr,
+            "to": [recipient_email],
+            "subject": subject,
+            "text": body,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {resend_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status >= 400:
+                raise RuntimeError(f"Resend API error: HTTP {resp.status}")
+        return
+
+    message = Message(
+        subject=subject,
+        recipients=[recipient_email],
+        body=body,
+    )
+    prev_timeout = socket.getdefaulttimeout()
+    socket.setdefaulttimeout(8.0)
+    try:
+        mail.send(message)
+    finally:
+        socket.setdefaulttimeout(prev_timeout)
 
 
 def send_verification_otp(
@@ -11,9 +84,7 @@ def send_verification_otp(
 ):
     """Gửi OTP xác minh email đăng ký."""
 
-    subject = (
-        "Mã xác minh tài khoản VetMate"
-    )
+    subject = "Mã xác minh tài khoản VetMate"
 
     body = f"""
 Xin chào {full_name},
@@ -30,16 +101,9 @@ vui lòng bỏ qua email.
 VetMate
 """.strip()
 
-    message = Message(
-        subject=subject,
-        recipients=[
-            recipient_email
-        ],
-        body=body,
-    )
+    _deliver_email(subject, recipient_email, body)
 
-    mail.send(message)
-    
+
 def send_password_reset_otp(
     recipient_email,
     full_name,
@@ -47,9 +111,7 @@ def send_password_reset_otp(
 ):
     """Gửi OTP đặt lại mật khẩu."""
 
-    subject = (
-        "Mã đặt lại mật khẩu VetMate"
-    )
+    subject = "Mã đặt lại mật khẩu VetMate"
 
     body = f"""
 Xin chào {full_name},
@@ -70,16 +132,8 @@ Mật khẩu hiện tại của bạn sẽ không bị thay đổi.
 VetMate
 """.strip()
 
-    message = Message(
-        subject=subject,
-        recipients=[
-            recipient_email
-        ],
-        body=body,
-    )
+    _deliver_email(subject, recipient_email, body)
 
-    mail.send(message)
-    
 
 def send_customer_activation_otp(
     recipient_email,
@@ -118,14 +172,8 @@ Trân trọng,
 VetMate
 """.strip()
 
-    message = Message(
-        subject=subject,
-        recipients=[recipient_email],
-        body=body,
-    )
+    _deliver_email(subject, recipient_email, body)
 
-    mail.send(message)
-    
 
 def send_customer_already_active_email(
     recipient_email,
@@ -161,11 +209,4 @@ Trân trọng,
 VetMate
 """
 
-    message = Message(
-        subject=subject,
-        recipients=[recipient_email],
-        body=body,
-    )
-
-    mail.send(message)
-
+    _deliver_email(subject, recipient_email, body)
