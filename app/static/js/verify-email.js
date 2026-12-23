@@ -251,10 +251,28 @@ document.addEventListener(
 
         const updateExpiry = () => {
 
+            if (!otpCountdown) {
+                return;
+            }
+
             if (
                 !expiresAt
-                || !otpCountdown
+                || Number.isNaN(expiresAt.getTime())
             ) {
+                otpCountdown.textContent =
+                    "Đã hết hạn";
+
+                inputs.forEach(
+                    (input) => {
+                        input.disabled = true;
+                    }
+                );
+
+                if (verifySubmit) {
+                    verifySubmit.disabled =
+                        true;
+                }
+
                 return;
             }
 

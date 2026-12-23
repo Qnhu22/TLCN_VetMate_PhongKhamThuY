@@ -469,6 +469,56 @@ def forgot_password():
         )
     )
 
+@auth_bp.get("/check-email")
+@limiter.limit("30 per minute")
+def check_register_email():
+    """Kiểm tra nhanh trạng thái email khi người dùng nhập ở trang đăng ký."""
+    from flask import jsonify
+
+    email = request.args.get("email", "").strip().lower()[:255]
+    if not email or not is_valid_email(email):
+        resp = jsonify({"state": "INVALID"})
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    user = User.query.filter(db.func.lower(User.email) == email).first()
+    if user is None:
+        resp = jsonify({"state": "AVAILABLE"})
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    if user.status == "PENDING_VERIFICATION":
+        is_receptionist_created = (
+            VerificationToken.query.filter_by(
+                userID=user.userID,
+                purpose=CUSTOMER_ACTIVATION,
+            ).first() is not None
+            or CustomerActivationLink.query.filter_by(
+                userID=user.userID,
+            ).first() is not None
+        )
+        if is_receptionist_created:
+            payload = {
+                "state": "PENDING_ACTIVATION",
+                "actionUrl": url_for("auth.customer_activation_expired"),
+            }
+        else:
+            payload = {
+                "state": "PENDING_VERIFICATION",
+            }
+    elif user.status == "ACTIVE":
+        payload = {
+            "state": "ACTIVE",
+            "actionUrl": url_for("auth.login"),
+        }
+    else:
+        payload = {"state": "UNAVAILABLE"}
+
+    resp = jsonify(payload)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @auth_bp.route(
     "/register",
     methods=["GET", "POST"],
@@ -609,16 +659,73 @@ def register():
                     existing_user.status
                     == "PENDING_VERIFICATION"
                 ):
+                    is_receptionist_created = (
+                        VerificationToken.query.filter_by(
+                            userID=existing_user.userID,
+                            purpose=CUSTOMER_ACTIVATION,
+                        ).first() is not None
+                        or CustomerActivationLink.query.filter_by(
+                            userID=existing_user.userID,
+                        ).first() is not None
+                    )
+
+                    if is_receptionist_created:
+                        flash(
+                            "Email này đã được phòng khám tạo hồ sơ và đang chờ kích hoạt. "
+                            "Vui lòng mở liên kết trong email hoặc yêu cầu gửi lại liên kết kích hoạt mới.",
+                            "warning",
+                        )
+
+                        return redirect(
+                            url_for("auth.customer_activation_expired")
+                        )
+
                     session[
                         "verification_user_id"
                     ] = existing_user.userID
 
-                    flash(
-                        "Email này đang chờ xác minh. "
-                        "Bạn có thể tiếp tục nhập OTP "
-                        "hoặc gửi lại mã.",
-                        "warning",
+                    active_token = get_active_token(
+                        existing_user.userID,
+                        EMAIL_VERIFICATION,
                     )
+
+                    token_expired = True
+                    if active_token is not None and active_token.expiresAt:
+                        exp_at = active_token.expiresAt
+                        if exp_at.tzinfo is None:
+                            exp_at = exp_at.replace(tzinfo=timezone.utc)
+                        token_expired = exp_at <= datetime.now(timezone.utc)
+
+                    if token_expired:
+                        try:
+                            otp, _ = create_otp_token(
+                                existing_user.userID,
+                                EMAIL_VERIFICATION,
+                            )
+                            db.session.commit()
+                            send_verification_otp(
+                                recipient_email=existing_user.email,
+                                full_name=existing_user.fullName,
+                                otp=otp,
+                            )
+                            flash(
+                                "Mã xác minh cũ đã hết hạn. VetMate đã gửi mã OTP mới đến email của bạn.",
+                                "info",
+                            )
+                        except Exception as exc:
+                            db.session.rollback()
+                            print("[REGISTER RESEND ERROR]", repr(exc))
+                            flash(
+                                "Email này đang chờ xác minh. Vui lòng bấm Gửi lại mã nếu chưa nhận được OTP.",
+                                "warning",
+                            )
+                    else:
+                        flash(
+                            "Email này đang chờ xác minh. "
+                            "Bạn có thể tiếp tục nhập OTP "
+                            "hoặc gửi lại mã.",
+                            "warning",
+                        )
 
                     return redirect(
                         url_for("auth.verify_email")
@@ -1975,18 +2082,18 @@ def request_new_activation_link():
                         .first()
                     )
 
-                    if previous_otp is not None:
-                        now = utc_now()
-
-                        previous_link = (
-                            CustomerActivationLink.query
-                            .filter_by(userID=user.userID)
-                            .order_by(
-                                CustomerActivationLink.createdAt.desc(),
-                                CustomerActivationLink.activationLinkID.desc(),
-                            )
-                            .first()
+                    previous_link = (
+                        CustomerActivationLink.query
+                        .filter_by(userID=user.userID)
+                        .order_by(
+                            CustomerActivationLink.createdAt.desc(),
+                            CustomerActivationLink.activationLinkID.desc(),
                         )
+                        .first()
+                    )
+
+                    if previous_otp is not None or previous_link is not None:
+                        now = utc_now()
 
                         can_issue = True
 

@@ -411,13 +411,87 @@ document.addEventListener(
             )
         );
 
+        const emailStatusHint = document.getElementById("emailStatusHint");
+        let emailCheckTimer = null;
+        let lastCheckedEmail = "";
+
+        const hideEmailHint = () => {
+            if (!emailStatusHint) return;
+            emailStatusHint.hidden = true;
+            emailStatusHint.textContent = "";
+            emailStatusHint.classList.remove("is-warning");
+        };
+
+        const renderEmailHint = (data) => {
+            if (!emailStatusHint || !data || data.state === "AVAILABLE" || data.state === "INVALID") {
+                hideEmailHint();
+                return;
+            }
+            emailStatusHint.replaceChildren();
+            emailStatusHint.classList.toggle("is-warning", data.state === "PENDING_ACTIVATION" || data.state === "PENDING_VERIFICATION" || data.state === "UNAVAILABLE");
+            if (data.state === "PENDING_ACTIVATION") {
+                emailStatusHint.append(
+                    "Email đã có hồ sơ chờ kích hoạt. "
+                );
+                if (data.actionUrl) {
+                    const a = document.createElement("a");
+                    a.href = data.actionUrl;
+                    a.textContent = "Kích hoạt tài khoản →";
+                    emailStatusHint.append(a);
+                }
+            } else if (data.state === "PENDING_VERIFICATION") {
+                emailStatusHint.append(
+                    "Email đang chờ xác minh OTP — bấm Tiếp tục xác minh để nhận mã."
+                );
+            } else if (data.state === "ACTIVE") {
+                emailStatusHint.append("Email đã có tài khoản. ");
+                if (data.actionUrl) {
+                    const a = document.createElement("a");
+                    a.href = data.actionUrl;
+                    a.textContent = "Đăng nhập →";
+                    emailStatusHint.append(a);
+                }
+            } else {
+                emailStatusHint.append(
+                    "Email này hiện không thể đăng ký mới."
+                );
+            }
+            emailStatusHint.hidden = false;
+        };
+
+        const checkEmailStatus = async () => {
+            if (!email || !emailStatusHint) return;
+            const val = email.value.trim().toLowerCase();
+            if (!val || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                lastCheckedEmail = "";
+                hideEmailHint();
+                return;
+            }
+            if (val === lastCheckedEmail) return;
+            lastCheckedEmail = val;
+            try {
+                const res = await fetch(`/auth/check-email?email=${encodeURIComponent(val)}`, {
+                    cache: "no-store",
+                    credentials: "same-origin",
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (email.value.trim().toLowerCase() === val) {
+                    renderEmailHint(data);
+                }
+            } catch (_) {}
+        };
+
         email?.addEventListener(
             "input",
-            () => clearError(
-                email,
-                errors.email
-            )
+            () => {
+                clearError(email, errors.email);
+                window.clearTimeout(emailCheckTimer);
+                emailCheckTimer = window.setTimeout(checkEmailStatus, 450);
+            }
         );
+
+        email?.addEventListener("blur", checkEmailStatus);
 
         password?.addEventListener(
             "input",
